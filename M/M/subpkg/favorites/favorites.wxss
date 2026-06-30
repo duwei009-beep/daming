@@ -1,0 +1,319 @@
+page {
+  min-height: 100%;
+  background: #fff7ec;
+}
+
+.favorites-page {
+  position: relative;
+  min-height: 100vh;
+  padding-bottom: 80rpx;
+  overflow: hidden;
+  color: #321c12;
+  background:
+    radial-gradient(circle at 82% 4%, rgba(213, 168, 102, 0.1), transparent 25%),
+    linear-gradient(180deg, #fff9ef, #fff5e6 62%, #fff7ec);
+  font-family: "STKaiti", "KaiTi", "Songti SC", "STSong", serif;
+}
+
+.favorites-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.28;
+  background:
+    repeating-linear-gradient(0deg, rgba(151, 106, 52, 0.018) 0, rgba(151, 106, 52, 0.018) 1rpx, transparent 1rpx, transparent 8rpx),
+    repeating-linear-gradient(90deg, rgba(151, 106, 52, 0.012) 0, rgba(151, 106, 52, 0.012) 1rpx, transparent 1rpx, transparent 10rpx);
+}
+
+.favorites-nav {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-title {
+  color: #1f130d;
+  font-size: 40rpx;
+  font-weight: 800;
+  letter-spacing: 7rpx;
+}
+
+.nav-back {
+  position: absolute;
+  left: 30rpx;
+  bottom: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52rpx;
+  height: 52rpx;
+}
+
+.nav-back-arrow {
+  width: 22rpx;
+  height: 22rpx;
+  border-bottom: 4rpx solid #21150f;
+  border-left: 4rpx solid #21150f;
+  transform: rotate(45deg);
+}
+
+.manage-button {
+  position: absolute;
+  right: 34rpx;
+  bottom: 30rpx;
+  color: #2d1b12;
+  font-size: 28rpx;
+  letter-spacing: 3rpx;
+}
+
+.favorite-count {
+  position: relative;
+  z-index: 1;
+  margin: 36rpx 36rpx 26rpx;
+  color: #321d13;
+  font-size: 30rpx;
+  letter-spacing: 2rpx;
+}
+
+.favorite-count-number {
+  color: #a6261c;
+  font-size: 34rpx;
+}
+
+.favorites-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22rpx 20rpx;
+  padding: 0 32rpx;
+}
+
+.favorite-card {
+  position: relative;
+  min-width: 0;
+  height: 506rpx;
+  padding: 20rpx 22rpx 22rpx;
+  overflow: hidden;
+  border: 1rpx solid rgba(205, 153, 87, 0.58);
+  border-radius: 5rpx;
+  background:
+    linear-gradient(145deg, rgba(255, 252, 244, 0.72), rgba(249, 236, 216, 0.62)),
+    rgba(255, 248, 236, 0.64);
+  box-shadow: inset 0 0 24rpx rgba(218, 174, 111, 0.06);
+}
+
+.favorite-card::before,
+.favorite-card::after {
+  content: "";
+  position: absolute;
+  width: 18rpx;
+  height: 18rpx;
+  pointer-events: none;
+}
+
+.favorite-card::before {
+  left: 6rpx;
+  top: 6rpx;
+  border-left: 2rpx solid rgba(205, 153, 87, 0.65);
+  border-top: 2rpx solid rgba(205, 153, 87, 0.65);
+  border-radius: 7rpx 0 0;
+}
+
+.favorite-card::after {
+  right: 6rpx;
+  bottom: 6rpx;
+  border-right: 2rpx solid rgba(205, 153, 87, 0.65);
+  border-bottom: 2rpx solid rgba(205, 153, 87, 0.65);
+  border-radius: 0 0 7rpx;
+}
+
+.remove-button {
+  position: absolute;
+  right: 13rpx;
+  top: 13rpx;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38rpx;
+  height: 38rpx;
+  border-radius: 50%;
+  color: #6f4a24;
+  background: rgba(237, 211, 166, 0.92);
+  font-family: Arial, sans-serif;
+  font-size: 36rpx;
+  font-weight: 300;
+  line-height: 38rpx;
+  opacity: 0.88;
+  transform: scale(0.92);
+}
+
+.remove-button.managing {
+  color: #8f251a;
+  opacity: 1;
+  transform: scale(1);
+}
+
+.garment-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 268rpx;
+  margin: 0 -6rpx 8rpx;
+}
+
+.garment-stage .garment-halo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 220rpx;
+  height: 220rpx;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(216, 180, 124, 0.19), rgba(216, 180, 124, 0.04) 62%, transparent 72%);
+  transform: translate(-50%, -50%);
+}
+
+.garment-image {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 252rpx;
+  height: 244rpx;
+}
+
+.garment-image.bijia {
+  width: 244rpx;
+  height: 232rpx;
+}
+
+.garment-image.yuanling {
+  width: 268rpx;
+  height: 236rpx;
+}
+
+.favorite-name {
+  display: block;
+  color: #2e180f;
+  font-size: 31rpx;
+  font-weight: 800;
+  line-height: 42rpx;
+  letter-spacing: 3rpx;
+}
+
+.favorite-tags {
+  display: flex;
+  gap: 10rpx;
+  min-height: 40rpx;
+  margin-top: 8rpx;
+}
+
+.favorite-tags text {
+  display: inline-flex;
+  align-items: center;
+  height: 34rpx;
+  padding: 0 13rpx;
+  border-radius: 999rpx;
+  color: #7c542d;
+  background: rgba(238, 212, 169, 0.48);
+  font-size: 21rpx;
+  white-space: nowrap;
+}
+
+.favorite-date {
+  display: block;
+  margin-top: 12rpx;
+  color: #755c49;
+  font-size: 21rpx;
+  letter-spacing: 1rpx;
+}
+
+.match-button {
+  position: absolute;
+  left: 50%;
+  bottom: 21rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 174rpx;
+  height: 50rpx;
+  margin: 0;
+  border: 1rpx solid rgba(194, 133, 57, 0.76);
+  border-radius: 999rpx;
+  color: #8c571f;
+  background: rgba(255, 248, 235, 0.8);
+  font-family: "STKaiti", "KaiTi", serif;
+  font-size: 23rpx;
+  transform: translateX(-50%);
+}
+
+.match-button image {
+  display: block;
+  width: 27rpx;
+  height: 27rpx;
+  margin-right: 8rpx;
+}
+
+.favorites-footer {
+  position: relative;
+  z-index: 0;
+  height: 280rpx;
+  margin-top: 18rpx;
+  overflow: hidden;
+}
+
+.favorites-footer > text {
+  position: absolute;
+  left: 285rpx;
+  top: 116rpx;
+  z-index: 1;
+  color: #74604e;
+  font-size: 22rpx;
+  letter-spacing: 4rpx;
+}
+
+.footer-lotus {
+  position: absolute;
+  right: -3rpx;
+  bottom: -8rpx;
+  width: 390rpx;
+  height: 245rpx;
+  opacity: 0.72;
+}
+
+.empty-state,
+.tab-placeholder {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 500rpx;
+  color: #6d5542;
+}
+
+.empty-title,
+.placeholder-title {
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.empty-desc,
+.placeholder-desc {
+  margin-top: 18rpx;
+  color: #8f7965;
+  font-size: 23rpx;
+}
+
+.tab-placeholder image {
+  width: 92rpx;
+  height: 92rpx;
+  margin-bottom: 28rpx;
+  opacity: 0.56;
+}

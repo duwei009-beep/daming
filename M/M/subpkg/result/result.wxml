@@ -1,0 +1,123 @@
+<view class="result-page">
+  <image
+    class="result-background"
+    src="{{backgroundImage}}"
+    mode="scaleToFill"
+  />
+
+  <view
+    class="result-heading"
+    style="padding-top: {{statusBarHeight}}px;"
+  >
+    <text class="result-title">{{resultTitle}}</text>
+    <image
+      class="result-badge"
+      src="{{identityBadgeImage}}"
+      mode="aspectFit"
+    />
+
+    <view class="result-identity">
+      <text class="result-identity-prefix">我在大明的身份是</text>
+      <view class="result-identity-title-row">
+        <text class="result-identity-title">{{identity.title}}</text>
+        <text class="result-identity-seal">荣熙</text>
+      </view>
+      <text class="result-identity-copy">{{identity.copy}}</text>
+      <view class="result-tag-images" wx:if="{{identity.tagImages.length}}">
+        <image
+          class="result-tag-image"
+          wx:for="{{identity.tagImages}}"
+          wx:key="*this"
+          src="{{item}}"
+          mode="aspectFit"
+        />
+      </view>
+      <view
+        class="result-hero"
+        wx:if="{{identity.heroImage || identity.characterImage}}"
+      >
+        <image
+          class="result-hero-content"
+          src="{{identity.heroImage}}"
+          mode="aspectFill"
+          wx:if="{{identity.heroImage}}"
+        />
+        <image
+          class="result-hero-frame"
+          src="{{heroFrameImage}}"
+          mode="scaleToFill"
+        />
+        <image
+          class="result-hero-character"
+          src="{{identity.characterImage}}"
+          mode="aspectFit"
+          wx:if="{{identity.characterImage}}"
+        />
+      </view>
+      <image
+        class="result-interpretation-background"
+        src="{{interpretationBackgroundImage}}"
+        mode="scaleToFill"
+      />
+      <image
+        class="result-outfit-title"
+        src="{{outfitTitleImage}}"
+        mode="aspectFit"
+      />
+      <view class="result-outfit-cards" wx:if="{{identity.outfits.length}}">
+        <view
+          class="result-outfit-card"
+          wx:for="{{identity.outfits}}"
+          wx:key="image"
+        >
+          <image
+            class="result-outfit-card-background"
+            src="{{outfitCardBackgroundImage}}"
+            mode="scaleToFill"
+          />
+          <image
+            class="result-outfit-card-content"
+            src="{{item.image}}"
+            mode="aspectFit"
+          />
+        </view>
+      </view>
+      <image
+        class="result-share-heading"
+        src="{{shareHeadingImage}}"
+        mode="scaleToFill"
+        wx:if="{{shareHeadingImage}}"
+      />
+      <view class="result-bottom-actions">
+        <button
+          class="result-action-button result-retest-button"
+          bindtap="retest"
+        >
+          <image
+            class="result-retest-button-image"
+            src="{{retestButtonImage}}"
+            mode="scaleToFill"
+          />
+        </button>
+        <button
+          class="result-action-button result-share-button"
+          bindtap="openPosterPopup"
+        >
+          <image
+            class="result-share-button-image"
+            src="{{shareButtonImage}}"
+            mode="scaleToFill"
+          />
+        </button>
+      </view>
+    </view>
+  </view>
+
+</view>
+
+<identity-poster-popup
+  show="{{showPosterPopup}}"
+  posterData="{{posterData}}"
+  bind:close="closePosterPopup"
+  bind:save="savePoster"
+/>

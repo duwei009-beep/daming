@@ -1,0 +1,51 @@
+{
+  "pages": [
+    "pages/quiz/quiz",
+    "pages/atlas/atlas",
+    "pages/mine/mine"
+  ],
+  "subPackages": [
+    {
+      "root": "subpkg",
+      "pages": [
+        "favorites/favorites",
+        "detail/detail",
+        "learn/learn",
+        "reveal/reveal",
+        "reveal-complete/reveal-complete",
+        "result/result"
+      ]
+    }
+  ],
+  "window": {
+    "navigationBarTitleText": "大明衣冠局",
+    "navigationBarBackgroundColor": "#7A1E12",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#FFF8EC",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#9B8A76",
+    "selectedColor": "#9E2F1C",
+    "backgroundColor": "#FFF8EC",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/quiz/quiz",
+        "text": "测试"
+      },
+      {
+        "pagePath": "pages/atlas/atlas",
+        "text": "图鉴"
+      },
+      {
+        "pagePath": "pages/mine/mine",
+        "text": "我的"
+      }
+    ]
+  },
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents",
+  "sitemapLocation": "sitemap.json"
+}

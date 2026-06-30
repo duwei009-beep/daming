@@ -1,0 +1,94 @@
+{
+  "appid": "wxa0af100ade6dab65",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "M/M/",
+  "projectname": "ming-clothing-miniapp",
+  "libVersion": "3.16.1",
+  "packOptions": {
+    "ignore": [
+      {
+        "type": "folder",
+        "value": "M/M/admin"
+      },
+      {
+        "type": "folder",
+        "value": "M/M/pages/index"
+      },
+      {
+        "type": "folder",
+        "value": "M/M/assets/images/home"
+      },
+      {
+        "type": "folder",
+        "value": "M/M/assets/images/quiz"
+      },
+      {
+        "type": "folder",
+        "value": "M/M/assets/images/mine"
+      },
+      {
+        "type": "folder",
+        "value": "M/M/subpkg/assets/images"
+      },
+      {
+        "type": "folder",
+        "value": "admin"
+      },
+      {
+        "type": "folder",
+        "value": "pages/index"
+      },
+      {
+        "type": "folder",
+        "value": "assets/images/home"
+      },
+      {
+        "type": "folder",
+        "value": "assets/images/quiz"
+      },
+      {
+        "type": "folder",
+        "value": "assets/images/mine"
+      },
+      {
+        "type": "folder",
+        "value": "subpkg/assets/images"
+      }
+    ],
+    "include": []
+  },
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "preloadBackgroundData": false,
+    "minify": true,
+    "minified": true,
+    "minifyJS": true,
+    "minifyWXML": true,
+    "minifyWXSS": true,
+    "uploadWithSourceMap": false,
+    "compileHotReLoad": false,
+    "ignoreDevUnusedFiles": true,
+    "ignoreUploadUnusedFiles": true,
+    "useMultiFrameRuntime": true,
+    "useApiHook": true,
+    "useApiHostProcess": true,
+    "coverView": true,
+    "nodeModules": false,
+    "autoAudits": false,
+    "showShadowRootInWxmlPanel": true,
+    "scopeDataCheck": false,
+    "uglifyFileName": false,
+    "checkInvalidKey": true,
+    "checkSiteMap": true,
+    "useIsolateContext": true,
+    "packNpmManually": false,
+    "packNpmRelationList": [],
+    "localPlugins": false,
+    "disableUseStrict": false,
+    "useCompilerPlugins": false,
+    "condition": false
+  }
+}

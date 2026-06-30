@@ -1,0 +1,264 @@
+page {
+  min-height: 100%;
+  background: #f5dfb7;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", serif;
+}
+
+.result-page {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+.result-background {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.result-heading {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.result-title {
+  color: #2e1a0d;
+  font-size: 39rpx;
+  font-weight: 700;
+  line-height: 56rpx;
+  letter-spacing: 4rpx;
+  text-align: center;
+  text-shadow: 0 1rpx 0 rgba(255, 245, 220, 0.7);
+}
+
+.result-badge {
+  width: 205rpx;
+  height: 42rpx;
+  margin-top: 5rpx;
+}
+
+.result-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin-top: 25rpx;
+}
+
+.result-identity-prefix {
+  color: #4e2d17;
+  font-size: 25rpx;
+  font-weight: 500;
+  line-height: 38rpx;
+  letter-spacing: 5rpx;
+}
+
+.result-identity-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 2rpx;
+}
+
+.result-identity-title {
+  color: #3a1705;
+  font-size: 62rpx;
+  font-weight: 700;
+  line-height: 80rpx;
+  letter-spacing: 4rpx;
+  text-shadow: 0 2rpx 0 rgba(255, 239, 204, 0.68);
+  white-space: nowrap;
+}
+
+.result-identity-seal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 28rpx;
+  height: 38rpx;
+  margin-left: 13rpx;
+  border: 2rpx solid #a3351f;
+  color: #9e301d;
+  font-family: "SimSun", serif;
+  font-size: 12rpx;
+  line-height: 13rpx;
+  letter-spacing: 0;
+  text-align: center;
+  writing-mode: vertical-rl;
+}
+
+.result-identity-copy {
+  margin-top: -1rpx;
+  color: #583019;
+  font-size: 26rpx;
+  font-weight: 500;
+  line-height: 42rpx;
+  letter-spacing: 6rpx;
+  text-align: center;
+}
+
+.result-identity-copy::after {
+  margin-left: 10rpx;
+  color: #b97d32;
+  content: "⌁";
+  font-size: 22rpx;
+}
+
+.result-tag-images {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 14rpx;
+}
+
+.result-tag-image {
+  width: 128rpx;
+  height: 40rpx;
+  margin: 0 7rpx;
+  flex: none;
+}
+
+.result-hero {
+  position: relative;
+  width: 636rpx;
+  height: 334rpx;
+  margin-top: 17rpx;
+}
+
+.result-hero-content {
+  position: absolute;
+  z-index: 1;
+  top: 16rpx;
+  left: 17rpx;
+  width: 602rpx;
+  height: 302rpx;
+}
+
+.result-hero-frame {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  width: 636rpx;
+  height: 334rpx;
+  pointer-events: none;
+}
+
+.result-hero-character {
+  position: absolute;
+  z-index: 3;
+  left: 2rpx;
+  bottom: 11rpx;
+  width: 210rpx;
+  height: 429rpx;
+  pointer-events: none;
+}
+
+.result-interpretation-background {
+  display: block;
+  width: 636rpx;
+  height: 139rpx;
+  margin-top: 14rpx;
+}
+
+.result-outfit-title {
+  display: block;
+  width: 306rpx;
+  height: 34rpx;
+  margin-top: 12rpx;
+}
+
+.result-outfit-cards {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 11rpx;
+}
+
+.result-outfit-card {
+  position: relative;
+  width: 196rpx;
+  height: 139rpx;
+  flex: none;
+}
+
+.result-outfit-card + .result-outfit-card {
+  margin-left: 16rpx;
+}
+
+.result-outfit-card-background {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 196rpx;
+  height: 139rpx;
+}
+
+.result-outfit-card-content {
+  position: absolute;
+  z-index: 2;
+  left: 20rpx;
+  bottom: 3rpx;
+  width: 156rpx;
+  height: 128rpx;
+}
+
+.result-share-heading {
+  display: block;
+  width: 636rpx;
+  height: 159rpx;
+  margin-top: -20rpx;
+}
+
+.result-bottom-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 636rpx;
+  margin-top: -17rpx;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 42rpx);
+}
+
+.result-action-button {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  line-height: 1;
+}
+
+.result-action-button::after {
+  display: none;
+}
+
+.result-retest-button {
+  width: 246rpx;
+  height: 65rpx;
+}
+
+.result-share-button {
+  width: 300rpx;
+  height: 69rpx;
+  margin-left: 24rpx;
+}
+
+.result-retest-button-image,
+.result-share-button-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

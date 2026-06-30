@@ -1,0 +1,1580 @@
+.quiz-page {
+  min-height: 100vh;
+  padding-bottom: 0;
+  overflow: hidden;
+  color: #2E2118;
+  background: #FFF8EC;
+  font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+}
+
+.quiz-page.is-landing {
+  height: calc(100vh - 112rpx);
+  min-height: calc(100vh - 112rpx);
+  padding-bottom: 0;
+}
+
+.quiz-page.is-flow {
+  height: calc(100vh - 112rpx);
+  min-height: calc(100vh - 112rpx);
+  padding-bottom: 0;
+}
+
+.quiz-landing {
+  position: relative;
+  display: flex;
+  height: 100%;
+  min-height: calc(100vh - 112rpx);
+  flex-direction: column;
+  overflow: hidden;
+  background: #7A1E12;
+}
+
+.quiz-landing-bg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.quiz-paper-layer {
+  position: absolute;
+  left: 20rpx;
+  right: 20rpx;
+  bottom: 24rpx;
+  z-index: 1;
+  height: 810rpx;
+  overflow: hidden;
+  border-radius: 48rpx;
+  pointer-events: auto;
+}
+
+.quiz-paper-bg {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 48rpx;
+}
+
+.quiz-paper-text {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+}
+
+.quiz-title-group {
+  position: absolute;
+  left: 58rpx;
+  top: 82rpx;
+  width: 460rpx;
+}
+
+.quiz-paper-title {
+  display: block;
+  color: #4B140C;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-size: 44rpx;
+  font-weight: 900;
+  line-height: 1.18;
+  text-shadow: 0 1rpx 0 rgba(75, 20, 12, 0.26);
+  white-space: nowrap;
+}
+
+.quiz-paper-divider {
+  position: absolute;
+  left: 58rpx;
+  top: 188rpx;
+  display: block;
+  width: 322rpx;
+  height: 18rpx;
+}
+
+.quiz-paper-meta {
+  position: absolute;
+  left: 58rpx;
+  top: 226rpx;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.quiz-paper-badge-img {
+  display: block;
+  flex: 0 0 auto;
+  width: 166rpx;
+  height: 53rpx;
+}
+
+.quiz-paper-badge {
+  display: flex;
+  align-items: center;
+  height: 50rpx;
+  padding: 0 18rpx;
+  border: 2rpx solid rgba(225, 185, 104, 0.72);
+  border-radius: 999rpx;
+  color: #FFEAC0;
+  background: linear-gradient(180deg, #BA351F 0%, #8F1F12 100%);
+  font-size: 24rpx;
+  font-weight: 800;
+  box-shadow: inset 0 2rpx 0 rgba(255, 236, 194, 0.22);
+}
+
+.quiz-paper-badge-icon,
+.quiz-paper-audience-icon {
+  margin-right: 8rpx;
+  font-size: 23rpx;
+}
+
+.quiz-paper-audience-icon-img {
+  display: block;
+  flex: 0 0 auto;
+  width: 20rpx;
+  height: 20rpx;
+  margin-right: 5rpx;
+}
+
+.quiz-paper-audience {
+  display: flex;
+  align-items: center;
+  max-width: 132rpx;
+  color: #875125;
+  font-size: 19rpx;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.quiz-paper-desc {
+  position: absolute;
+  left: 58rpx;
+  top: 298rpx;
+  display: grid;
+  gap: 8rpx;
+  color: #5A2B18;
+  font-size: 28rpx;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.quiz-paper-desc text {
+  display: block;
+}
+
+.quiz-paper-cta-button {
+  position: absolute;
+  left: 34rpx;
+  right: 34rpx;
+  top: 466rpx;
+  height: 142rpx;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.quiz-paper-cta-button-hover {
+  opacity: 0.92;
+  transform: translateY(2rpx);
+}
+
+.quiz-paper-cta-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.quiz-paper-cta-divider {
+  position: absolute;
+  left: 34rpx;
+  top: 630rpx;
+  z-index: 2;
+  display: block;
+  width: 642rpx;
+  height: 9rpx;
+  pointer-events: none;
+}
+
+.quiz-paper-cta-text {
+  position: absolute;
+  left: 46rpx;
+  right: 46rpx;
+  top: 474rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 122rpx;
+  color: #8F1F12;
+}
+
+.quiz-paper-cta-title {
+  color: #8F1F12;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-size: 62rpx;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 6rpx;
+}
+
+.quiz-paper-cta-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48rpx;
+  height: 48rpx;
+  margin-left: 22rpx;
+  border-radius: 50%;
+  color: #F7E6BF;
+  background: #8F1F12;
+  font-family: Arial, sans-serif;
+  font-size: 50rpx;
+  font-weight: 900;
+  line-height: 44rpx;
+}
+
+.quiz-paper-cta-subtitle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14rpx;
+  color: #9C4B22;
+  font-size: 22rpx;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  letter-spacing: 4rpx;
+}
+
+.quiz-paper-stats {
+  position: absolute;
+  left: 38rpx;
+  right: 34rpx;
+  bottom: 32rpx;
+  display: grid;
+  grid-template-columns: 1fr 1.18fr 1.32fr;
+  align-items: center;
+  min-height: 80rpx;
+}
+
+.quiz-paper-stat {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+  padding-left: 18rpx;
+}
+
+.quiz-paper-stat:first-child {
+  padding-left: 0;
+}
+
+.quiz-paper-stat.has-divider::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8rpx;
+  bottom: 8rpx;
+  width: 1rpx;
+  background: rgba(174, 103, 34, 0.42);
+}
+
+.quiz-paper-stat-icon {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54rpx;
+  height: 54rpx;
+  margin-right: 12rpx;
+  border-radius: 50%;
+  color: #FFF4DC;
+  background: linear-gradient(180deg, #B97828 0%, #8D4A16 100%);
+  font-size: 24rpx;
+  font-weight: 900;
+}
+
+.quiz-paper-stat-icon-img {
+  flex: 0 0 auto;
+  display: block;
+  width: 54rpx;
+  height: 54rpx;
+  margin-right: 10rpx;
+}
+
+.quiz-paper-stat-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.quiz-paper-stat-copy text {
+  display: block;
+  color: #5F3219;
+  font-size: 19rpx;
+  font-weight: 800;
+  line-height: 1.22;
+  white-space: nowrap;
+}
+
+.quiz-paper-stat-copy text:last-child {
+  color: #7D5335;
+  font-size: 17rpx;
+  font-weight: 700;
+  margin-top: 5rpx;
+}
+
+.quiz-v2-hero {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 550rpx;
+  width: 100%;
+  height: 550rpx;
+  pointer-events: none;
+}
+
+.quiz-v2-intro {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 681rpx;
+  height: auto;
+  margin-top: 0;
+  overflow: hidden;
+  background: transparent;
+  pointer-events: none;
+}
+
+.quiz-intro-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 681rpx;
+  height: 681rpx;
+  overflow: hidden;
+  border-bottom: 1rpx solid rgba(199, 139, 61, 0.24);
+  background:
+    radial-gradient(circle at 78% 38%, rgba(166, 110, 50, 0.10), transparent 31%),
+    linear-gradient(180deg, rgba(255, 249, 235, 0.72), rgba(255, 244, 222, 0.82));
+}
+
+.quiz-intro-card::before {
+  content: "";
+  position: absolute;
+  left: 22rpx;
+  right: 22rpx;
+  top: 16rpx;
+  bottom: 10rpx;
+  border: 2rpx solid rgba(203, 145, 68, 0.38);
+  border-radius: 26rpx;
+  pointer-events: none;
+}
+
+.quiz-intro-card::after {
+  content: "";
+  position: absolute;
+  left: 58rpx;
+  right: 58rpx;
+  bottom: 112rpx;
+  height: 1rpx;
+  background: linear-gradient(90deg, transparent, rgba(187, 121, 46, 0.40), transparent);
+  pointer-events: none;
+}
+
+.quiz-intro-copy {
+  position: absolute;
+  left: 58rpx;
+  top: 58rpx;
+  z-index: 2;
+  width: 380rpx;
+}
+
+.quiz-intro-title {
+  display: block;
+  color: #4B140C;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-size: 50rpx;
+  font-weight: 900;
+  line-height: 1.24;
+  letter-spacing: 2rpx;
+}
+
+.quiz-intro-divider {
+  width: 300rpx;
+  height: 20rpx;
+  margin-top: 18rpx;
+  background:
+    linear-gradient(90deg, rgba(177, 111, 45, 0.45), transparent 44%, transparent 56%, rgba(177, 111, 45, 0.45)),
+    radial-gradient(circle at 50% 50%, #B67631 0 6rpx, transparent 7rpx);
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.quiz-intro-meta {
+  display: flex;
+  align-items: center;
+  gap: 26rpx;
+  margin-top: 20rpx;
+}
+
+.quiz-hot-badge {
+  display: flex;
+  align-items: center;
+  height: 50rpx;
+  padding: 0 19rpx;
+  border: 2rpx solid rgba(225, 185, 104, 0.72);
+  border-radius: 999rpx;
+  color: #FFEAC0;
+  background: linear-gradient(180deg, #BA351F 0%, #8F1F12 100%);
+  font-size: 24rpx;
+  font-weight: 800;
+  box-shadow: inset 0 2rpx 0 rgba(255, 236, 194, 0.22);
+}
+
+.quiz-hot-badge text,
+.quiz-audience text {
+  margin-right: 8rpx;
+  font-size: 23rpx;
+}
+
+.quiz-audience {
+  display: flex;
+  align-items: center;
+  color: #875125;
+  font-size: 26rpx;
+  font-weight: 800;
+}
+
+.quiz-intro-desc {
+  display: grid;
+  gap: 10rpx;
+  margin-top: 28rpx;
+  color: #5A2B18;
+  font-size: 28rpx;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.quiz-intro-desc text {
+  display: block;
+}
+
+.quiz-v2-portrait {
+  position: absolute;
+  right: 48rpx;
+  top: 30rpx;
+  z-index: 1;
+  width: 292rpx;
+  height: 392rpx;
+}
+
+.quiz-cta-button {
+  position: absolute;
+  left: 46rpx;
+  right: 46rpx;
+  top: 408rpx;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 122rpx;
+  border: 3rpx solid #E4B668;
+  border-radius: 44rpx;
+  color: #FBE5B8;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 236, 184, 0.22), transparent 38%),
+    linear-gradient(180deg, #B22E1A 0%, #8E1F12 62%, #701407 100%);
+  box-shadow:
+    inset 0 4rpx 0 rgba(255, 238, 198, 0.22),
+    inset 0 -8rpx 12rpx rgba(59, 10, 4, 0.30),
+    0 10rpx 22rpx rgba(73, 22, 8, 0.20);
+}
+
+.quiz-cta-button-hover {
+  opacity: 0.92;
+  transform: translateY(2rpx);
+}
+
+.quiz-cta-title {
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-size: 62rpx;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 6rpx;
+  text-shadow: 0 3rpx 0 rgba(78, 20, 7, 0.34);
+}
+
+.quiz-cta-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 50rpx;
+  height: 50rpx;
+  margin-left: 22rpx;
+  border-radius: 50%;
+  color: #8D1D0E;
+  background: #F7E6BF;
+  font-family: Arial, sans-serif;
+  font-size: 52rpx;
+  font-weight: 900;
+  line-height: 44rpx;
+}
+
+.quiz-cta-subtitle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14rpx;
+  color: #EAC986;
+  font-size: 22rpx;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  letter-spacing: 4rpx;
+}
+
+.quiz-stat-row {
+  position: absolute;
+  left: 44rpx;
+  right: 44rpx;
+  bottom: 25rpx;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  min-height: 78rpx;
+}
+
+.quiz-stat-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.quiz-stat-item.has-divider::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8rpx;
+  bottom: 8rpx;
+  width: 1rpx;
+  background: rgba(174, 103, 34, 0.42);
+}
+
+.quiz-stat-icon {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54rpx;
+  height: 54rpx;
+  margin-right: 13rpx;
+  border-radius: 50%;
+  color: #FFF4DC;
+  background: linear-gradient(180deg, #B97828 0%, #8D4A16 100%);
+  font-size: 24rpx;
+  font-weight: 900;
+}
+
+.quiz-stat-text {
+  min-width: 0;
+}
+
+.quiz-stat-text text {
+  display: block;
+  color: #5F3219;
+  font-size: 21rpx;
+  font-weight: 800;
+  line-height: 1.32;
+}
+
+.quiz-stat-text text:last-child {
+  color: #7D5335;
+  font-size: 19rpx;
+  font-weight: 700;
+}
+
+.quiz-top-bg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  width: 100%;
+  height: 320rpx;
+  overflow: hidden;
+  background: #7A1E12;
+  pointer-events: none;
+}
+
+.quiz-top-bg image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.quiz-head {
+  position: relative;
+  z-index: 1;
+  height: 258rpx;
+  padding-left: 48rpx;
+  padding-right: 34rpx;
+}
+
+.quiz-brand {
+  padding-top: 16rpx;
+}
+
+.quiz-brand-row {
+  display: flex;
+  align-items: center;
+}
+
+.quiz-brand-title {
+  color: #F9E5B8;
+  font-family: "汉仪尚巍手书", "华文行楷", "Kaiti SC", "STXingkai", "STKaiti", "FZShuTi", "KaiTi", serif;
+  font-size: 62rpx;
+  font-weight: 900;
+  line-height: 1.04;
+  text-shadow: 0 6rpx 16rpx rgba(30, 8, 3, 0.34);
+}
+
+.quiz-brand-seal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32rpx;
+  height: 48rpx;
+  margin-left: 14rpx;
+  border: 2rpx solid #C64E32;
+  border-radius: 7rpx;
+  color: #F1C36A;
+  font-size: 16rpx;
+  font-weight: 700;
+  line-height: 1.05;
+  writing-mode: vertical-rl;
+}
+
+.quiz-brand-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  margin-top: 14rpx;
+  color: #FFF3D3;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-size: 27rpx;
+  font-weight: 500;
+}
+
+.gold-line {
+  width: 48rpx;
+  height: 2rpx;
+  background: linear-gradient(90deg, transparent, #D9B46A, transparent);
+}
+
+.quiz-content {
+  position: relative;
+  z-index: 2;
+  margin-top: -26rpx;
+  padding: 0 16rpx 20rpx;
+}
+
+.quiz-hero-img,
+.quiz-main-card image,
+.quiz-highlights-img {
+  display: block;
+  width: 100%;
+}
+
+.quiz-hero-img {
+  height: 263rpx;
+  overflow: hidden;
+  border-radius: 20rpx;
+  box-shadow: 0 10rpx 22rpx rgba(66, 24, 11, 0.10);
+}
+
+.quiz-tab-row {
+  display: flex;
+  align-items: center;
+  gap: 44rpx;
+  height: 84rpx;
+  padding-left: 32rpx;
+}
+
+.quiz-tab-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14rpx;
+  width: 232rpx;
+  height: 56rpx;
+  border: 2rpx solid rgba(248, 226, 176, 0.32);
+  border-radius: 999rpx;
+  color: #FFF1CA;
+  background:
+    linear-gradient(180deg, #A23A28 0%, #8B2519 50%, #73190F 100%),
+    repeating-linear-gradient(135deg, rgba(255,255,255,.04) 0, rgba(255,255,255,.04) 2rpx, transparent 2rpx, transparent 16rpx);
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-size: 27rpx;
+  font-weight: 700;
+  line-height: 56rpx;
+  box-shadow:
+    inset 0 2rpx 0 rgba(255, 241, 204, 0.14),
+    inset 0 -4rpx 8rpx rgba(61, 10, 4, 0.24),
+    0 4rpx 10rpx rgba(71, 20, 10, 0.12);
+}
+
+.tab-flame {
+  font-size: 24rpx;
+  line-height: 1;
+}
+
+.quiz-version {
+  width: 136rpx;
+  height: 40rpx;
+  border: 1rpx solid rgba(217, 180, 106, 0.54);
+  border-radius: 999rpx;
+  color: #5B3B26;
+  background: linear-gradient(180deg, rgba(255, 250, 235, 0.96), rgba(242, 225, 194, 0.94));
+  font-size: 24rpx;
+  font-weight: 500;
+  line-height: 40rpx;
+  text-align: center;
+}
+
+.quiz-main-card {
+  height: 298rpx;
+  margin: 0 4rpx 28rpx;
+  overflow: hidden;
+  border-radius: 12rpx;
+}
+
+.quiz-main-card image {
+  height: 100%;
+}
+
+.quiz-highlights-img {
+  height: 137rpx;
+  margin: 0 4rpx 22rpx;
+}
+
+.identity-section {
+  margin: 0 4rpx;
+  padding: 0 12rpx 14rpx;
+  overflow: hidden;
+  border: 1rpx solid rgba(217, 180, 106, 0.42);
+  border-radius: 16rpx;
+  background:
+    linear-gradient(135deg, rgba(255, 252, 244, 0.90), rgba(248, 238, 220, 0.92)),
+    repeating-linear-gradient(45deg, rgba(122, 30, 18, 0.018) 0, rgba(122, 30, 18, 0.018) 2rpx, transparent 2rpx, transparent 16rpx);
+}
+
+.identity-section-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22rpx;
+  height: 58rpx;
+  color: #2B1C14;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-size: 31rpx;
+  font-weight: 800;
+  letter-spacing: 4rpx;
+}
+
+.title-line {
+  position: relative;
+  width: 78rpx;
+  height: 1rpx;
+  background: rgba(190, 122, 49, 0.56);
+}
+
+.title-line::after {
+  content: "";
+  position: absolute;
+  top: -4rpx;
+  width: 10rpx;
+  height: 10rpx;
+  border: 1rpx solid rgba(190, 122, 49, 0.74);
+  border-radius: 50%;
+}
+
+.title-line:first-child::after {
+  right: -2rpx;
+}
+
+.title-line:last-child::after {
+  left: -2rpx;
+}
+
+.identity-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14rpx;
+}
+
+.identity-card {
+  position: relative;
+  height: 118rpx;
+  overflow: hidden;
+  border: 1rpx solid rgba(217, 180, 106, 0.66);
+  border-radius: 10rpx;
+  background: #E9DCC7;
+  box-shadow: 0 4rpx 12rpx rgba(80, 43, 18, 0.07);
+}
+
+.identity-card image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.identity-placeholder {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 246, 220, 0.70);
+  background:
+    radial-gradient(circle at 70% 26%, rgba(248, 226, 176, 0.20), transparent 32%),
+    linear-gradient(135deg, rgba(137, 42, 27, 0.94), rgba(73, 48, 34, 0.92));
+  font-size: 22rpx;
+  font-weight: 700;
+}
+
+.identity-card.green .identity-placeholder {
+  background:
+    radial-gradient(circle at 66% 28%, rgba(248, 226, 176, 0.18), transparent 34%),
+    linear-gradient(135deg, #123B36, #0E2F2B);
+}
+
+.identity-card.gold .identity-placeholder {
+  background:
+    radial-gradient(circle at 66% 28%, rgba(255, 248, 236, 0.22), transparent 34%),
+    linear-gradient(135deg, #9E6B32, #7A3E16);
+}
+
+.identity-card.blue .identity-placeholder {
+  background:
+    radial-gradient(circle at 66% 28%, rgba(248, 226, 176, 0.18), transparent 34%),
+    linear-gradient(135deg, #18324A, #10283E);
+}
+
+.identity-label {
+  position: absolute;
+  left: 10rpx;
+  top: 10rpx;
+  z-index: 2;
+  width: 36rpx;
+  min-height: 82rpx;
+  padding: 7rpx 0;
+  border: 1rpx solid rgba(217, 180, 106, 0.72);
+  border-radius: 7rpx;
+  color: #6B3A1B;
+  background: rgba(255, 248, 236, 0.90);
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-size: 19rpx;
+  font-weight: 700;
+  line-height: 1.05;
+  text-align: center;
+  writing-mode: vertical-rl;
+}
+
+.identity-note {
+  display: flex;
+  align-items: center;
+  height: 78rpx;
+  margin-top: 14rpx;
+  padding: 0 24rpx;
+  border: 1rpx solid rgba(217, 180, 106, 0.40);
+  border-radius: 14rpx;
+  background:
+    linear-gradient(135deg, rgba(255, 252, 244, 0.86), rgba(248, 238, 220, 0.88)),
+    radial-gradient(circle at 80% 50%, rgba(217, 180, 106, 0.13), transparent 24%);
+}
+
+.gift-icon {
+  flex: 0 0 auto;
+  width: 52rpx;
+  height: 52rpx;
+  margin-right: 28rpx;
+  border-radius: 50%;
+  color: #8C4F1D;
+  background: rgba(217, 180, 106, 0.22);
+  font-size: 28rpx;
+  font-weight: 800;
+  line-height: 52rpx;
+  text-align: center;
+}
+
+.identity-note view {
+  flex: 1;
+  min-width: 0;
+}
+
+.identity-note view text {
+  display: block;
+  color: #4D3323;
+  font-size: 24rpx;
+  font-weight: 600;
+  line-height: 1.46;
+}
+
+.crane-mark {
+  flex: 0 0 auto;
+  width: 120rpx;
+  height: 42rpx;
+  opacity: 0.38;
+  background:
+    linear-gradient(18deg, transparent 0 44%, #CFA66A 45% 48%, transparent 49%),
+    linear-gradient(-18deg, transparent 0 44%, #CFA66A 45% 48%, transparent 49%);
+}
+
+.quiz-flow {
+  position: relative;
+  height: 100%;
+  min-height: calc(100vh - 112rpx);
+  padding: 0;
+  overflow: hidden;
+  background: #F7E4C2;
+}
+
+.quiz-answer-bg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.answer-count {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 128rpx;
+  z-index: 2;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  color: #2C1D14;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  line-height: 1;
+  text-align: center;
+}
+
+.answer-count-prefix,
+.answer-count-total,
+.answer-count-suffix {
+  font-size: 31rpx;
+  font-weight: 600;
+}
+
+.answer-count-current {
+  margin: 0 14rpx;
+  color: #9E2F1C;
+  font-size: 76rpx;
+  font-weight: 900;
+  line-height: 0.86;
+}
+
+.answer-count-divider {
+  margin-right: 14rpx;
+  color: #2C1D14;
+  font-size: 38rpx;
+  font-weight: 500;
+}
+
+.answer-progress {
+  position: absolute;
+  z-index: 3;
+}
+
+.answer-progress-track {
+  position: absolute;
+  top: 19rpx;
+  right: 0;
+  height: 6rpx;
+  border-top: 1rpx solid rgba(255, 241, 199, 0.9);
+  border-bottom: 1rpx solid rgba(131, 75, 28, 0.45);
+  box-sizing: border-box;
+}
+
+.answer-progress-fill {
+  position: absolute;
+  top: -1rpx;
+  left: 0;
+  height: 6rpx;
+  border-top: 1rpx solid rgba(255, 218, 143, 0.75);
+  border-bottom: 1rpx solid rgba(94, 30, 18, 0.5);
+  box-sizing: border-box;
+  transition: width 260ms ease;
+}
+
+.answer-progress-node {
+  position: absolute;
+  top: 50%;
+  width: 19rpx;
+  height: 19rpx;
+  border: 2rpx solid;
+  border-radius: 50%;
+  box-sizing: border-box;
+  box-shadow:
+    0 0 0 2rpx rgba(255, 238, 190, 0.8),
+    0 1rpx 3rpx rgba(103, 53, 19, 0.25);
+  transform: translate(-50%, -50%);
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    transform 220ms ease;
+}
+
+.answer-progress-node-core {
+  position: absolute;
+  top: 4rpx;
+  left: 4rpx;
+  width: 7rpx;
+  height: 7rpx;
+  border-radius: 50%;
+  background: rgba(255, 235, 184, 0.92);
+}
+
+.answer-progress-node.is-current {
+  transform: translate(-50%, -50%) scale(1.16);
+  box-shadow:
+    0 0 0 3rpx rgba(255, 229, 168, 0.95),
+    0 1rpx 4rpx rgba(116, 38, 21, 0.42);
+}
+
+.answer-progress-endpoint {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 40rpx;
+  height: 40rpx;
+  border: 3rpx double;
+  border-radius: 50%;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+  box-shadow:
+    0 0 0 2rpx rgba(255, 227, 163, 0.9),
+    0 2rpx 4rpx rgba(112, 48, 17, 0.32);
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.answer-progress-endpoint.is-current {
+  box-shadow:
+    0 0 0 3rpx rgba(255, 229, 168, 0.95),
+    0 2rpx 5rpx rgba(116, 38, 21, 0.42);
+}
+
+.answer-progress-endpoint::before,
+.answer-progress-endpoint::after {
+  position: absolute;
+  top: 14rpx;
+  width: 12rpx;
+  height: 8rpx;
+  border-top: 2rpx solid #B77D34;
+  border-bottom: 2rpx solid #B77D34;
+  content: "";
+}
+
+.answer-progress-endpoint::before {
+  left: -13rpx;
+  border-left: 2rpx solid #B77D34;
+  transform: skewX(-28deg);
+}
+
+.answer-progress-endpoint::after {
+  right: -13rpx;
+  border-right: 2rpx solid #B77D34;
+  transform: skewX(28deg);
+}
+
+.answer-progress-node.is-completed .answer-progress-node-core,
+.answer-progress-node.is-current .answer-progress-node-core {
+  background: #F6D895;
+}
+
+.answer-progress-endpoint-mark {
+  display: block;
+  color: #F6D99B;
+  font-family: serif;
+  font-size: 24rpx;
+  line-height: 34rpx;
+  text-align: center;
+}
+
+.answer-prologue {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "华文楷体", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-weight: 500;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.answer-prologue-text {
+  display: block;
+  flex: 0 0 auto;
+}
+
+.answer-prologue-ornament {
+  position: relative;
+  flex: 0 0 auto;
+  width: 44rpx;
+  height: 20rpx;
+  margin: 0 15rpx;
+}
+
+.answer-prologue-ornament::before,
+.answer-prologue-ornament::after {
+  position: absolute;
+  box-sizing: border-box;
+  content: "";
+}
+
+.answer-prologue-ornament::before {
+  top: 9rpx;
+  left: 0;
+  width: 44rpx;
+  height: 2rpx;
+  background: currentColor;
+  opacity: 0.76;
+}
+
+.answer-prologue-ornament::after {
+  top: 4rpx;
+  left: 14rpx;
+  width: 16rpx;
+  height: 12rpx;
+  border: 2rpx solid currentColor;
+  border-left-color: transparent;
+  border-radius: 50%;
+  opacity: 0.82;
+  transform: rotate(-12deg);
+}
+
+.answer-prologue-ornament.is-right {
+  transform: scaleX(-1);
+}
+
+.answer-intro-frame {
+  position: absolute;
+  z-index: 2;
+  display: block;
+}
+
+.answer-question-title {
+  position: absolute;
+  z-index: 3;
+  font-family: "汉仪尚巍手书", "华文行楷", "STKaiti", "Kaiti SC", "KaiTi", "FZShuTi", "Source Han Serif SC", serif;
+  font-weight: 700;
+  text-align: center;
+  text-shadow: 0 0 1rpx currentColor;
+}
+
+.answer-question-title-line {
+  display: block;
+  width: 100%;
+  white-space: nowrap;
+}
+
+.answer-options {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  box-sizing: border-box;
+}
+
+.answer-options.is-locked {
+  pointer-events: none;
+}
+
+.answer-option-card {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  border: 2rpx solid #CBA15F;
+  border-radius: 13rpx;
+  box-sizing: border-box;
+  background: rgba(255, 246, 225, 0.78);
+  box-shadow:
+    inset 0 0 0 3rpx rgba(255, 251, 237, 0.72),
+    0 2rpx 5rpx rgba(114, 67, 29, 0.12);
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.answer-option-card-hover {
+  transform: translateY(1rpx);
+}
+
+.answer-option-card.is-selected {
+  border-color: #B63820;
+  box-shadow:
+    inset 0 0 0 3rpx rgba(255, 235, 190, 0.84),
+    0 0 0 3rpx rgba(179, 49, 28, 0.28),
+    0 4rpx 12rpx rgba(139, 43, 24, 0.22);
+}
+
+.answer-option-card.has-image-frame,
+.answer-option-card.has-image-frame.is-selected {
+  overflow: visible;
+  border-color: transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.answer-option-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.answer-option-corners {
+  position: absolute;
+  inset: 6rpx;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.answer-option-corner {
+  position: absolute;
+  width: 18rpx;
+  height: 18rpx;
+  border-color: #D0A562;
+  border-style: solid;
+  opacity: 0.88;
+}
+
+.answer-option-card.is-selected .answer-option-corner {
+  border-color: #C23B23;
+}
+
+.answer-option-corner.is-top-left {
+  top: 0;
+  left: 0;
+  border-width: 2rpx 0 0 2rpx;
+  border-radius: 8rpx 0 0;
+}
+
+.answer-option-corner.is-top-right {
+  top: 0;
+  right: 0;
+  border-width: 2rpx 2rpx 0 0;
+  border-radius: 0 8rpx 0 0;
+}
+
+.answer-option-corner.is-bottom-left {
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 2rpx 2rpx;
+  border-radius: 0 0 0 8rpx;
+}
+
+.answer-option-corner.is-bottom-right {
+  right: 0;
+  bottom: 0;
+  border-width: 0 2rpx 2rpx 0;
+  border-radius: 0 0 8rpx;
+}
+
+.answer-option-body {
+  position: absolute;
+  top: 23rpx;
+  right: 18rpx;
+  bottom: 22rpx;
+  left: 18rpx;
+  z-index: 2;
+  overflow: hidden;
+  border-radius: 8rpx;
+  background: rgba(255, 246, 225, 0.78);
+}
+
+.answer-option-media {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  width: 100%;
+  margin: 0;
+  border-radius: 7rpx 7rpx 0 0;
+  background: rgba(223, 198, 154, 0.22);
+}
+
+.answer-option-image,
+.answer-option-image-placeholder {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.answer-option-image-placeholder {
+  background:
+    linear-gradient(135deg, rgba(210, 178, 125, 0.12), rgba(255, 249, 231, 0.18)),
+    rgba(236, 220, 187, 0.18);
+}
+
+.answer-option-label {
+  position: absolute;
+  top: 14rpx;
+  left: 14rpx;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 49rpx;
+  height: 49rpx;
+  border: 2rpx solid #E5C279;
+  border-radius: 50%;
+  box-sizing: border-box;
+  color: #FFF3D0;
+  background: #A66C20;
+  box-shadow: 0 2rpx 5rpx rgba(92, 48, 13, 0.28);
+  font-family: "Times New Roman", "Songti SC", serif;
+  font-size: 31rpx;
+  line-height: 45rpx;
+  text-align: center;
+}
+
+.answer-option-card.is-selected .answer-option-label {
+  border-color: #F1C16A;
+  background: #9E2719;
+  box-shadow:
+    0 0 0 2rpx rgba(250, 211, 130, 0.42),
+    0 3rpx 7rpx rgba(102, 27, 15, 0.34);
+}
+
+.answer-option-caption {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10rpx;
+  box-sizing: border-box;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "华文楷体", "Source Han Serif SC", serif;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.answer-option-card.is-selected .answer-option-caption {
+  color: #5B2116 !important;
+}
+
+.answer-option-check {
+  position: absolute;
+  right: 10rpx;
+  bottom: 52rpx;
+  z-index: 7;
+  width: 56rpx;
+  height: 56rpx;
+  display: block;
+  filter: drop-shadow(0 3rpx 5rpx rgba(83, 40, 13, 0.30));
+}
+
+.answer-tip {
+  position: absolute;
+  z-index: 3;
+}
+
+.answer-tip-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.answer-tip-copy {
+  position: absolute;
+  top: 24rpx;
+  left: 43rpx;
+  z-index: 2;
+  width: 450rpx;
+  color: #4A2D1C;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "华文楷体", "Source Han Serif SC", serif;
+}
+
+.answer-tip-heading {
+  display: flex;
+  align-items: center;
+  height: 32rpx;
+}
+
+.answer-tip-icon {
+  margin-right: 11rpx;
+  color: #A8792D;
+  font-size: 23rpx;
+  line-height: 1;
+}
+
+.answer-tip-title {
+  font-size: 23rpx;
+  font-weight: 800;
+  line-height: 30rpx;
+  letter-spacing: 2rpx;
+}
+
+.answer-tip-text {
+  display: block;
+  margin-top: 7rpx;
+  font-size: 18rpx;
+  font-weight: 500;
+  line-height: 28rpx;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.answer-actions {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+}
+
+.answer-action-button {
+  position: relative;
+  flex: 0 0 auto;
+  transition:
+    filter 120ms ease,
+    transform 120ms ease;
+}
+
+.answer-action-button-hover {
+  filter: brightness(0.96);
+  transform: translateY(2rpx) scale(0.99);
+}
+
+.answer-action-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.flow-head {
+  color: #FFF8EC;
+}
+
+.flow-kicker,
+.flow-title {
+  display: block;
+}
+
+.flow-kicker {
+  color: #D9B46A;
+  font-size: 25rpx;
+}
+
+.flow-title {
+  margin-top: 12rpx;
+  color: #F9E5B8;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-size: 46rpx;
+  font-weight: 800;
+  line-height: 1.22;
+}
+
+.flow-progress {
+  overflow: hidden;
+  height: 12rpx;
+  margin-top: 30rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 248, 236, .20);
+}
+
+.flow-progress view {
+  height: 100%;
+  border-radius: 999rpx;
+  background: linear-gradient(90deg, #D9B46A, #F8E0AA);
+}
+
+.question-card {
+  min-height: 660rpx;
+  margin-top: 42rpx;
+  padding: 38rpx 30rpx;
+  border: 1rpx solid rgba(217, 180, 106, .68);
+  border-radius: 28rpx;
+  background:
+    linear-gradient(135deg, rgba(255,252,244,.98), rgba(248,238,220,.96)),
+    repeating-linear-gradient(45deg, rgba(122,30,18,.03) 0, rgba(122,30,18,.03) 2rpx, transparent 2rpx, transparent 16rpx);
+  box-shadow: 0 18rpx 42rpx rgba(50, 18, 10, .14);
+}
+
+.question-count,
+.question-title {
+  display: block;
+}
+
+.question-count {
+  color: #9E2F1C;
+  font-size: 25rpx;
+}
+
+.question-title {
+  min-height: 118rpx;
+  margin-top: 18rpx;
+  color: #2E2118;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-size: 40rpx;
+  font-weight: 800;
+  line-height: 1.36;
+}
+
+.option-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18rpx;
+  margin-top: 34rpx;
+}
+
+.option-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 92rpx;
+  padding: 0 28rpx;
+  border: 1rpx solid rgba(217, 180, 106, .58);
+  border-radius: 20rpx;
+  color: #2E2118;
+  background: rgba(255, 248, 236, .86);
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.option-card text:last-child {
+  color: #9E2F1C;
+}
+
+.quiz-note {
+  margin-top: 24rpx;
+  padding: 24rpx 28rpx;
+  border-radius: 20rpx;
+  color: #7A6654;
+  background: #F8EEDC;
+  font-size: 25rpx;
+  line-height: 1.5;
+}

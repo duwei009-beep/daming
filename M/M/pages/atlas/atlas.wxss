@@ -1,0 +1,611 @@
+.atlas-page {
+  position: relative;
+  min-height: 100vh;
+  padding-bottom: 40rpx;
+  overflow: hidden;
+  color: #2E2118;
+  background: #FFF8EC;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+}
+
+.atlas-top-bg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  width: 100%;
+  height: 276rpx;
+  overflow: hidden;
+  background: #7A1E12;
+  pointer-events: none;
+}
+
+.atlas-top-bg image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.atlas-head {
+  position: relative;
+  z-index: 1;
+  height: 258rpx;
+  padding-left: 48rpx;
+  padding-right: 34rpx;
+}
+
+.atlas-brand {
+  padding-top: 16rpx;
+}
+
+.atlas-brand-row {
+  display: flex;
+  align-items: center;
+}
+
+.atlas-brand-title {
+  color: #F9E5B8;
+  font-family: "汉仪尚巍手书", "华文行楷", "Kaiti SC", "STXingkai", "STKaiti", "FZShuTi", "KaiTi", serif;
+  font-size: 62rpx;
+  font-weight: 900;
+  line-height: 1.04;
+  text-shadow: 0 6rpx 16rpx rgba(30, 8, 3, 0.34);
+}
+
+.atlas-brand-seal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32rpx;
+  height: 48rpx;
+  margin-left: 14rpx;
+  border: 2rpx solid #C64E32;
+  border-radius: 7rpx;
+  color: #F1C36A;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-size: 16rpx;
+  font-weight: 700;
+  line-height: 1.05;
+  writing-mode: vertical-rl;
+}
+
+.atlas-brand-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  margin-top: 14rpx;
+  color: #FFF3D3;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-size: 27rpx;
+  font-weight: 500;
+}
+
+.gold-line {
+  width: 48rpx;
+  height: 2rpx;
+  background: linear-gradient(90deg, transparent, #D9B46A, transparent);
+}
+
+.atlas-sheet {
+  position: relative;
+  z-index: 2;
+  min-height: 0;
+  margin-top: -34rpx;
+  padding: 30rpx 24rpx 132rpx;
+  border-top-left-radius: 42rpx;
+  border-top-right-radius: 42rpx;
+  background:
+    linear-gradient(135deg, rgba(255, 252, 244, 0.94), rgba(248, 238, 220, 0.96)),
+    repeating-linear-gradient(45deg, rgba(122, 30, 18, 0.026) 0, rgba(122, 30, 18, 0.026) 2rpx, transparent 2rpx, transparent 16rpx);
+}
+
+.atlas-title-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 70rpx;
+}
+
+.atlas-title-image {
+  display: block;
+  width: 560rpx;
+  height: 70rpx;
+}
+
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 62rpx;
+  margin: 18rpx 4rpx 18rpx;
+  padding: 0 9rpx 0 30rpx;
+  border: 0;
+  background: transparent;
+}
+
+.search-box-bg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.search-icon {
+  position: relative;
+  z-index: 1;
+  width: 28rpx;
+  height: 28rpx;
+  margin-right: 18rpx;
+  border: 4rpx solid #6A3A1E;
+  border-radius: 50%;
+}
+
+.search-icon::after {
+  content: "";
+  position: absolute;
+  right: -10rpx;
+  bottom: -8rpx;
+  width: 16rpx;
+  height: 4rpx;
+  border-radius: 999rpx;
+  background: #6A3A1E;
+  transform: rotate(45deg);
+}
+
+.search-input {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  height: 62rpx;
+  color: #5E4435;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-size: 25rpx;
+  font-weight: 400;
+  line-height: 62rpx;
+}
+
+.search-placeholder {
+  color: rgba(91, 71, 56, 0.76);
+}
+
+.search-button {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 110rpx;
+  display: block;
+  width: 110rpx;
+  height: 45.65rpx;
+}
+
+.mode-filter {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  height: 56rpx;
+  margin: 0 4rpx 14rpx;
+}
+
+.mode-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
+  height: 54rpx;
+}
+
+.mode-item-image {
+  position: absolute;
+  z-index: 0;
+  left: 0;
+  top: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mode-item-label {
+  position: relative;
+  z-index: 1;
+  color: #4B2918;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "华文楷体", "Source Han Serif SC", "Noto Serif SC", serif;
+  font-size: 22rpx;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 1rpx;
+  white-space: nowrap;
+  text-shadow: 0 1rpx 0 rgba(255, 255, 255, 0.9);
+}
+
+.mode-item-label.active {
+  color: #FFF2D4;
+  text-shadow:
+    0 -1rpx 0 rgba(255, 255, 255, 0.5),
+    0 2rpx 2rpx rgba(84, 17, 8, 0.72);
+}
+
+.sub-filter {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  height: 56rpx;
+  margin: 0 4rpx 22rpx;
+}
+
+.sub-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
+  height: 54rpx;
+}
+
+.sub-item-image {
+  position: absolute;
+  z-index: 0;
+  left: 0;
+  top: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sub-item-label {
+  position: relative;
+  z-index: 1;
+  color: #3A2A20;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "华文楷体", "Source Han Serif SC", "Noto Serif SC", serif;
+  font-size: 22rpx;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 1rpx;
+  white-space: nowrap;
+  text-shadow: 0 1rpx 0 rgba(255, 255, 255, 0.9);
+}
+
+.sub-item-label.active {
+  color: #FFF2D4;
+  text-shadow:
+    0 -1rpx 0 rgba(255, 255, 255, 0.5),
+    0 2rpx 2rpx rgba(84, 17, 8, 0.72);
+}
+
+.info-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 78rpx;
+  margin: 0 4rpx 24rpx;
+  padding: 0 52rpx 0 24rpx;
+  box-sizing: border-box;
+}
+
+.info-card-bg {
+  position: absolute;
+  z-index: 0;
+  left: 0;
+  top: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.info-icon {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  width: 22rpx;
+  height: 22rpx;
+  margin-right: 12rpx;
+  border: 2rpx solid #9A541F;
+  border-radius: 50%;
+  color: #9A541F;
+  font-size: 16rpx;
+  font-weight: 800;
+  line-height: 22rpx;
+  text-align: center;
+}
+
+.info-text {
+  position: relative;
+  z-index: 1;
+  display: block;
+  min-width: 0;
+  color: #4F3424;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-size: 22rpx;
+  font-weight: 400;
+  line-height: 78rpx;
+  white-space: nowrap;
+}
+
+.gender-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18rpx;
+  margin: 0 4rpx 22rpx;
+}
+
+.gender-card {
+  position: relative;
+  height: 210rpx;
+  overflow: hidden;
+  border: 1rpx solid rgba(217, 180, 106, 0.52);
+  border-radius: 14rpx;
+  background: #8C291B;
+}
+
+.gender-card.female {
+  background:
+    radial-gradient(circle at 80% 28%, rgba(248, 226, 176, 0.15), transparent 30%),
+    linear-gradient(135deg, #A03724, #7A1E12);
+}
+
+.gender-card.male {
+  background:
+    radial-gradient(circle at 24% 80%, rgba(217, 180, 106, 0.14), transparent 34%),
+    linear-gradient(135deg, #123B36, #0D2F2B);
+}
+
+.gender-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.34;
+  background:
+    radial-gradient(circle at 24% 34%, transparent 0 14rpx, rgba(217,180,106,.32) 15rpx 17rpx, transparent 18rpx),
+    repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0, rgba(255,255,255,.035) 2rpx, transparent 2rpx, transparent 16rpx);
+}
+
+.gender-card.active {
+  border-color: rgba(248, 226, 176, 0.94);
+  box-shadow: 0 0 0 2rpx rgba(217, 180, 106, 0.18);
+}
+
+.gender-copy {
+  position: relative;
+  z-index: 2;
+  width: 190rpx;
+  padding: 40rpx 0 0 30rpx;
+}
+
+.gender-title,
+.gender-desc,
+.gender-count {
+  display: block;
+  color: #FFF1CA;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+}
+
+.gender-title {
+  font-size: 34rpx;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.gender-desc {
+  margin-top: 20rpx;
+  font-size: 20rpx;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.gender-count {
+  margin-top: 44rpx;
+  font-size: 23rpx;
+  font-weight: 700;
+}
+
+.gender-figure {
+  position: absolute;
+  z-index: 1;
+  right: 12rpx;
+  bottom: 0;
+  width: 158rpx;
+  height: 200rpx;
+  opacity: 0.96;
+}
+
+.gender-img {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 170rpx;
+  height: 210rpx;
+}
+
+.female-figure {
+  background:
+    radial-gradient(circle at 50% 18%, #F1D2B6 0 18rpx, transparent 19rpx),
+    linear-gradient(90deg, transparent 0 38%, #F5E4C6 38% 64%, transparent 64%),
+    linear-gradient(90deg, #8F2418 0 30%, #123B36 30% 42%, #B8462C 42% 60%, #123B36 60% 72%, #8F2418 72%);
+  clip-path: polygon(38% 14%, 62% 14%, 70% 50%, 96% 100%, 4% 100%, 30% 50%);
+}
+
+.male-figure {
+  right: -4rpx;
+  background:
+    radial-gradient(circle at 50% 17%, #F1D2B6 0 18rpx, transparent 19rpx),
+    linear-gradient(90deg, #18324A, #244A68, #18324A);
+  clip-path: polygon(42% 8%, 58% 8%, 66% 48%, 100% 100%, 0 100%, 34% 48%);
+}
+
+.chip-scroll {
+  width: 100%;
+  margin-bottom: 18rpx;
+  white-space: nowrap;
+}
+
+.chip-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 0 4rpx;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 82rpx;
+  height: 38rpx;
+  padding: 0 16rpx;
+  border: 1rpx solid rgba(217, 180, 106, 0.54);
+  border-radius: 999rpx;
+  color: #2E2118;
+  background: rgba(255, 248, 236, 0.86);
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-size: 20rpx;
+  font-weight: 800;
+}
+
+.chip.active {
+  color: #FFF3D3;
+  border-color: rgba(255, 238, 190, 0.16);
+  background: linear-gradient(180deg, #A23A28 0%, #8B2519 50%, #73190F 100%);
+  box-shadow:
+    inset 0 2rpx 0 rgba(255, 241, 204, 0.14),
+    inset 0 -4rpx 8rpx rgba(61, 10, 4, 0.22),
+    0 2rpx 5rpx rgba(71, 20, 10, 0.10);
+}
+
+.period-chip {
+  min-width: 86rpx;
+}
+
+.period-chip.active {
+  min-width: 68rpx;
+  padding: 0 18rpx;
+}
+
+.chip-divider {
+  flex: 0 0 auto;
+  width: 1rpx;
+  height: 34rpx;
+  margin: 0 6rpx;
+  background: rgba(190, 122, 49, 0.64);
+}
+
+.scene-chip {
+  gap: 8rpx;
+}
+
+.chip-icon {
+  font-size: 16rpx;
+  line-height: 1;
+}
+
+.atlas-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18rpx;
+  margin: 0 4rpx 24rpx;
+}
+
+.atlas-item {
+  position: relative;
+  min-width: 0;
+  height: 320rpx;
+  overflow: hidden;
+  padding: 14rpx 14rpx 16rpx;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.atlas-item::before,
+.atlas-item::after {
+  display: none;
+}
+
+.item-frame {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.item-art {
+  position: relative;
+  z-index: 1;
+  height: 220rpx;
+}
+
+.atlas-visual {
+  position: absolute;
+  left: 50%;
+  top: -4rpx;
+  transform: translateX(-50%) scale(0.92);
+  transform-origin: top center;
+}
+
+.item-img {
+  display: block;
+  width: 100%;
+  height: 220rpx;
+}
+
+.item-name {
+  position: absolute;
+  left: 24rpx;
+  bottom: 22rpx;
+  z-index: 1;
+  display: block;
+  color: #5E100A;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "华文楷体", "Source Han Serif SC", "Noto Serif SC", serif;
+  font-size: 27rpx;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 2rpx;
+}
+
+.item-count {
+  color: #8C4F1D;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-size: 18rpx;
+  font-weight: 700;
+  line-height: 30rpx;
+}
+
+/* Typeface system: antique display for titles, crisp Song-style serif for dense text. */
+.atlas-page,
+.atlas-brand-seal,
+.search-input,
+.info-text,
+.gender-desc,
+.gender-count,
+.chip,
+.item-count {
+  font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+}
+
+.atlas-brand-subtitle,
+.gender-title,
+.item-name {
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "华文楷体", "STKaiti", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+}
+
+.gender-title,
+.item-name {
+  font-weight: 700;
+  letter-spacing: 2rpx;
+}
+
+

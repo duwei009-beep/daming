@@ -1,0 +1,359 @@
+.detail-page {
+  position: relative;
+  min-height: 100vh;
+  padding-bottom: 0;
+  overflow-x: hidden;
+  color: #17120E;
+  background: #FCF3E8;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", serif;
+}
+
+.detail-page-bg {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.detail-nav {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding-left: 28rpx;
+  padding-right: 28rpx;
+}
+
+.back-btn {
+  position: absolute;
+  left: 24rpx;
+  bottom: 15rpx;
+  width: 54rpx;
+  height: 54rpx;
+}
+
+.back-btn::before {
+  content: "";
+  position: absolute;
+  left: 18rpx;
+  top: 12rpx;
+  width: 24rpx;
+  height: 24rpx;
+  border-left: 4rpx solid #17120E;
+  border-bottom: 4rpx solid #17120E;
+  transform: rotate(45deg);
+}
+
+.nav-title {
+  display: block;
+  color: #17120E;
+  font-size: 34rpx;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 4rpx;
+}
+
+.detail-top-panel {
+  position: relative;
+  z-index: 1;
+  width: auto;
+  height: 361rpx;
+  margin: 0 14rpx;
+}
+
+.detail-top-panel-bg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.detail-brand-title {
+  position: absolute;
+  left: 68rpx;
+  top: 28rpx;
+  z-index: 2;
+  display: block;
+  width: 154rpx;
+  height: 43.12rpx;
+}
+
+.detail-copy {
+  position: absolute;
+  left: 68rpx;
+  top: 96rpx;
+  z-index: 2;
+  width: 260rpx;
+}
+
+.detail-costume-title,
+.detail-costume-subtitle,
+.detail-description {
+  display: block;
+}
+
+.detail-costume-title {
+  color: #7E1B12;
+  font-size: 52rpx;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 3rpx;
+}
+
+.detail-costume-subtitle {
+  margin-top: 14rpx;
+  color: #362219;
+  font-size: 25rpx;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 2rpx;
+}
+
+.detail-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8rpx;
+  margin-top: 16rpx;
+}
+
+.detail-tag {
+  height: 30rpx;
+  padding: 0 14rpx;
+  border: 1rpx solid rgba(197, 139, 67, 0.56);
+  border-radius: 999rpx;
+  color: #70401F;
+  background: rgba(240, 205, 151, 0.58);
+  font-size: 18rpx;
+  line-height: 30rpx;
+  white-space: nowrap;
+}
+
+.detail-description {
+  margin-top: 18rpx;
+  color: #4A3021;
+  font-size: 21rpx;
+  font-weight: 500;
+  line-height: 1.65;
+  letter-spacing: 1rpx;
+  white-space: pre-line;
+}
+
+.detail-main-image-wrap {
+  position: absolute;
+  right: 28rpx;
+  top: 20rpx;
+  z-index: 1;
+  width: 322rpx;
+  height: 250rpx;
+  overflow: hidden;
+}
+
+.detail-main-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.detail-gallery {
+  position: absolute;
+  left: 68rpx;
+  right: 220rpx;
+  bottom: 14rpx;
+  z-index: 3;
+  height: 62rpx;
+  white-space: nowrap;
+}
+
+.detail-gallery-list {
+  display: inline-flex;
+  gap: 9rpx;
+  height: 62rpx;
+  padding-right: 2rpx;
+}
+
+.detail-gallery-item {
+  flex: 0 0 76rpx;
+  box-sizing: border-box;
+  width: 76rpx;
+  height: 60rpx;
+  overflow: hidden;
+  border: 1rpx solid rgba(205, 153, 87, 0.62);
+  border-radius: 7rpx;
+  background: rgba(255, 248, 236, 0.72);
+}
+
+.detail-gallery-item.active {
+  border: 2rpx solid #A6291E;
+}
+
+.detail-gallery-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.detail-info-row {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 278rpx 1fr;
+  gap: 10rpx;
+  height: 254rpx;
+  margin: 10rpx 14rpx 0;
+}
+
+.detail-info-panel {
+  position: relative;
+  min-width: 0;
+  height: 100%;
+}
+
+.detail-info-panel-bg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.detail-section-icon {
+  position: absolute;
+  top: 17rpx;
+  left: 18rpx;
+  z-index: 2;
+  display: block;
+  width: 18rpx;
+  height: 19rpx;
+}
+
+.detail-section-title {
+  position: absolute;
+  top: 10rpx;
+  left: 44rpx;
+  z-index: 2;
+  color: #4d2918;
+  font-family: "STKaiti", "KaiTi", serif;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 34rpx;
+  white-space: nowrap;
+}
+
+.detail-lower-panel {
+  position: relative;
+  z-index: 1;
+  margin: 10rpx 14rpx 0;
+}
+
+.detail-culture-panel {
+  height: 136.5rpx;
+}
+
+.detail-outfit-panel {
+  height: 181.6rpx;
+}
+
+.detail-related-panel {
+  height: 165.4rpx;
+}
+
+.detail-lower-panel-bg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.detail-menu-space {
+  position: relative;
+  z-index: 1;
+  box-sizing: content-box;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.detail-bottom-actions {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 30;
+  box-sizing: content-box;
+  height: 112rpx;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: rgba(252, 246, 235, 0.98);
+  border-top: 1rpx solid rgba(178, 123, 56, 0.18);
+}
+
+.detail-bottom-actions-inner {
+  display: grid;
+  grid-template-columns: 110rpx 250rpx 220rpx 138rpx;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 112rpx;
+  padding: 0 16rpx;
+}
+
+.detail-bottom-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  line-height: normal;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+
+.detail-bottom-action::after {
+  border: 0;
+}
+
+.detail-bottom-action image {
+  display: block;
+}
+
+.action-wardrobe image {
+  width: 86rpx;
+  height: 63rpx;
+}
+
+.action-wardrobe {
+  transform: translateX(-10rpx);
+}
+
+.action-favorite image {
+  width: 236rpx;
+  height: 60rpx;
+}
+
+.action-favorite {
+  transform: translateX(24rpx);
+}
+
+.action-share image {
+  width: 208rpx;
+  height: 62rpx;
+}
+
+.action-share {
+  transform: translateX(-24rpx);
+}
+
+.action-related image {
+  width: 96rpx;
+  height: 71rpx;
+}
+
+.action-related {
+  transform: translateX(14rpx);
+}

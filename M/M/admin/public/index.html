@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>大明衣冠局后台</title>
+  <link rel="stylesheet" href="/admin/styles.css?v=20260629-test-records">
+</head>
+<body>
+  <div id="app" class="admin-shell" v-cloak>
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">明</span>
+        <div>
+          <strong>大明衣冠局</strong>
+          <small>运营管理后台</small>
+        </div>
+      </div>
+
+      <nav class="menu">
+        <button
+          v-for="item in menuItems"
+          :key="item.key"
+          :class="[{ active: activeMenu === item.key }, 'menu-' + item.key]"
+          @click="activeMenu = item.key"
+        >
+          <span class="menu-icon">{{ item.icon }}</span>
+          <span>{{ item.label }}</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-card">
+        <span class="avatar-dot">管</span>
+        <div>
+          <strong>系统管理员</strong>
+          <small>超级管理员 · 本地环境</small>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">{{ activeMenuItem.group }}</p>
+          <h1>{{ activeMenuItem.label }}</h1>
+        </div>
+        <div class="topbar-actions">
+          <label class="global-search">
+            <span>⌕</span>
+            <input v-model="keyword" placeholder="搜索用户、图鉴、配置">
+          </label>
+          <button class="secondary" @click="loadAll">刷新</button>
+          <a class="secondary" href="/api/health" target="_blank">健康检查</a>
+        </div>
+      </header>
+
+      <div v-if="message" class="message" :class="messageType">{{ message }}</div>
+
+      <section v-if="activeMenu === 'dashboard'" class="page">
+        <div class="hero-card">
+          <div>
+            <p class="eyebrow">Dashboard</p>
+            <h2>{{ management.dashboard.title }}</h2>
+            <p>{{ management.dashboard.subtitle }}</p>
+          </div>
+          <button @click="activeMenu = 'settings'">进入配置中心</button>
+        </div>
+
+        <div class="stat-grid">
+          <article v-for="card in statCards" :key="card.label" class="stat-card">
+            <span :class="['stat-icon', card.tone]">{{ card.icon }}</span>
+            <div>
+              <small>{{ card.label }}</small>
+              <strong>{{ card.value }}</strong>
+            </div>
+          </article>
+        </div>
+
+        <div class="grid two">
+          <section class="panel">
+            <div class="panel-head">
+              <h3>配置待办</h3>
+              <button class="text-button" @click="activeMenu = 'settings'">查看全部</button>
+            </div>
+            <div class="data-table">
+              <div class="data-row head"><span>事项</span><span>负责人</span><span>状态</span></div>
+              <div v-for="item in management.dashboard.notices" :key="item.id" class="data-row">
+                <span>{{ item.title }}</span>
+                <span>{{ item.owner }}</span>
+                <span><em class="pill green">{{ item.status }}</em></span>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h3>最近操作</h3>
+              <button class="text-button" @click="activeMenu = 'logs'">操作日志</button>
+            </div>
+            <div class="timeline">
+              <div v-for="log in recentLogs" :key="log.id" class="timeline-item">
+                <span></span>
+                <div>
+                  <strong>{{ log.module }} · {{ log.action }}</strong>
+                  <small>{{ log.operator }} / {{ log.time }}</small>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section v-if="activeMenu === 'users'" class="page">
+        <section class="filter-panel">
+          <div class="filter-grid">
+            <label>
+              昵称：
+              <input v-model="userFilters.nickname" placeholder="请输入昵称">
+            </label>
+            <label>
+              绑定手机号：
+              <input v-model="userFilters.phone" placeholder="请输入手机号">
+            </label>
+            <label>
+              状态：
+              <select v-model="userFilters.status">
+                <option value="">全部</option>
+                <option>正常</option>
+                <option>禁用</option>
+              </select>
+            </label>
+            <label>
+              注册开始：
+              <input type="date" v-model="userFilters.registeredFrom">
+            </label>
+            <label>
+              注册结束：
+              <input type="date" v-model="userFilters.registeredTo">
+            </label>
+            <div class="filter-actions">
+              <button @click="searchUsers">查询</button>
+              <button class="secondary" @click="resetUserFilters">重置</button>
+            </div>
+          </div>
+          <div class="batch-actions">
+            <button @click="setSelectedUsersStatus('正常')">启用</button>
+            <button @click="setSelectedUsersStatus('禁用')">禁用</button>
+            <button class="secondary" @click="addUser">新增用户</button>
+            <button class="secondary" @click="saveManagement">保存用户数据</button>
+          </div>
+        </section>
+
+        <section class="table-panel">
+          <div class="table-summary">
+            <strong>用户列表</strong>
+            <span>共 {{ filteredUsers.length }} 个用户，当前第 {{ userPage }} / {{ totalUserPages }} 页</span>
+          </div>
+          <div class="management-table user-table">
+            <div class="management-row head">
+              <span><input type="checkbox" :checked="allPagedUsersSelected" @change="toggleSelectAllUsers"></span>
+              <span>昵称</span>
+              <span>绑定手机号</span>
+              <span>注册时间</span>
+              <span>收藏数量</span>
+              <span>测试次数</span>
+              <span>状态</span>
+              <span>最近活跃时间</span>
+              <span>操作</span>
+            </div>
+            <div v-for="user in pagedUsers" :key="user.id" class="management-row">
+              <span><input type="checkbox" :value="user.id" v-model="selectedUserIds"></span>
+              <span class="strong">{{ user.nickname }}</span>
+              <span>{{ user.boundPhone || user.phone || '-' }}</span>
+              <span>{{ user.registeredAt || '-' }}</span>
+              <span>{{ user.favoriteCount }}</span>
+              <span>{{ user.quizCount }}</span>
+              <span><em :class="['status-dot', userStatusClass(user.status)]">{{ user.status }}</em></span>
+              <span>{{ user.lastActive || '-' }}</span>
+              <span><button class="text-button" @click="viewUser(user)">查看</button></span>
+            </div>
+          </div>
+          <div class="pagination">
+            <button class="secondary" :disabled="userPage <= 1" @click="changeUserPage(userPage - 1)">‹</button>
+            <button
+              v-for="page in visibleUserPages"
+              :key="page"
+              :class="{ active: userPage === page }"
+              @click="changeUserPage(page)"
+            >{{ page }}</button>
+            <button class="secondary" :disabled="userPage >= totalUserPages" @click="changeUserPage(userPage + 1)">›</button>
+            <select v-model.number="userPageSize" @change="changeUserPage(1)">
+              <option :value="10">10条/页</option>
+              <option :value="20">20条/页</option>
+              <option :value="50">50条/页</option>
+            </select>
+          </div>
+        </section>
+
+        <div v-if="activeUser" class="modal-mask" @click.self="closeUserDetail">
+          <section class="user-detail-modal">
+            <div class="panel-head">
+              <div>
+                <h3>用户详情</h3>
+                <p class="muted">查看用户基础信息、行为数据和状态。</p>
+              </div>
+              <button class="secondary" @click="closeUserDetail">关闭</button>
+            </div>
+            <div class="detail-grid">
+              <label>昵称<input v-model="activeUser.nickname" readonly></label>
+              <label>绑定手机号<input :value="activeUser.boundPhone || activeUser.phone || '-'" readonly></label>
+              <label>注册时间<input :value="activeUser.registeredAt || '-'" readonly></label>
+              <label>最近活跃时间<input :value="activeUser.lastActive || '-'" readonly></label>
+              <label>收藏数量<input :value="activeUser.favoriteCount" readonly></label>
+              <label>测试次数<input :value="activeUser.quizCount" readonly></label>
+              <label>状态<input :value="activeUser.status" readonly></label>
+              <label>身份结果<input :value="activeUser.identity || '-'" readonly></label>
+              <label>OpenID<input :value="activeUser.openid || '-'" readonly></label>
+              <label>来源<input :value="activeUser.source || 'miniapp'" readonly></label>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section v-if="activeMenu === 'testRecords'" class="page">
+        <section class="filter-panel">
+          <div class="filter-grid record-filter-grid">
+            <label>
+              用户昵称：
+              <input v-model="recordFilters.nickname" placeholder="请输入用户昵称">
+            </label>
+            <label>
+              绑定手机号：
+              <input v-model="recordFilters.phone" placeholder="请输入手机号">
+            </label>
+            <label>
+              身份结果：
+              <input v-model="recordFilters.identity" placeholder="如：江南士族小姐">
+            </label>
+            <label>
+              状态：
+              <select v-model="recordFilters.status">
+                <option value="">全部</option>
+                <option>有效</option>
+                <option>无效</option>
+              </select>
+            </label>
+            <label>
+              测试开始：
+              <input type="date" v-model="recordFilters.dateFrom">
+            </label>
+            <label>
+              测试结束：
+              <input type="date" v-model="recordFilters.dateTo">
+            </label>
+            <div class="filter-actions">
+              <button @click="searchRecords">查询</button>
+              <button class="secondary" @click="resetRecordFilters">重置</button>
+            </div>
+          </div>
+          <div class="batch-actions">
+            <button class="secondary" @click="deleteSelectedRecords">批量删除</button>
+            <button class="secondary" @click="saveManagement">保存测试记录</button>
+          </div>
+        </section>
+
+        <section class="table-panel">
+          <div class="table-summary">
+            <strong>测试记录列表</strong>
+            <span>共 {{ filteredTestRecords.length }} 条记录，当前第 {{ recordPage }} / {{ totalRecordPages }} 页</span>
+          </div>
+          <div class="management-table record-table">
+            <div class="management-row head">
+              <span><input type="checkbox" :checked="allPagedRecordsSelected" @change="toggleSelectAllRecords"></span>
+              <span>用户昵称</span>
+              <span>绑定手机号</span>
+              <span>身份结果</span>
+              <span>身份类型</span>
+              <span>测试时间</span>
+              <span>答题数</span>
+              <span>耗时</span>
+              <span>状态</span>
+              <span>操作</span>
+            </div>
+            <div v-for="record in pagedTestRecords" :key="record.id" class="management-row">
+              <span><input type="checkbox" :value="record.id" v-model="selectedRecordIds"></span>
+              <span class="strong">{{ record.nickname }}</span>
+              <span>{{ record.phone || '-' }}</span>
+              <span>{{ record.identityName || '-' }}</span>
+              <span>{{ record.identityType || '-' }}</span>
+              <span>{{ record.createdAt || '-' }}</span>
+              <span>{{ record.answerCount }}</span>
+              <span>{{ record.durationText }}</span>
+              <span><em :class="['status-dot', record.status === '无效' ? 'red' : 'green']">{{ record.status }}</em></span>
+              <span><button class="text-button" @click="viewTestRecord(record)">查看</button></span>
+            </div>
+          </div>
+          <div class="pagination">
+            <button class="secondary" :disabled="recordPage <= 1" @click="changeRecordPage(recordPage - 1)">‹</button>
+            <button
+              v-for="page in visibleRecordPages"
+              :key="page"
+              :class="{ active: recordPage === page }"
+              @click="changeRecordPage(page)"
+            >{{ page }}</button>
+            <button class="secondary" :disabled="recordPage >= totalRecordPages" @click="changeRecordPage(recordPage + 1)">›</button>
+            <select v-model.number="recordPageSize" @change="changeRecordPage(1)">
+              <option :value="10">10条/页</option>
+              <option :value="20">20条/页</option>
+              <option :value="50">50条/页</option>
+            </select>
+          </div>
+        </section>
+
+        <div v-if="activeTestRecord" class="modal-mask" @click.self="closeTestRecordDetail">
+          <section class="user-detail-modal record-detail-modal">
+            <div class="panel-head">
+              <div>
+                <h3>测试记录详情</h3>
+                <p class="muted">查看用户身份测试结果、答题路径和来源信息。</p>
+              </div>
+              <button class="secondary" @click="closeTestRecordDetail">关闭</button>
+            </div>
+            <div class="detail-grid">
+              <label>记录 ID<input :value="activeTestRecord.id" readonly></label>
+              <label>用户 ID<input :value="activeTestRecord.userId || '-'" readonly></label>
+              <label>用户昵称<input :value="activeTestRecord.nickname || '-'" readonly></label>
+              <label>绑定手机号<input :value="activeTestRecord.phone || '-'" readonly></label>
+              <label>身份结果<input :value="activeTestRecord.identityName || '-'" readonly></label>
+              <label>身份类型<input :value="activeTestRecord.identityType || '-'" readonly></label>
+              <label>测试时间<input :value="activeTestRecord.createdAt || '-'" readonly></label>
+              <label>耗时<input :value="activeTestRecord.durationText || '-'" readonly></label>
+              <label>答题数<input :value="activeTestRecord.answerCount" readonly></label>
+              <label>来源<input :value="activeTestRecord.source || 'miniapp'" readonly></label>
+              <label>状态<input :value="activeTestRecord.status || '-'" readonly></label>
+              <label>OpenID<input :value="activeTestRecord.openid || '-'" readonly></label>
+              <label class="wide">答题内容<textarea :value="formatRecordAnswers(activeTestRecord)" readonly></textarea></label>
+              <label class="wide">结果原始数据<textarea :value="formatRecordResult(activeTestRecord)" readonly></textarea></label>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section v-if="activeMenu === 'atlas'" class="page">
+        <section class="filter-panel">
+          <div class="filter-grid atlas-filter-grid">
+            <label>
+              图鉴名称：
+              <input v-model="atlasFilters.name" placeholder="请输入图鉴名称">
+            </label>
+            <label>
+              标签/分类：
+              <input v-model="atlasFilters.tag" placeholder="如：女子裙装">
+            </label>
+            <label>
+              条目 ID：
+              <input v-model="atlasFilters.id" placeholder="如：mamian">
+            </label>
+            <div class="filter-actions">
+              <button @click="searchAtlas">查询</button>
+              <button class="secondary" @click="resetAtlasFilters">重置</button>
+            </div>
+          </div>
+          <div class="batch-actions">
+            <button @click="addAtlasRow">新增图鉴</button>
+            <button class="secondary" @click="deleteSelectedAtlas">批量删除</button>
+            <button class="secondary" @click="activeMenu = 'settings'; settingsPanel = 'atlas'">维护通用背景</button>
+          </div>
+        </section>
+
+        <section class="table-panel">
+          <div class="table-summary">
+            <strong>图鉴列表</strong>
+            <span>共 {{ filteredAtlasRows.length }} 个条目，当前第 {{ atlasPage }} / {{ totalAtlasPages }} 页</span>
+          </div>
+          <div class="management-table atlas-table">
+            <div class="management-row head">
+              <span><input type="checkbox" :checked="allPagedAtlasSelected" @change="toggleSelectAllAtlas"></span>
+              <span>预览</span>
+              <span>条目 ID</span>
+              <span>名称</span>
+              <span>副标题</span>
+              <span>标签</span>
+              <span>描述</span>
+              <span>操作</span>
+            </div>
+            <div v-for="item in pagedAtlasRows" :key="item.id" class="management-row">
+              <span><input type="checkbox" :value="item.id" v-model="selectedAtlasIds"></span>
+              <span><img class="table-thumb" :src="firstImage(item)" alt=""></span>
+              <span class="strong">{{ item.id }}</span>
+              <span>{{ item.name || item.topSection.title || '-' }}</span>
+              <span>{{ item.topSection.subtitle || '-' }}</span>
+              <span class="tag-cell">{{ atlasTagText(item) || '-' }}</span>
+              <span class="text-ellipsis">{{ item.topSection.description || '-' }}</span>
+              <span class="row-actions">
+                <button class="text-button" @click="editAtlasRow(item)">编辑</button>
+                <button class="text-button danger" @click="deleteAtlasRow(item)">删除</button>
+              </span>
+            </div>
+          </div>
+          <div class="pagination">
+            <button class="secondary" :disabled="atlasPage <= 1" @click="changeAtlasPage(atlasPage - 1)">‹</button>
+            <button
+              v-for="page in visibleAtlasPages"
+              :key="page"
+              :class="{ active: atlasPage === page }"
+              @click="changeAtlasPage(page)"
+            >{{ page }}</button>
+            <button class="secondary" :disabled="atlasPage >= totalAtlasPages" @click="changeAtlasPage(atlasPage + 1)">›</button>
+            <select v-model.number="atlasPageSize" @change="changeAtlasPage(1)">
+              <option :value="10">10条/页</option>
+              <option :value="20">20条/页</option>
+              <option :value="50">50条/页</option>
+            </select>
+          </div>
+        </section>
+
+        <div v-if="activeAtlasDraft" class="modal-mask" @click.self="closeAtlasEditor">
+          <section class="user-detail-modal atlas-editor-modal">
+            <div class="panel-head">
+              <div>
+                <h3>{{ activeAtlasOriginalId ? '编辑图鉴' : '新增图鉴' }}</h3>
+                <p class="muted">这里只维护条目文案和展示图，背景框、页面底图等通用资源请在系统配置里统一维护。</p>
+              </div>
+              <button class="secondary" @click="closeAtlasEditor">关闭</button>
+            </div>
+            <div class="detail-grid atlas-editor-grid">
+              <label>条目 ID<input v-model="activeAtlasDraft.id" placeholder="如：mamian"></label>
+              <label>图鉴名称<input v-model="activeAtlasDraft.name" placeholder="如：马面裙"></label>
+              <label>详情标题<input v-model="activeAtlasDraft.topSection.title" placeholder="如：马面裙"></label>
+              <label>副标题<input v-model="activeAtlasDraft.topSection.subtitle" placeholder="如：明代女子常服"></label>
+              <label>标签文案<input v-model="activeAtlasDraft.tagText" placeholder="用逗号分隔，如：女子裙装，端庄大方"></label>
+              <label>主图显示模式<input v-model="activeAtlasDraft.topSection.imageMode" placeholder="aspectFill / aspectFit"></label>
+              <label class="wide">简介文案<textarea v-model="activeAtlasDraft.topSection.description" placeholder="填写详情页顶部简介"></textarea></label>
+              <label>卡片/详情主图 URL<input v-model="activeAtlasDraft.topSection.images[0]" placeholder="已有图片 URL，可留空"></label>
+              <label>备用展示图 URL<input v-model="activeAtlasDraft.topSection.images[1]" placeholder="已有图片 URL，可留空"></label>
+            </div>
+            <div class="modal-actions">
+              <button @click="saveAtlasDraft">保存图鉴</button>
+              <button class="secondary" @click="closeAtlasEditor">取消</button>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section v-if="activeMenu === 'settings'" class="page">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>系统配置</h3>
+              <p class="muted">前端需要后台配置的图片、文字、二维码和页面资源都集中在这里。</p>
+            </div>
+            <button @click="saveCurrentSettings">保存当前配置</button>
+          </div>
+
+          <div class="settings-tabs">
+            <button
+              v-for="tab in settingTabs"
+              :key="tab.key"
+              :class="{ active: settingsPanel === tab.key }"
+              @click="settingsPanel = tab.key"
+            >{{ tab.label }}</button>
+          </div>
+
+          <div v-if="settingsPanel === 'quiz'" class="settings-body">
+            <h4>测试页图片配置</h4>
+            <div class="form-grid">
+              <label v-for="field in quizLandingImageFields" :key="field.key">
+                {{ field.label }}
+                <input v-model="config.quiz.landing[field.key]" placeholder="图片 URL">
+              </label>
+              <label v-for="field in quizAnswerImageFields" :key="'answer-' + field.key">
+                {{ field.label }}
+                <input v-model="config.quiz.answerPage[field.key]" placeholder="图片 URL">
+              </label>
+              <label v-for="field in quizOptionImageFields" :key="'option-' + field.key">
+                {{ field.label }}
+                <input v-model="config.quiz.answerPage.optionGridStyle[field.key]" placeholder="图片 URL">
+              </label>
+              <label v-for="field in quizActionImageFields" :key="'action-' + field.key">
+                {{ field.label }}
+                <input v-model="config.quiz.answerPage.actionStyle[field.key]" placeholder="图片 URL">
+              </label>
+            </div>
+          </div>
+
+          <div v-if="settingsPanel === 'atlas'" class="settings-body">
+            <h4>图鉴页图片与分类配置</h4>
+            <div class="form-grid">
+              <label v-for="field in atlasPageImageFields" :key="field.key">
+                {{ field.label }}
+                <input v-model="config.atlas.pageImages[field.key]" placeholder="图片 URL">
+              </label>
+            </div>
+            <h4>一级分类</h4>
+            <div class="data-table">
+              <div class="data-row head filter-row"><span>Key</span><span>名称</span><span>说明</span><span>未选中图</span><span>选中图</span></div>
+              <div v-for="item in config.atlas.modeFilters" :key="item.key" class="data-row filter-row">
+                <input v-model="item.key">
+                <input v-model="item.label">
+                <input v-model="item.range">
+                <input v-model="item.image">
+                <input v-model="item.activeImage">
+              </div>
+            </div>
+            <h4>二级分类</h4>
+            <div class="data-table">
+              <div class="data-row head category-row"><span>Key</span><span>名称</span><span>未选中图</span><span>选中图</span></div>
+              <div v-for="item in config.atlas.categoryFilters" :key="item.key" class="data-row category-row">
+                <input v-model="item.key">
+                <input v-model="item.label">
+                <input v-model="item.image">
+                <input v-model="item.activeImage">
+              </div>
+            </div>
+          </div>
+
+          <div v-if="settingsPanel === 'detail'" class="settings-body">
+            <div class="inline-fields">
+              <label>
+                图鉴条目
+                <select v-model="activeDetailId" @change="syncDetailDraft">
+                  <option v-for="item in detailOptions" :key="item.id" :value="item.id">{{ item.name || item.id }}</option>
+                </select>
+              </label>
+              <button class="secondary" @click="addDetail">新增详情</button>
+            </div>
+            <div class="form-grid">
+              <label>名称<input v-model="detailDraft.name"></label>
+              <label>标题<input v-model="detailDraft.topSection.title"></label>
+              <label>副标题<input v-model="detailDraft.topSection.subtitle"></label>
+              <label>主图模式<input v-model="detailDraft.topSection.imageMode"></label>
+              <label v-for="field in detailPageImageFields" :key="field.key">
+                {{ field.label }}
+                <input v-model="detailDraft.pageImages[field.key]" placeholder="图片 URL">
+              </label>
+            </div>
+            <h4>顶部图切换</h4>
+            <div class="mini-list">
+              <label v-for="(image, index) in detailDraft.topSection.images" :key="index">
+                图 {{ index + 1 }}
+                <input v-model="detailDraft.topSection.images[index]" placeholder="图片 URL">
+              </label>
+            </div>
+          </div>
+
+          <div v-if="settingsPanel === 'result'" class="settings-body">
+            <h4>结果页与海报图片</h4>
+            <div class="form-grid">
+              <label v-for="field in resultPageImageFields" :key="field.key">
+                {{ field.label }}
+                <input v-model="config.results.resultPage[field.key]" placeholder="图片 URL">
+              </label>
+              <label v-for="field in posterImageFields" :key="'poster-' + field.key">
+                {{ field.label }}
+                <input v-model="config.results.resultPage.poster[field.key]" placeholder="图片 URL">
+              </label>
+            </div>
+            <div class="inline-fields">
+              <label>
+                身份结果
+                <select v-model="activeResultType" @change="syncResultDraft">
+                  <option v-for="type in resultTypes" :key="type" :value="type">{{ type }}</option>
+                </select>
+              </label>
+              <button class="secondary" @click="addResultProfile">新增身份结果</button>
+            </div>
+            <div class="form-grid">
+              <label>身份名称<input v-model="resultDraft.name"></label>
+              <label>结果标题<input v-model="resultDraft.result.title"></label>
+              <label>副标题<input v-model="resultDraft.result.subtitle"></label>
+              <label v-for="field in resultProfileImageFields" :key="field.key">
+                {{ field.label }}
+                <input v-model="resultDraft.result[field.key]" placeholder="图片 URL">
+              </label>
+              <label>海报身份图<input v-model="resultDraft.result.poster.identityImage" placeholder="图片 URL"></label>
+            </div>
+          </div>
+
+          <div v-if="settingsPanel === 'mine'" class="settings-body">
+            <h4>个人中心与收藏页图片配置</h4>
+            <div class="form-grid">
+              <label v-for="field in minePageImageFields" :key="field.key">
+                {{ field.label }}
+                <input v-model="config.mine.pageImages[field.key]" placeholder="图片 URL">
+              </label>
+              <label>默认头像<input v-model="config.mine.user.avatar" placeholder="图片 URL"></label>
+            </div>
+            <h4>个人中心功能图标</h4>
+            <div class="data-table">
+              <div class="data-row head feature-row"><span>Action</span><span>名称</span><span>图标</span></div>
+              <div v-for="item in config.mine.features" :key="item.action" class="data-row feature-row">
+                <input v-model="item.action">
+                <input v-model="item.label">
+                <input v-model="item.iconImage">
+              </div>
+            </div>
+          </div>
+
+          <div v-if="settingsPanel === 'qrcode'" class="settings-body">
+            <h4>小程序二维码</h4>
+            <div class="form-grid">
+              <label>AppID<input v-model="config.qrcode.appId" placeholder="可用环境变量覆盖"></label>
+              <label>AppSecret<input v-model="config.qrcode.appSecret" placeholder="可用环境变量覆盖"></label>
+              <label>Fallback 图片<input v-model="config.qrcode.fallbackUrl" placeholder="未配置密钥时返回的二维码图"></label>
+            </div>
+          </div>
+
+          <div v-if="settingsPanel === 'upload'" class="settings-body">
+            <h4>图片上传</h4>
+            <p class="muted">上传后会生成 URL，可复制到任意图片配置字段。正式环境建议替换为 CDN 或对象存储地址。</p>
+            <div class="upload-box">
+              <label>目录<input v-model="uploadFolder" placeholder="quiz / atlas / detail / result / mine"></label>
+              <input type="file" @change="handleUpload">
+            </div>
+            <div v-if="uploadedUrl" class="upload-result">
+              <code>{{ uploadedUrl }}</code>
+              <img :src="uploadedUrl" alt="uploaded preview">
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section v-if="activeMenu === 'analytics'" class="page">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>统计分析</h3>
+              <p class="muted">当前为后台可配置统计数据，后续可替换成真实埋点接口。</p>
+            </div>
+            <button @click="saveManagement">保存统计数据</button>
+          </div>
+          <div class="stat-grid">
+            <label v-for="card in editableAnalytics" :key="card.key" class="stat-card editable">
+              <span :class="['stat-icon', card.tone]">{{ card.icon }}</span>
+              <div>
+                <small>{{ card.label }}</small>
+                <input type="number" v-model.number="management.analytics[card.key]">
+              </div>
+            </label>
+          </div>
+          <div class="trend-card">
+            <h4>近 7 日趋势</h4>
+            <div class="bars">
+              <span
+                v-for="(value, index) in management.analytics.sevenDayTrend"
+                :key="index"
+                :style="{ height: `${Math.max(value, 4) * 3}px` }"
+              ><b>{{ value }}</b></span>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section v-if="activeMenu === 'permissions'" class="page">
+        <div class="grid two">
+          <section class="panel">
+            <div class="panel-head">
+              <h3>角色权限</h3>
+              <button class="secondary" @click="addRole">新增角色</button>
+            </div>
+            <div class="role-card" v-for="role in management.roles" :key="role.id">
+              <div class="role-head">
+                <input v-model="role.name">
+                <select v-model="role.status"><option>启用</option><option>停用</option></select>
+              </div>
+              <textarea v-model="role.permissionText" placeholder="权限，用逗号分隔"></textarea>
+            </div>
+            <button @click="saveManagement">保存角色</button>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h3>账号分配</h3>
+              <button class="secondary" @click="addAccount">新增账号</button>
+            </div>
+            <div class="data-table">
+              <div class="data-row head account-row"><span>账号</span><span>姓名</span><span>角色</span><span>状态</span></div>
+              <div v-for="account in management.accounts" :key="account.id" class="data-row account-row">
+                <input v-model="account.username">
+                <input v-model="account.displayName">
+                <input v-model="account.role">
+                <select v-model="account.status"><option>启用</option><option>停用</option></select>
+              </div>
+            </div>
+            <button @click="saveManagement">保存账号</button>
+          </section>
+        </div>
+      </section>
+
+      <section v-if="activeMenu === 'logs'" class="page">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>操作日志</h3>
+              <p class="muted">记录后台关键操作，便于追踪配置变更。</p>
+            </div>
+            <button class="secondary" @click="addLog">手动新增日志</button>
+          </div>
+          <div class="data-table wide">
+            <div class="data-row head logs-row"><span>时间</span><span>操作人</span><span>模块</span><span>动作</span><span>IP</span><span>结果</span></div>
+            <div v-for="log in filteredLogs" :key="log.id" class="data-row logs-row">
+              <input v-model="log.time">
+              <input v-model="log.operator">
+              <input v-model="log.module">
+              <input v-model="log.action">
+              <input v-model="log.ip">
+              <select v-model="log.result"><option>成功</option><option>失败</option></select>
+            </div>
+          </div>
+          <button @click="saveManagement">保存日志</button>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script src="/admin/app.js?v=20260629-test-records"></script>
+</body>
+</html>

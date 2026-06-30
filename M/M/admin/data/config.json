@@ -1,0 +1,790 @@
+{
+  "quiz": {
+    "landing": {
+      "backgroundImage": "/assets/images/quiz/quiz-landing-bg.png",
+      "paperBackgroundImage": "/assets/images/quiz/quiz-paper-layer-bg.png",
+      "buttonImage": "/assets/images/quiz/quiz-cta-button.png",
+      "hotBadgeImage": "/assets/images/quiz/quiz-hot-badge.png",
+      "audienceIconImage": "/assets/images/quiz/quiz-audience-icon.png",
+      "dividerImage": "/assets/images/quiz/quiz-title-divider.png",
+      "ctaDividerImage": "/assets/images/quiz/quiz-cta-divider.png",
+      "portraitImage": "/assets/images/quiz/quiz-v2-identity-card.png",
+      "titleLines": [
+        "测一测，",
+        "你在大明会活成谁？"
+      ],
+      "hotLabel": "最受欢迎",
+      "audienceText": "12.3w人已参与",
+      "descLines": [
+        "从气质、喜好到生活场景，",
+        "8道趣味题带你穿越大明，",
+        "解锁专属身份与穿搭灵感。"
+      ],
+      "buttonText": "立即测身份",
+      "buttonSubText": "1分钟快速解锁你的大明人生",
+      "stats": [
+        {
+          "icon": "题",
+          "iconImage": "/assets/images/quiz/quiz-stat-question-icon.png",
+          "title": "共 8 题",
+          "desc": "轻松有趣"
+        },
+        {
+          "icon": "时",
+          "iconImage": "/assets/images/quiz/quiz-stat-time-icon.png",
+          "title": "预计1分钟完成",
+          "desc": "快速了解自己"
+        },
+        {
+          "icon": "享",
+          "iconImage": "/assets/images/quiz/quiz-stat-share-icon.png",
+          "title": "生成身份海报分享",
+          "desc": "一键保存分享好友"
+        }
+      ]
+    },
+    "answerPage": {
+      "backgroundImage": "/assets/images/quiz/quiz-answer-bg.png",
+      "backgroundSize": {
+        "width": 883,
+        "height": 1782
+      },
+      "introFrameImage": "/assets/images/quiz/quiz-answer-intro-frame.png",
+      "introFrameSize": {
+        "width": 2124,
+        "height": 590
+      },
+      "introFrameStyle": {
+        "top": 285,
+        "left": 86,
+        "width": 578,
+        "height": 161
+      },
+      "tipImage": "/assets/images/quiz/quiz-tip-frame-reference.png",
+      "tipTitle": "小贴士",
+      "tipText": "第一眼心动的地方，往往最接近你在大明的真实身份哦～",
+      "tipStyle": {
+        "top": 1206,
+        "left": 100,
+        "width": 560,
+        "height": 138
+      },
+      "progressStyle": {
+        "top": 204,
+        "left": 145,
+        "width": 460,
+        "height": 44,
+        "nodeTrackLeft": 54,
+        "inactiveLineColor": "#C99B57",
+        "activeLineColor": "#8F2B1D",
+        "completedColor": "#8F2B1D",
+        "currentColor": "#B23A22",
+        "upcomingColor": "#F2D7A4",
+        "borderColor": "#C28A3D"
+      },
+      "prologueText": "你的大明人生，将从这一刻缓缓展开……",
+      "prologueStyle": {
+        "top": 251,
+        "left": 40,
+        "width": 670,
+        "height": 40,
+        "fontSize": 26,
+        "lineHeight": 40,
+        "letterSpacing": 2,
+        "color": "#6E4B31",
+        "ornamentColor": "#C69A59"
+      },
+      "questionTitleStyle": {
+        "top": 472,
+        "left": 44,
+        "width": 662,
+        "fontSize": 38,
+        "lineHeight": 62,
+        "letterSpacing": 1,
+        "color": "#28170F"
+      },
+      "optionGridStyle": {
+        "top": 610,
+        "left": 24,
+        "width": 702,
+        "columnGap": 14,
+        "rowGap": 14,
+        "cardHeight": 282,
+        "imageHeight": 191,
+        "textHeight": 46,
+        "fontSize": 20,
+        "lineHeight": 30,
+        "textColor": "#342014",
+        "frameImage": "/assets/images/quiz/quiz-option-frame-extracted.png",
+        "selectedFrameImage": "/assets/images/quiz/quiz-option-frame-selected-extracted.png",
+        "checkImage": "/assets/images/quiz/quiz-selected-icon.png"
+      },
+      "actionStyle": {
+        "top": 1366,
+        "left": 92,
+        "middleLeft": 121,
+        "finalLeft": 90,
+        "gap": 24,
+        "height": 70,
+        "homeWidth": 248,
+        "nextWidth": 294,
+        "previousWidth": 220,
+        "middleNextWidth": 263,
+        "revealWidth": 326,
+        "homeImage": "/assets/images/quiz/quiz-home-button.png",
+        "nextImage": "/assets/images/quiz/quiz-next-button.png",
+        "previousImage": "/assets/images/quiz/quiz-previous-button.png",
+        "middleNextImage": "/assets/images/quiz/quiz-middle-next-button.png",
+        "revealImage": "/assets/images/quiz/quiz-reveal-button.png"
+      },
+      "totalCount": 8
+    },
+    "questions": [
+      {
+        "title": "如果一觉醒来身在大明，你最想把人生落在哪一处风景里？",
+        "tipTitle": "小贴士",
+        "tipText": "第一眼心动的地方，往往最接近你在大明的真实身份哦～",
+        "titleLines": [
+          "如果一觉醒来身在大明，",
+          "你最想把人生落在哪一处风景里？"
+        ],
+        "options": [
+          {
+            "label": "A",
+            "text": "江南园林 · 小桥听雨，花影入帘",
+            "image": "/assets/images/quiz/quiz-option-garden.jpg",
+            "type": "elegant"
+          },
+          {
+            "label": "B",
+            "text": "宫墙深处 · 灯火未散，华宴将启",
+            "image": "/assets/images/quiz/quiz-option-palace.jpg",
+            "type": "formal"
+          },
+          {
+            "label": "C",
+            "text": "书院竹林 · 书茶相伴，清梦自长",
+            "image": "/assets/images/quiz/quiz-option-bamboo.jpg",
+            "type": "scholar"
+          },
+          {
+            "label": "D",
+            "text": "边关驿站 · 长风烈马，天地辽阔",
+            "image": "/assets/images/quiz/quiz-option-frontier.jpg",
+            "type": "heroic"
+          }
+        ]
+      },
+      {
+        "title": "你更喜欢哪种穿搭气质？",
+        "options": [
+          {
+            "text": "端庄雅正",
+            "type": "official"
+          },
+          {
+            "text": "清雅含蓄",
+            "type": "scholar"
+          },
+          {
+            "text": "明艳热烈",
+            "type": "bright"
+          },
+          {
+            "text": "英气利落",
+            "type": "heroic"
+          }
+        ]
+      },
+      {
+        "title": "如果选一种颜色做主色，你会选？",
+        "options": [
+          {
+            "text": "朱砂红",
+            "type": "bright"
+          },
+          {
+            "text": "墨绿色",
+            "type": "artisan"
+          },
+          {
+            "text": "黛蓝色",
+            "type": "heroic"
+          },
+          {
+            "text": "鎏金色",
+            "type": "formal"
+          }
+        ]
+      },
+      {
+        "title": "一场宴会前，你最在意哪件事？",
+        "options": [
+          {
+            "text": "纹样够不够出彩",
+            "type": "artisan"
+          },
+          {
+            "text": "举止是否合礼",
+            "type": "official"
+          },
+          {
+            "text": "衣料是否清雅",
+            "type": "elegant"
+          },
+          {
+            "text": "行动是否方便",
+            "type": "heroic"
+          }
+        ]
+      },
+      {
+        "title": "你更想收到哪份大明礼物？",
+        "options": [
+          {
+            "text": "一匹织金妆花缎",
+            "type": "formal"
+          },
+          {
+            "text": "一把手绘花鸟团扇",
+            "type": "elegant"
+          },
+          {
+            "text": "一盏上元花灯",
+            "type": "merchant"
+          },
+          {
+            "text": "一枚乌金革带",
+            "type": "heroic"
+          }
+        ]
+      },
+      {
+        "title": "朋友邀你同行，你更愿意去？",
+        "options": [
+          {
+            "text": "秦淮河畔看灯",
+            "type": "bright"
+          },
+          {
+            "text": "书院听一场讲学",
+            "type": "scholar"
+          },
+          {
+            "text": "官署旁观礼仪",
+            "type": "official"
+          },
+          {
+            "text": "城门外看骑射",
+            "type": "heroic"
+          }
+        ]
+      },
+      {
+        "title": "面对一套明制穿搭，你第一眼会看？",
+        "options": [
+          {
+            "text": "颜色是否明艳",
+            "type": "bright"
+          },
+          {
+            "text": "领口袖形是否雅致",
+            "type": "elegant"
+          },
+          {
+            "text": "纹样寓意是否庄重",
+            "type": "formal"
+          },
+          {
+            "text": "腰线和轮廓是否利落",
+            "type": "heroic"
+          }
+        ]
+      },
+      {
+        "title": "你希望自己的身份卡给人什么感觉？",
+        "options": [
+          {
+            "text": "一眼惊艳，很想分享",
+            "type": "bright"
+          },
+          {
+            "text": "含蓄耐看，有书卷气",
+            "type": "scholar"
+          },
+          {
+            "text": "端庄郑重，很有仪式感",
+            "type": "official"
+          },
+          {
+            "text": "英姿飒爽，行动力很强",
+            "type": "heroic"
+          }
+        ]
+      }
+    ],
+    "identityCards": [
+      {
+        "type": "elegant",
+        "title": "江南士族小姐",
+        "image": "/assets/images/quiz/identity-elegant.png",
+        "theme": "ivory"
+      },
+      {
+        "type": "formal",
+        "title": "宫廷贵女",
+        "image": "/assets/images/quiz/identity-formal.png",
+        "theme": "gold"
+      },
+      {
+        "type": "scholar",
+        "title": "文人士子",
+        "image": "/assets/images/quiz/identity-scholar.png",
+        "theme": "ink"
+      },
+      {
+        "type": "heroic",
+        "title": "武职少年",
+        "image": "/assets/images/quiz/identity-heroic.png",
+        "theme": "armor"
+      },
+      {
+        "type": "bright",
+        "title": "金陵织造少主",
+        "image": "",
+        "theme": "red"
+      },
+      {
+        "type": "artisan",
+        "title": "苏州绣坊掌事",
+        "image": "",
+        "theme": "green"
+      },
+      {
+        "type": "official",
+        "title": "礼部清贵之后",
+        "image": "",
+        "theme": "gold"
+      },
+      {
+        "type": "merchant",
+        "title": "秦淮商号少东",
+        "image": "",
+        "theme": "blue"
+      }
+    ]
+  },
+  "atlas": {
+    "modeFilters": [
+      {
+        "key": "gender",
+        "label": "按性别",
+        "range": "女子服饰、男子服饰、通用服饰"
+      },
+      {
+        "key": "identity",
+        "label": "按身份",
+        "range": "日常常服、礼仪服饰、官服外搭"
+      },
+      {
+        "key": "scene",
+        "label": "按场景",
+        "range": "日常、礼仪、婚礼、祭祀"
+      },
+      {
+        "key": "type",
+        "label": "按类型",
+        "range": "裙装、套装、外衣、外搭"
+      },
+      {
+        "key": "detail",
+        "label": "按细节",
+        "range": "裙门、领型、补子、纹样"
+      }
+    ],
+    "categoryFilters": [
+      {
+        "key": "all",
+        "label": "全部"
+      },
+      {
+        "key": "female",
+        "label": "女子服饰"
+      },
+      {
+        "key": "male",
+        "label": "男子服饰"
+      },
+      {
+        "key": "universal",
+        "label": "通用服饰"
+      }
+    ],
+    "pageImages": {
+      "topBg": "/assets/images/home/top-bg.png",
+      "title": "/assets/images/home/atlas-title.png",
+      "searchBox": "/assets/images/home/atlas-search-box.png",
+      "searchButton": "/assets/images/home/atlas-search-button.png",
+      "infoBg": "/assets/images/home/atlas-info-bg.png",
+      "itemFrame": "/assets/images/home/atlas-card-frame.png"
+    }
+  },
+  "details": {
+    "mamian": {
+      "id": "mamian",
+      "name": "马面裙",
+      "topSection": {
+        "brandImage": "/subpkg/assets/images/detail/detail-brand-title.png",
+        "title": "马面裙",
+        "subtitle": "明代女子常服",
+        "tags": [
+          "女子裙装",
+          "端庄大方",
+          "前后有裙门"
+        ],
+        "description": "前后开门，步摇生韵，\n裙襕如画，尽显大明风华。",
+        "imageMode": "aspectFill",
+        "images": [
+          "/subpkg/assets/images/detail/detail-hero-mamian.png",
+          "/assets/images/home/atlas-mamian-card.png",
+          "/subpkg/assets/images/detail/detail-structure-mamian.png"
+        ]
+      },
+      "pageImages": {
+        "pageBg": "/subpkg/assets/images/detail/detail-page-bg.png",
+        "topPanelBg": "/subpkg/assets/images/detail/detail-top-panel-bg.png",
+        "panelNarrowBg": "/subpkg/assets/images/detail/detail-panel-narrow-bg.png",
+        "panelWideBg": "/subpkg/assets/images/detail/detail-panel-wide-bg.png",
+        "sectionIcon": "/subpkg/assets/images/detail/detail-section-icon.png",
+        "culturePanelBg": "/subpkg/assets/images/detail/detail-culture-panel-bg.png",
+        "outfitPanelBg": "/subpkg/assets/images/detail/detail-outfit-panel-bg.png",
+        "relatedPanelBg": "/subpkg/assets/images/detail/detail-related-panel-bg.png",
+        "actionWardrobe": "/subpkg/assets/images/detail/detail-action-wardrobe.png",
+        "actionFavorite": "/subpkg/assets/images/detail/detail-action-favorite.png",
+        "actionShare": "/subpkg/assets/images/detail/detail-action-share.png",
+        "actionRelated": "/subpkg/assets/images/detail/detail-action-related.png"
+      }
+    }
+  },
+  "results": {
+    "resultPage": {
+      "backgroundImage": "/subpkg/assets/images/quiz/quiz-reveal-bg.jpg",
+      "identityBadgeImage": "/subpkg/assets/images/quiz/result-identity-badge.png",
+      "heroFrameImage": "/subpkg/assets/images/quiz/result-hero-frame.png",
+      "interpretationBackgroundImage": "/subpkg/assets/images/quiz/result-interpretation-bg.png",
+      "outfitTitleImage": "/subpkg/assets/images/quiz/result-outfit-title.png",
+      "outfitCardBackgroundImage": "/subpkg/assets/images/quiz/result-outfit-card-bg.png",
+      "shareHeadingImage": "/subpkg/assets/images/quiz/result-share-heading.png",
+      "retestButtonImage": "/subpkg/assets/images/quiz/result-retest-button.png",
+      "shareButtonImage": "/subpkg/assets/images/quiz/result-share-button.png",
+      "defaultTagImages": [
+        "/subpkg/assets/images/quiz/result-tag-elegant.png",
+        "/subpkg/assets/images/quiz/result-tag-scholarly.png",
+        "/subpkg/assets/images/quiz/result-tag-dignified.png"
+      ],
+      "defaultHeroImage": "/subpkg/assets/images/quiz/result-elegant-scene-clean.jpg",
+      "defaultCharacterImage": "/subpkg/assets/images/quiz/result-elegant-character.png",
+      "defaultOutfits": [
+        {
+          "name": "竖领袄",
+          "image": "/assets/images/quiz/result-outfit-aoqun.png"
+        },
+        {
+          "name": "马面裙",
+          "image": "/assets/images/quiz/result-outfit-mamian.png"
+        },
+        {
+          "name": "比甲",
+          "image": "/assets/images/quiz/result-outfit-bijia.png"
+        }
+      ],
+      "poster": {
+        "identityImage": "/subpkg/assets/images/quiz/poster-identity-elegant.png",
+        "bottomImage": "/subpkg/assets/images/quiz/poster-qr-footer.png",
+        "brandImage": "/subpkg/assets/images/quiz/poster-brand-footer.png",
+        "qrcode": "/subpkg/assets/images/quiz/result-qr-placeholder.png",
+        "qrcodeApi": "http://127.0.0.1:3000/api/miniapp/poster-qrcode",
+        "qrcodePage": "pages/quiz/quiz"
+      }
+    },
+    "profiles": {
+      "elegant": {
+        "type": "elegant",
+        "name": "江南士族小姐",
+        "result": {
+          "title": "江南士族小姐",
+          "subtitle": "春水初生，花影入帘。",
+          "sceneLabel": "江南园林景致",
+          "tagImages": [
+            "/subpkg/assets/images/quiz/result-tag-elegant.png",
+            "/subpkg/assets/images/quiz/result-tag-scholarly.png",
+            "/subpkg/assets/images/quiz/result-tag-dignified.png"
+          ],
+          "heroImage": "/subpkg/assets/images/quiz/result-elegant-scene-clean.jpg",
+          "characterImage": "/subpkg/assets/images/quiz/result-elegant-character.png",
+          "sharePortrait": "/subpkg/assets/images/quiz/result-elegant-share.jpg",
+          "outfits": [
+            {
+              "name": "竖领袄",
+              "image": "/assets/images/quiz/result-outfit-aoqun.png"
+            },
+            {
+              "name": "马面裙",
+              "image": "/assets/images/quiz/result-outfit-mamian.png"
+            },
+            {
+              "name": "比甲",
+              "image": "/assets/images/quiz/result-outfit-bijia.png"
+            }
+          ],
+          "interpretation": [
+            "你气质清雅，举止温婉，偏爱书香与江南意境。",
+            "若生在大明，你大概会住在临水园林之中。",
+            "晨起读书，午后赏花，衣袖之间自有温柔风华。"
+          ],
+          "poster": {
+            "identityName": "江南士族小姐",
+            "identitySubtitle": "春水初生，花影入帘。",
+            "identityImage": "/subpkg/assets/images/quiz/poster-identity-elegant.png"
+          }
+        }
+      }
+    }
+  },
+  "mine": {
+    "pageImages": {
+      "pageBg": "/assets/images/mine/mine-page-bg.png",
+      "avatarEdit": "/assets/images/mine/mine-avatar-edit-icon.png",
+      "identityPillIcon": "/assets/images/mine/mine-identity-pill-icon.png",
+      "sectionBg": "/assets/images/mine/mine-section-bg.png",
+      "sectionIcon": "/assets/images/mine/mine-section-icon.png",
+      "favoriteSummaryIcon": "/assets/images/mine/mine-favorite-summary-icon.png",
+      "bottomLotus": "/assets/images/mine/favorites-bottom-lotus.png",
+      "recordTestIcon": "/assets/images/mine/mine-record-test-icon.png",
+      "recordHistoryIcon": "/assets/images/mine/mine-record-history-icon.png"
+    },
+    "user": {
+      "avatar": "/assets/images/mine/mine-avatar.png"
+    },
+    "favorites": [
+      {
+        "id": "mamian",
+        "image": "/assets/images/quiz/result-outfit-mamian.png"
+      },
+      {
+        "id": "bijia",
+        "image": "/assets/images/quiz/result-outfit-bijia.png"
+      },
+      {
+        "id": "yuanling",
+        "image": "/assets/images/mine/mine-favorite-yuanling.png"
+      }
+    ],
+    "records": [
+      {
+        "action": "history",
+        "iconImage": "/assets/images/mine/mine-record-history-icon.png",
+        "background": "/assets/images/mine/mine-record-card-bg.png"
+      },
+      {
+        "action": "quiz",
+        "iconImage": "/assets/images/mine/mine-record-test-icon.png",
+        "background": "/assets/images/mine/mine-test-record-card-bg.png"
+      }
+    ],
+    "features": [
+      {
+        "action": "invite",
+        "iconImage": "/assets/images/mine/mine-feature-invite.png"
+      },
+      {
+        "action": "feedback",
+        "iconImage": "/assets/images/mine/mine-feature-feedback.png"
+      },
+      {
+        "action": "settings",
+        "iconImage": "/assets/images/mine/mine-feature-settings.png"
+      },
+      {
+        "action": "about",
+        "iconImage": "/assets/images/mine/mine-feature-about.png"
+      },
+      {
+        "action": "service",
+        "iconImage": "/assets/images/mine/mine-feature-service.png"
+      },
+      {
+        "action": "privacy",
+        "iconImage": "/assets/images/mine/mine-feature-privacy.png"
+      },
+      {
+        "action": "agreement",
+        "iconImage": "/assets/images/mine/mine-feature-agreement.png"
+      }
+    ]
+  },
+  "adminManagement": {
+    "dashboard": {
+      "title": "大明衣冠局后台",
+      "subtitle": "小程序内容、用户、配置与运营数据管理",
+      "notices": [
+        {
+          "id": "n001",
+          "title": "图鉴图片配置已接入后台",
+          "status": "已完成",
+          "owner": "内容运营"
+        },
+        {
+          "id": "n002",
+          "title": "结果页和海报大图建议走 CDN URL",
+          "status": "进行中",
+          "owner": "技术"
+        },
+        {
+          "id": "n003",
+          "title": "权限账号分配模块已创建",
+          "status": "已完成",
+          "owner": "管理员"
+        }
+      ]
+    },
+    "analytics": {
+      "todayUsers": 3,
+      "quizCompletions": 2,
+      "favoriteCount": 7,
+      "posterSaves": 8,
+      "qrcodeScans": 1,
+      "shares": 1,
+      "sevenDayTrend": [
+        12,
+        18,
+        16,
+        25,
+        22,
+        31,
+        28
+      ]
+    },
+    "users": [
+      {
+        "id": "local-miniapp-user",
+        "openid": "",
+        "nickname": "江南小荷",
+        "phone": "",
+        "boundPhone": "",
+        "registeredAt": "2026-06-30",
+        "favoriteCount": 3,
+        "quizCount": 6,
+        "status": "正常",
+        "lastActive": "2026-06-30 21:45",
+        "identity": "江南士族小姐",
+        "role": "普通用户",
+        "avatar": "http://127.0.0.1:3000/uploads/static/assets/images/mine/mine-avatar.png",
+        "source": "mine-page",
+        "remark": ""
+      },
+      {
+        "id": "u001",
+        "nickname": "江南小荷",
+        "phone": "138****0001",
+        "boundPhone": "138****0001",
+        "registeredAt": "2026-06-12",
+        "identity": "江南士族小姐",
+        "role": "普通用户",
+        "favoriteCount": 3,
+        "quizCount": 6,
+        "status": "正常",
+        "lastActive": "2026-06-24 08:03",
+        "openid": "demo-openid-001",
+        "source": "miniapp"
+      },
+      {
+        "id": "u002",
+        "nickname": "清风入袖",
+        "phone": "139****0002",
+        "boundPhone": "139****0002",
+        "registeredAt": "2026-06-13",
+        "identity": "书香世家",
+        "role": "普通用户",
+        "favoriteCount": 2,
+        "quizCount": 4,
+        "status": "正常",
+        "lastActive": "2026-06-23 19:20",
+        "openid": "demo-openid-002",
+        "source": "miniapp"
+      }
+    ],
+    "testRecords": [],
+    "roles": [
+      {
+        "id": "super-admin",
+        "name": "超级管理员",
+        "permissions": [
+          "首页",
+          "用户管理",
+          "图鉴管理",
+          "系统配置",
+          "统计分析",
+          "权限和账号分配",
+          "操作日志"
+        ],
+        "accountCount": 1,
+        "status": "启用"
+      },
+      {
+        "id": "content-editor",
+        "name": "内容运营",
+        "permissions": [
+          "图鉴管理",
+          "系统配置",
+          "统计分析"
+        ],
+        "accountCount": 2,
+        "status": "启用"
+      }
+    ],
+    "accounts": [
+      {
+        "id": "a001",
+        "username": "admin",
+        "displayName": "系统管理员",
+        "role": "超级管理员",
+        "status": "启用",
+        "lastLogin": "2026-06-24 08:03"
+      },
+      {
+        "id": "a002",
+        "username": "content",
+        "displayName": "内容运营",
+        "role": "内容运营",
+        "status": "启用",
+        "lastLogin": "2026-06-23 19:20"
+      }
+    ],
+    "logs": [
+      {
+        "id": "log001",
+        "time": "2026-06-24 08:03",
+        "operator": "admin",
+        "module": "系统配置",
+        "action": "更新后台图片配置",
+        "ip": "127.0.0.1",
+        "result": "成功"
+      },
+      {
+        "id": "log002",
+        "time": "2026-06-23 21:05",
+        "operator": "content",
+        "module": "图鉴管理",
+        "action": "调整图鉴卡片样式",
+        "ip": "127.0.0.1",
+        "result": "成功"
+      }
+    ]
+  },
+  "qrcode": {
+    "appId": "",
+    "appSecret": "",
+    "fallbackUrl": ""
+  }
+}

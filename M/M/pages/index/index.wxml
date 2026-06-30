@@ -1,0 +1,146 @@
+<view class="home page-shell">
+  <view class="top-scene-bg">
+    <image src="/assets/images/home/top-bg.png" mode="scaleToFill"></image>
+  </view>
+  <view class="hero-head" style="padding-top: {{statusBarHeight}}px;">
+    <view class="lattice"></view>
+    <view class="cloud cloud-a"></view>
+    <view class="cloud cloud-b"></view>
+    <view class="palace-line"></view>
+    <view class="brand-block">
+      <view class="brand-row">
+        <text class="brand-title">大明衣冠局</text>
+        <text class="brand-seal">探微</text>
+      </view>
+      <view class="brand-subtitle">
+        <text class="gold-line"></text>
+        <text>3 分钟看懂明朝服饰</text>
+        <text class="gold-line"></text>
+      </view>
+    </view>
+  </view>
+
+  <view class="hero-swiper-wrap">
+    <swiper class="hero-swiper" indicator-dots="{{false}}" autoplay="{{false}}" circular="{{false}}">
+      <swiper-item wx:for="{{banners}}" wx:key="target">
+        <view class="hero-card {{item.image ? 'hero-card-image' : ''}}" bindtap="handleBanner" data-target="{{item.target}}">
+          <image wx:if="{{item.image}}" class="banner-full-img" src="{{item.image}}" mode="aspectFill"></image>
+          <block wx:else>
+            <view class="hero-copy">
+              <text class="hero-title">{{item.title}}</text>
+              <text class="hero-title hero-title-second">{{item.subtitle}}</text>
+              <text class="hero-desc">{{item.desc}}</text>
+              <view class="hero-cta">{{item.action}} 〉</view>
+            </view>
+            <view class="hero-figure">
+              <view class="figure-person figure-woman">
+                <view class="hair"></view>
+                <view class="head"></view>
+                <view class="upper"></view>
+                <view class="sleeve left"></view>
+                <view class="sleeve right"></view>
+                <view class="skirt"></view>
+                <view class="fan"></view>
+              </view>
+              <view class="figure-person figure-man">
+                <view class="hat"></view>
+                <view class="head"></view>
+                <view class="robe"></view>
+                <view class="belt"></view>
+              </view>
+            </view>
+            <view class="vertical-copy">明制之美｜穿越六百年的风雅</view>
+          </block>
+        </view>
+      </swiper-item>
+    </swiper>
+  </view>
+
+  <view class="recommend-card paper-card" bindtap="goDetail" data-id="{{recommended.id}}">
+    <image class="recommend-bg-img" src="/assets/images/home/recommend-bg.png" mode="aspectFill"></image>
+    <view class="recommend-copy">
+      <view class="recommend-kicker">
+        <text class="recommend-kicker-icon">荐</text>
+        <text>今日推荐服饰</text>
+      </view>
+      <view class="name-line">
+        <text class="recommend-name">{{recommended.name}}</text>
+        <text class="seal-tag">{{recommended.dynasty}}</text>
+      </view>
+      <text class="recommend-desc">{{recommended.slogan}}</text>
+      <view class="palace-button" hover-class="palace-button-hover">
+        <image class="palace-button-img" src="/assets/images/home/button-view-atlas.png" mode="aspectFit"></image>
+      </view>
+    </view>
+    <view class="recommend-art">
+      <view class="garment-visual large">
+        <view class="garment-halo"></view>
+        <view class="{{recommended.visualClass}}"></view>
+      </view>
+      <view class="vertical-label">{{recommended.category}}</view>
+    </view>
+  </view>
+
+  <view class="quick-grid">
+    <view class="quick-column">
+      <view class="mini-section-title">
+        <text class="hot-dot">火</text>
+        <text>热门测试</text>
+      </view>
+      <view class="quiz-card" bindtap="goQuiz">
+        <image class="quiz-card-img" src="/assets/images/home/quiz-card-bg.png" mode="aspectFill"></image>
+        <view class="quiz-copy">
+          <text>测测你在明朝</text>
+          <text>是什么身份</text>
+        </view>
+        <view class="quiz-action">立即测试 〉</view>
+      </view>
+    </view>
+
+    <view class="daily-column">
+      <view class="mini-section-title">
+        <text class="book-dot">图</text>
+        <text>今日知识卡</text>
+      </view>
+      <view class="daily-card paper-card" bindtap="goLearn">
+        <text class="daily-title">3分钟看懂马面裙</text>
+        <text class="daily-desc">前后有裙门，两侧有褶，端庄又便于行走。</text>
+        <text class="side-link">点击查看详情 〉</text>
+        <view class="daily-skirt"></view>
+        <view class="label-line one">裙门</view>
+        <view class="label-line two">侧裙</view>
+        <view class="corner-ribbon"></view>
+      </view>
+    </view>
+  </view>
+
+  <view class="atlas-panel">
+    <view class="section-row atlas-panel-title">
+      <view class="section-title">
+        <text class="section-seal">鉴</text>
+        <text>热门图鉴</text>
+      </view>
+      <text class="section-more" bindtap="goAtlas">全部图鉴 〉</text>
+    </view>
+
+    <scroll-view class="atlas-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+      <view class="atlas-row">
+        <view class="atlas-card {{item.atlasImage ? 'atlas-card--image' : ''}}" wx:for="{{costumes}}" wx:key="id" bindtap="goDetail" data-id="{{item.id}}">
+          <image wx:if="{{item.atlasImage}}" class="atlas-card-img" src="{{item.atlasImage}}" mode="aspectFit"></image>
+          <block wx:else>
+            <view class="garment-visual small">
+              <view class="garment-halo"></view>
+              <view class="{{item.visualClass}}"></view>
+            </view>
+            <view class="atlas-card-name">{{item.name}}</view>
+            <view class="atlas-card-type">{{item.category}}</view>
+          </block>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <view class="checkin-card" bindtap="goLearn">
+    <image class="checkin-card-img" src="/assets/images/home/checkin-card-full.png" mode="aspectFill"></image>
+  </view>
+</view>

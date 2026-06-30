@@ -1,0 +1,1069 @@
+.home {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: 152rpx;
+  background: #FFF8EC;
+}
+
+.top-scene-bg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  overflow: hidden;
+  width: 100%;
+  height: 548rpx;
+  border-bottom-left-radius: 96rpx;
+  border-bottom-right-radius: 96rpx;
+  background: #7A1E12;
+  pointer-events: none;
+}
+
+.top-scene-bg image {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hero-head {
+  position: relative;
+  z-index: 1;
+  height: 286rpx;
+  overflow: hidden;
+  padding: 70rpx 34rpx 0;
+  background: transparent;
+}
+
+.hero-head::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(79, 14, 7, .08), rgba(79, 14, 7, .18));
+  pointer-events: none;
+}
+
+.lattice,
+.cloud,
+.palace-line {
+  display: none;
+}
+
+.brand-block {
+  position: relative;
+  z-index: 2;
+  padding-left: 20rpx;
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+}
+
+.brand-title {
+  color: #F9E5B8;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-size: 66rpx;
+  font-weight: 800;
+  line-height: 1.05;
+  text-shadow: 0 6rpx 18rpx rgba(30, 8, 3, 0.32);
+}
+
+.brand-seal {
+  width: 38rpx;
+  height: 56rpx;
+  margin-left: 16rpx;
+  padding-top: 6rpx;
+  border: 2rpx solid #C64E32;
+  border-radius: 8rpx;
+  color: #F1C36A;
+  font-size: 20rpx;
+  line-height: 1.05;
+  text-align: center;
+}
+
+.brand-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 18rpx;
+  color: #FFF3D3;
+  font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-size: 28rpx;
+}
+
+.gold-line {
+  width: 54rpx;
+  height: 2rpx;
+  background: linear-gradient(90deg, transparent, #D9B46A, transparent);
+}
+
+.lattice {
+  position: absolute;
+  left: -20rpx;
+  top: 0;
+  width: 150rpx;
+  height: 150rpx;
+  border: 2rpx solid rgba(217, 180, 106, 0.18);
+  opacity: .9;
+}
+
+.lattice::before,
+.lattice::after {
+  content: "";
+  position: absolute;
+  inset: 28rpx;
+  border: 2rpx solid rgba(217, 180, 106, 0.18);
+}
+
+.lattice::after {
+  inset: 58rpx;
+}
+
+.cloud {
+  position: absolute;
+  border: 2rpx solid rgba(217, 180, 106, 0.22);
+  border-radius: 999rpx;
+}
+
+.cloud-a {
+  right: 22rpx;
+  top: 154rpx;
+  width: 150rpx;
+  height: 48rpx;
+}
+
+.cloud-b {
+  right: 148rpx;
+  top: 100rpx;
+  width: 120rpx;
+  height: 38rpx;
+}
+
+.palace-line {
+  position: absolute;
+  right: 124rpx;
+  bottom: 34rpx;
+  width: 260rpx;
+  height: 130rpx;
+  border: 2rpx solid rgba(217, 180, 106, 0.14);
+  border-bottom: 0;
+  clip-path: polygon(0 70%, 18% 52%, 30% 58%, 50% 20%, 70% 58%, 82% 52%, 100% 70%, 100% 100%, 0 100%);
+}
+
+.hero-swiper-wrap {
+  position: relative;
+  z-index: 3;
+  margin-top: -34rpx;
+  padding: 0 28rpx;
+}
+
+.recommendation-title,
+.recommend-card,
+.quick-grid,
+.section-row,
+.atlas-scroll,
+.checkin-card {
+  position: relative;
+  z-index: 2;
+}
+
+.hero-swiper {
+  height: 318rpx;
+}
+
+.hero-card {
+  position: relative;
+  overflow: hidden;
+  height: 310rpx;
+  border: 1rpx solid rgba(217, 180, 106, 0.86);
+  border-radius: 20rpx;
+  background:
+    radial-gradient(circle at 75% 25%, rgba(217, 180, 106, 0.22), transparent 28%),
+    linear-gradient(135deg, #153F39, #0F2E2B);
+  box-shadow: 0 18rpx 36rpx rgba(50, 18, 10, 0.22);
+}
+
+.hero-card-image {
+  border: 1rpx solid rgba(217, 180, 106, 0.88);
+  background: #0F2E2B;
+  box-shadow: 0 18rpx 36rpx rgba(50, 18, 10, 0.20);
+}
+
+.hero-card-image::before {
+  display: none;
+}
+
+.banner-full-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0, rgba(255,255,255,.035) 2rpx, transparent 2rpx, transparent 18rpx),
+    radial-gradient(circle at 12% 80%, rgba(217,180,106,.18), transparent 30%);
+}
+
+.hero-copy {
+  position: relative;
+  z-index: 2;
+  width: 360rpx;
+  padding: 56rpx 0 0 58rpx;
+}
+
+.hero-title {
+  display: block;
+  color: #FBE6B9;
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 54rpx;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.hero-title-second {
+  margin-top: 8rpx;
+}
+
+.hero-desc {
+  display: block;
+  margin-top: 26rpx;
+  color: rgba(255, 246, 223, 0.92);
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 30rpx;
+}
+
+.hero-cta {
+  display: inline-flex;
+  align-items: center;
+  height: 50rpx;
+  margin-top: 22rpx;
+  padding: 0 22rpx;
+  border: 1rpx solid rgba(217, 180, 106, 0.72);
+  border-radius: 999rpx;
+  color: #F8EEDC;
+  font-size: 24rpx;
+}
+
+.hero-figure {
+  position: absolute;
+  right: 58rpx;
+  bottom: 8rpx;
+  z-index: 2;
+  width: 270rpx;
+  height: 286rpx;
+}
+
+.figure-person {
+  position: absolute;
+  bottom: 0;
+}
+
+.figure-woman {
+  left: 0;
+  width: 158rpx;
+  height: 260rpx;
+}
+
+.figure-man {
+  right: 0;
+  width: 128rpx;
+  height: 246rpx;
+}
+
+.head {
+  position: absolute;
+  left: 50%;
+  top: 36rpx;
+  width: 42rpx;
+  height: 48rpx;
+  border-radius: 50% 50% 46% 46%;
+  transform: translateX(-50%);
+  background: #F1D2B6;
+}
+
+.hair {
+  position: absolute;
+  left: 42rpx;
+  top: 20rpx;
+  width: 70rpx;
+  height: 50rpx;
+  border-radius: 44rpx 44rpx 20rpx 20rpx;
+  background: #1C1715;
+}
+
+.hair::before,
+.hair::after {
+  content: "";
+  position: absolute;
+  top: -8rpx;
+  width: 18rpx;
+  height: 18rpx;
+  border-radius: 50%;
+  background: #D9B46A;
+}
+
+.hair::before {
+  left: 12rpx;
+}
+
+.hair::after {
+  right: 12rpx;
+}
+
+.upper {
+  position: absolute;
+  left: 38rpx;
+  top: 82rpx;
+  width: 84rpx;
+  height: 82rpx;
+  border-radius: 20rpx;
+  background: linear-gradient(135deg, #F4E4C5, #F9F0D8);
+  box-shadow: inset 0 -6rpx 0 rgba(158, 47, 28, 0.18);
+}
+
+.sleeve {
+  position: absolute;
+  top: 92rpx;
+  width: 48rpx;
+  height: 88rpx;
+  border-radius: 18rpx;
+  background: #F4E4C5;
+}
+
+.sleeve.left {
+  left: 4rpx;
+  transform: rotate(14deg);
+}
+
+.sleeve.right {
+  right: 4rpx;
+  transform: rotate(-14deg);
+}
+
+.skirt {
+  position: absolute;
+  left: 18rpx;
+  top: 150rpx;
+  width: 124rpx;
+  height: 106rpx;
+  background: linear-gradient(90deg, #8F2418 0 25%, #123B36 25% 38%, #B8462C 38% 62%, #123B36 62% 75%, #8F2418 75%);
+  clip-path: polygon(28% 0, 72% 0, 100% 100%, 0 100%);
+}
+
+.fan {
+  position: absolute;
+  right: -12rpx;
+  top: 94rpx;
+  width: 54rpx;
+  height: 54rpx;
+  border: 2rpx solid #D9B46A;
+  border-radius: 50%;
+  background: rgba(249, 232, 196, 0.92);
+}
+
+.hat {
+  position: absolute;
+  left: 36rpx;
+  top: 10rpx;
+  width: 58rpx;
+  height: 48rpx;
+  background: #171A1C;
+  clip-path: polygon(18% 0, 82% 0, 72% 100%, 28% 100%);
+}
+
+.hat::before,
+.hat::after {
+  content: "";
+  position: absolute;
+  top: 22rpx;
+  width: 44rpx;
+  height: 6rpx;
+  background: #171A1C;
+}
+
+.hat::before {
+  left: -36rpx;
+  transform: rotate(8deg);
+}
+
+.hat::after {
+  right: -36rpx;
+  transform: rotate(-8deg);
+}
+
+.robe {
+  position: absolute;
+  left: 15rpx;
+  top: 84rpx;
+  width: 98rpx;
+  height: 156rpx;
+  border-radius: 22rpx 22rpx 12rpx 12rpx;
+  background: linear-gradient(90deg, #18324A, #244A68, #18324A);
+  clip-path: polygon(24% 0, 76% 0, 100% 100%, 0 100%);
+}
+
+.belt {
+  position: absolute;
+  left: 22rpx;
+  top: 154rpx;
+  width: 86rpx;
+  height: 14rpx;
+  border-radius: 999rpx;
+  background: #201610;
+}
+
+.vertical-copy {
+  position: absolute;
+  right: 20rpx;
+  top: 42rpx;
+  z-index: 3;
+  width: 28rpx;
+  color: #F6DEAB;
+  font-size: 24rpx;
+  line-height: 1.2;
+  writing-mode: vertical-rl;
+}
+
+.recommend-card {
+  position: relative;
+  display: flex;
+  height: 264rpx;
+  margin-top: 20rpx;
+  padding: 24rpx 22rpx 24rpx 34rpx;
+  overflow: hidden;
+  border: 1rpx solid rgba(217, 180, 106, 0.72);
+  border-radius: 18rpx;
+  background: transparent;
+  box-shadow: 0 12rpx 26rpx rgba(93, 44, 20, 0.05);
+}
+
+.recommend-bg-img {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.recommend-copy {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 348rpx;
+  width: 348rpx;
+  min-width: 348rpx;
+  height: 100%;
+}
+
+.recommend-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin-bottom: 10rpx;
+  color: #241912;
+  font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-size: 28rpx;
+  font-weight: 800;
+}
+
+.recommend-kicker-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32rpx;
+  height: 32rpx;
+  border-radius: 10rpx;
+  color: #FFF3D3;
+  background: #9E2F1C;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  font-size: 19rpx;
+  line-height: 32rpx;
+}
+
+.name-line {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.recommend-name {
+  color: #211711;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-size: 46rpx;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.recommend-desc {
+  display: block;
+  width: 292rpx;
+  max-width: 292rpx;
+  height: 58rpx;
+  margin: 11rpx 0 0;
+  overflow: hidden;
+  color: #4F3C31;
+  font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-size: 20rpx;
+  font-weight: 600;
+  line-height: 1.44;
+}
+
+.recommend-copy .palace-button {
+  position: absolute;
+  left: -8rpx;
+  bottom: -2rpx;
+}
+
+.recommend-art {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.garment-visual.large {
+  transform: scale(1.08);
+  transform-origin: center;
+}
+
+.vertical-label {
+  position: absolute;
+  right: -2rpx;
+  top: 26rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 50rpx;
+  min-height: 132rpx;
+  padding: 16rpx 0;
+  border: 1rpx solid rgba(217, 180, 106, 0.45);
+  border-radius: 999rpx;
+  color: #FFF4D6;
+  background: linear-gradient(180deg, #8F281B 0%, #7A1E12 100%);
+  box-shadow:
+    inset 0 0 0 2rpx rgba(255, 238, 190, 0.09),
+    0 8rpx 18rpx rgba(122, 30, 18, 0.14);
+  font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-size: 22rpx;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  writing-mode: vertical-rl;
+}
+
+.quick-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16rpx;
+  margin: 0 28rpx 26rpx;
+}
+
+.quick-column,
+.daily-column {
+  min-width: 0;
+  height: 304rpx;
+  padding: 12rpx;
+  border: 1rpx solid rgba(217, 180, 106, 0.56);
+  border-radius: 18rpx;
+  background:
+    linear-gradient(135deg, rgba(255,252,244,.72), rgba(248,238,220,.58)),
+    repeating-linear-gradient(45deg, rgba(122,30,18,.018) 0, rgba(122,30,18,.018) 2rpx, transparent 2rpx, transparent 16rpx);
+}
+
+.mini-section-title {
+  display: flex;
+  align-items: center;
+  gap: 9rpx;
+  height: 40rpx;
+  color: #241912;
+  font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-size: 27rpx;
+  font-weight: 800;
+}
+
+.hot-dot,
+.book-dot {
+  width: 30rpx;
+  height: 30rpx;
+  border-radius: 9rpx;
+  color: #FFF8EC;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  font-size: 17rpx;
+  line-height: 30rpx;
+  text-align: center;
+}
+
+.hot-dot {
+  background: #9E2F1C;
+}
+
+.book-dot {
+  background: #B17A35;
+}
+
+.quiz-card {
+  position: relative;
+  overflow: hidden;
+  height: 230rpx;
+  min-height: 230rpx;
+  margin-top: 10rpx;
+  padding: 0;
+  border: 0;
+  border-radius: 16rpx;
+  background: #7A1E12;
+}
+
+.quiz-card::after {
+  display: none;
+}
+
+.quiz-card-img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.quiz-copy {
+  position: absolute;
+  left: 24rpx;
+  top: 28rpx;
+  z-index: 2;
+  width: 200rpx;
+}
+
+.quiz-copy text {
+  display: block;
+  color: #F8E2B0;
+  font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-size: 30rpx;
+  font-weight: 800;
+  line-height: 1.26;
+  text-shadow: 0 3rpx 8rpx rgba(43, 8, 3, 0.32);
+}
+
+.quiz-action {
+  position: absolute;
+  left: 50%;
+  bottom: 30rpx;
+  z-index: 2;
+  width: 66%;
+  height: 44rpx;
+  border: 1rpx solid rgba(248, 222, 170, 0.88);
+  border-radius: 999rpx;
+  color: #F8E2B0;
+  background: rgba(127, 32, 18, 0.38);
+  font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-size: 20rpx;
+  font-weight: 700;
+  line-height: 44rpx;
+  text-align: center;
+  transform: translateX(-50%);
+  box-shadow: inset 0 0 0 1rpx rgba(248, 222, 170, 0.18);
+}
+
+.quick-title {
+  display: block;
+  width: 210rpx;
+  min-height: 64rpx;
+  margin: 0 0 12rpx;
+  color: #FFF4D6;
+  font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-size: 28rpx;
+  font-weight: 800;
+  line-height: 1.26;
+}
+
+.official-back {
+  position: absolute;
+  right: 18rpx;
+  bottom: 0;
+  width: 118rpx;
+  height: 188rpx;
+  opacity: .34;
+  background: #1E160F;
+  clip-path: polygon(24% 0, 76% 0, 100% 100%, 0 100%);
+}
+
+.knowledge-strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 82rpx;
+  min-height: 82rpx;
+  margin-top: 10rpx;
+  padding: 14rpx 78rpx 12rpx 18rpx;
+  border: 1rpx solid rgba(217, 180, 106, .56);
+  border-radius: 16rpx;
+  background: linear-gradient(135deg, rgba(255,252,244,.96), rgba(248,238,220,.96));
+}
+
+.strip-title,
+.strip-desc,
+.side-link {
+  display: block;
+}
+
+.strip-title {
+  color: #241912;
+  font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-size: 24rpx;
+  font-weight: 800;
+}
+
+.strip-desc {
+  margin-top: 5rpx;
+  color: #5B4738;
+  font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-size: 19rpx;
+  font-weight: 600;
+}
+
+.strip-arrow {
+  position: absolute;
+  right: 58rpx;
+  top: 27rpx;
+  color: #7A1E12;
+  font-size: 28rpx;
+}
+
+.book-art {
+  position: absolute;
+  right: 14rpx;
+  bottom: 15rpx;
+  width: 58rpx;
+  height: 42rpx;
+  border-radius: 6rpx;
+  background: #E7C989;
+  transform: rotate(-8deg);
+}
+
+.book-art::before {
+  content: "";
+  position: absolute;
+  left: 27rpx;
+  top: 0;
+  width: 2rpx;
+  height: 42rpx;
+  background: rgba(122, 30, 18, .4);
+}
+
+.daily-card {
+  height: 230rpx;
+  min-height: 230rpx;
+  margin: 10rpx 0 0;
+  padding: 24rpx 22rpx;
+  border-radius: 16rpx;
+}
+
+.daily-title {
+  display: block;
+  width: 250rpx;
+  color: #211711;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-size: 28rpx;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.daily-desc {
+  display: block;
+  width: 194rpx;
+  margin-top: 14rpx;
+  color: #4F3C31;
+  font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-size: 20rpx;
+  font-weight: 600;
+  line-height: 1.44;
+}
+
+.side-link {
+  margin-top: 13rpx;
+  color: #9B6024;
+  font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-size: 20rpx;
+  font-weight: 700;
+}
+
+.daily-skirt {
+  position: absolute;
+  right: 20rpx;
+  bottom: 28rpx;
+  width: 112rpx;
+  height: 122rpx;
+  background: linear-gradient(90deg, #1B6B61 0 28%, #B8462C 28% 40%, #218076 40% 60%, #B8462C 60% 72%, #1B6B61 72%);
+  clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%);
+  box-shadow: inset 0 -8rpx 0 rgba(217, 180, 106, .32);
+}
+
+.daily-skirt::after {
+  content: "";
+  position: absolute;
+  left: 20rpx;
+  right: 20rpx;
+  bottom: 18rpx;
+  height: 18rpx;
+  border-top: 2rpx solid rgba(217, 180, 106, .8);
+  border-bottom: 2rpx solid rgba(217, 180, 106, .5);
+}
+
+.label-line {
+  position: absolute;
+  right: 12rpx;
+  color: #2E2118;
+  font-size: 17rpx;
+}
+
+.label-line::before {
+  content: "";
+  position: absolute;
+  right: 38rpx;
+  top: 14rpx;
+  width: 46rpx;
+  height: 1rpx;
+  background: rgba(46, 33, 24, .5);
+}
+
+.label-line.one {
+  top: 82rpx;
+}
+
+.label-line.two {
+  top: 144rpx;
+}
+
+.corner-ribbon {
+  position: absolute;
+  right: 24rpx;
+  top: 0;
+  width: 28rpx;
+  height: 46rpx;
+  background: #C79A50;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+
+.atlas-scroll {
+  width: 100%;
+  margin-bottom: 0;
+  white-space: nowrap;
+}
+
+.atlas-panel {
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+  margin: 0 28rpx 24rpx;
+  padding: 16rpx 0 16rpx;
+  border: 1rpx solid rgba(217, 180, 106, 0.56);
+  border-radius: 18rpx;
+  background:
+    linear-gradient(135deg, rgba(255,252,244,.74), rgba(248,238,220,.62)),
+    repeating-linear-gradient(45deg, rgba(122,30,18,.018) 0, rgba(122,30,18,.018) 2rpx, transparent 2rpx, transparent 16rpx);
+}
+
+.atlas-panel-title {
+  margin: 0 18rpx 12rpx;
+}
+
+.atlas-row {
+  display: flex;
+  gap: 16rpx;
+  padding: 0 10rpx;
+}
+
+.atlas-card {
+  position: relative;
+  flex: 0 0 auto;
+  width: 156rpx;
+  height: 145rpx;
+  min-height: 145rpx;
+  padding: 8rpx 8rpx 12rpx;
+  border: 1rpx solid rgba(217, 180, 106, 0.62);
+  border-radius: 12rpx;
+  background: rgba(255, 250, 239, 0.92);
+  text-align: center;
+}
+
+.atlas-card--image {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.atlas-card-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.atlas-card::before,
+.atlas-card::after {
+  content: "";
+  position: absolute;
+  width: 24rpx;
+  height: 24rpx;
+  border-color: rgba(217, 180, 106, 0.74);
+  border-style: solid;
+}
+
+.atlas-card::before {
+  left: 8rpx;
+  top: 8rpx;
+  border-width: 2rpx 0 0 2rpx;
+}
+
+.atlas-card::after {
+  right: 8rpx;
+  bottom: 8rpx;
+  border-width: 0 2rpx 2rpx 0;
+}
+
+.atlas-card--image::before,
+.atlas-card--image::after {
+  display: none;
+}
+
+.garment-visual.small {
+  width: 140rpx;
+  height: 116rpx;
+  margin: 0 auto;
+  transform: scale(.56);
+  transform-origin: top center;
+}
+
+.atlas-card-name {
+  margin-top: -48rpx;
+  color: #211711;
+  font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-size: 24rpx;
+  font-weight: 800;
+}
+
+.atlas-card-type {
+  margin-top: 5rpx;
+  color: #9E2F1C;
+  font-size: 18rpx;
+  font-weight: 600;
+}
+
+.checkin-card {
+  height: 96rpx;
+  min-height: 96rpx;
+  margin: 0 28rpx;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 18rpx;
+  background: transparent;
+}
+
+.checkin-card-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.scroll-art {
+  position: relative;
+  width: 108rpx;
+  height: 88rpx;
+  flex: 0 0 auto;
+}
+
+.scroll-roll {
+  position: absolute;
+  left: 0;
+  top: 14rpx;
+  width: 24rpx;
+  height: 58rpx;
+  border-radius: 16rpx;
+  background: linear-gradient(90deg, #9E6B32, #F0C47A);
+}
+
+.scroll-paper {
+  position: absolute;
+  left: 16rpx;
+  top: 18rpx;
+  width: 70rpx;
+  height: 52rpx;
+  border-radius: 8rpx;
+  background: #F6E5BF;
+}
+
+.brush {
+  position: absolute;
+  right: 2rpx;
+  bottom: 8rpx;
+  width: 10rpx;
+  height: 68rpx;
+  border-radius: 999rpx;
+  background: #C9924A;
+  transform: rotate(42deg);
+}
+
+.brush::after {
+  content: "";
+  position: absolute;
+  bottom: -8rpx;
+  left: -5rpx;
+  width: 20rpx;
+  height: 18rpx;
+  border-radius: 50%;
+  background: #1C1715;
+}
+
+.checkin-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.checkin-title {
+  display: block;
+  color: #F9E5B8;
+  font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-size: 27rpx;
+  font-weight: 800;
+}
+
+.checkin-desc {
+  display: block;
+  margin-top: 9rpx;
+  color: rgba(255, 248, 236, 0.78);
+  font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-size: 20rpx;
+  font-weight: 600;
+}
+
+.checkin-action {
+  width: 184rpx;
+  text-align: center;
+}
+
+.checkin-button {
+  height: 50rpx;
+  border: 1rpx solid #D9B46A;
+  border-radius: 999rpx;
+  color: #7A1E12;
+  background: #F8E0AA;
+  font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-size: 22rpx;
+  font-weight: 800;
+  line-height: 50rpx;
+}
+
+.checkin-action text {
+  display: block;
+  margin-top: 9rpx;
+  color: rgba(255, 248, 236, 0.72);
+  font-size: 20rpx;
+}

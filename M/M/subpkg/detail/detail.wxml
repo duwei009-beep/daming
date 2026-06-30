@@ -1,0 +1,177 @@
+<view class="detail-page">
+  <image class="detail-page-bg" src="{{pageImages.pageBg}}" mode="scaleToFill"></image>
+
+  <view
+    class="detail-nav"
+    style="height: {{navHeight}}px; padding-top: {{statusBarHeight}}px;"
+  >
+    <view class="back-btn" bindtap="goBack" aria-label="返回"></view>
+    <text class="nav-title">图鉴详情</text>
+  </view>
+
+  <view class="detail-top-panel" style="height: {{panelLayout.top}}px;">
+    <image
+      class="detail-top-panel-bg"
+      src="{{pageImages.topPanelBg}}"
+      mode="scaleToFill"
+    ></image>
+    <image
+      wx:if="{{topSection.brandImage}}"
+      class="detail-brand-title"
+      src="{{topSection.brandImage}}"
+      mode="aspectFit"
+    ></image>
+
+    <view class="detail-copy" wx:if="{{topSection}}">
+      <text class="detail-costume-title">{{topSection.title}}</text>
+      <text class="detail-costume-subtitle">{{topSection.subtitle}}</text>
+      <view class="detail-tag-list">
+        <text
+          class="detail-tag"
+          wx:for="{{topSection.tags}}"
+          wx:key="*this"
+        >{{item}}</text>
+      </view>
+      <text class="detail-description">{{topSection.description}}</text>
+    </view>
+
+    <view class="detail-main-image-wrap">
+      <image
+        wx:if="{{activeImage}}"
+        class="detail-main-image"
+        src="{{activeImage}}"
+        mode="{{topSection.imageMode}}"
+      ></image>
+    </view>
+
+    <scroll-view
+      class="detail-gallery"
+      scroll-x
+      enable-flex
+      enhanced
+      show-scrollbar="{{false}}"
+      wx:if="{{topSection.images.length}}"
+    >
+      <view class="detail-gallery-list">
+        <view
+          class="detail-gallery-item {{activeImageIndex === index ? 'active' : ''}}"
+          wx:for="{{topSection.images}}"
+          wx:key="*this"
+          data-index="{{index}}"
+          bindtap="switchTopImage"
+        >
+          <image
+            class="detail-gallery-image"
+            src="{{item}}"
+            mode="{{topSection.imageMode}}"
+          ></image>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <view class="detail-info-row" style="height: {{panelLayout.info}}px;">
+    <view class="detail-info-panel detail-info-panel-narrow">
+      <image
+        class="detail-info-panel-bg"
+        src="{{pageImages.panelNarrowBg}}"
+        mode="scaleToFill"
+      ></image>
+      <image
+        class="detail-section-icon"
+        src="{{pageImages.sectionIcon}}"
+        mode="aspectFit"
+      ></image>
+      <text class="detail-section-title">服饰档案</text>
+    </view>
+    <view class="detail-info-panel detail-info-panel-wide">
+      <image
+        class="detail-info-panel-bg"
+        src="{{pageImages.panelWideBg}}"
+        mode="scaleToFill"
+      ></image>
+      <image
+        class="detail-section-icon"
+        src="{{pageImages.sectionIcon}}"
+        mode="aspectFit"
+      ></image>
+      <text class="detail-section-title">结构细节</text>
+    </view>
+  </view>
+
+  <view
+    class="detail-lower-panel detail-culture-panel"
+    style="height: {{panelLayout.culture}}px;"
+  >
+    <image
+      class="detail-lower-panel-bg"
+      src="{{pageImages.culturePanelBg}}"
+      mode="scaleToFill"
+    ></image>
+    <image
+      class="detail-section-icon"
+      src="{{pageImages.sectionIcon}}"
+      mode="aspectFit"
+    ></image>
+    <text class="detail-section-title">文化解读</text>
+  </view>
+
+  <view
+    class="detail-lower-panel detail-outfit-panel"
+    style="height: {{panelLayout.outfit}}px;"
+  >
+    <image
+      class="detail-lower-panel-bg"
+      src="{{pageImages.outfitPanelBg}}"
+      mode="scaleToFill"
+    ></image>
+    <image
+      class="detail-section-icon"
+      src="{{pageImages.sectionIcon}}"
+      mode="aspectFit"
+    ></image>
+    <text class="detail-section-title">适合搭配</text>
+  </view>
+
+  <view
+    class="detail-lower-panel detail-related-panel"
+    style="height: {{panelLayout.related}}px;"
+  >
+    <image
+      class="detail-lower-panel-bg"
+      src="{{pageImages.relatedPanelBg}}"
+      mode="scaleToFill"
+    ></image>
+    <image
+      class="detail-section-icon"
+      src="{{pageImages.sectionIcon}}"
+      mode="aspectFit"
+    ></image>
+    <text class="detail-section-title">相关推荐</text>
+  </view>
+
+  <view
+    class="detail-menu-space"
+    style="height: {{panelLayout.menu}}px;"
+  ></view>
+
+  <view class="detail-bottom-actions">
+    <view class="detail-bottom-actions-inner">
+      <view class="detail-bottom-action action-wardrobe" bindtap="toggleWardrobe">
+        <image src="{{pageImages.actionWardrobe}}" mode="aspectFit"></image>
+      </view>
+
+      <view class="detail-bottom-action action-favorite" bindtap="toggleFavorite">
+        <image src="{{pageImages.actionFavorite}}" mode="aspectFit"></image>
+      </view>
+
+      <button class="detail-bottom-action action-share" open-type="share">
+        <image src="{{pageImages.actionShare}}" mode="aspectFit"></image>
+      </button>
+
+      <view class="detail-bottom-action action-related" bindtap="goRelated">
+        <image src="{{pageImages.actionRelated}}" mode="aspectFit"></image>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,58 @@
+<view class="reveal-page complete-page">
+  <image class="reveal-background" src="{{assets.revealBg}}" mode="aspectFill"></image>
+  <view class="reveal-wash complete-wash"></view>
+
+  <view class="reveal-navigation" style="padding-top: {{statusBarHeight}}px; height: {{statusBarHeight + navigationHeight}}px;">
+    <view class="reveal-back" bindtap="goBack" hover-class="reveal-back-hover" aria-role="button" aria-label="返回">
+      <view class="reveal-back-arrow"></view>
+    </view>
+    <text class="reveal-navigation-title">身份揭晓</text>
+  </view>
+
+  <view class="complete-content" style="padding-top: {{statusBarHeight + navigationHeight}}px;">
+    <view class="complete-status">
+      <view class="complete-status-check">✓</view>
+      <text>身份生成完成</text>
+    </view>
+
+    <view class="complete-poem">
+      <text>八道心迹已入卷</text>
+      <text>你的气质与风华</text>
+      <text>已在大明簿册中留下印记</text>
+    </view>
+
+    <view class="complete-hero-space">
+      <view class="complete-hero-glow"></view>
+      <view class="complete-cloud is-left"></view>
+      <view class="complete-cloud is-right"></view>
+    </view>
+
+    <view class="complete-heading">
+      <text class="complete-heading-title">你的大明身份已揭晓</text>
+      <text class="complete-heading-subtitle">风的独具 · 气韵天成 · 命格非凡</text>
+    </view>
+
+    <view class="complete-tip">
+      <image class="complete-tip-frame" src="{{assets.tipFrame}}" mode="scaleToFill"></image>
+      <view class="complete-tip-copy">
+        <view class="complete-tip-heading">
+          <text class="complete-tip-icon">❁</text>
+          <text>小贴士</text>
+        </view>
+        <text class="complete-tip-text">你的选择已写入大明身份卷，专属身份卡已经生成。</text>
+      </view>
+    </view>
+
+    <view
+      class="complete-view-button"
+      bindtap="viewResult"
+      hover-class="complete-view-button-hover"
+      hover-stay-time="80"
+      aria-role="button"
+      aria-label="查看我的大明身份卡"
+    >
+      <text>查看我的大明身份卡</text>
+      <text class="complete-view-arrow">→</text>
+    </view>
+  </view>
+</view>
