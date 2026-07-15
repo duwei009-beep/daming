@@ -8,6 +8,17 @@ const answerPageView = withAssetUrls(answerPage)
 const questionsView = withAssetUrls(questions)
 const identityCardsView = withAssetUrls(identityCards)
 
+const pad = value => String(value).padStart(2, '0')
+
+const formatDateTime = (date = new Date()) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+
+const getMatchPercent = (finalType, answers) => {
+  const safeAnswers = Array.isArray(answers) ? answers : []
+  if (!safeAnswers.length) return 92
+  const matchCount = safeAnswers.filter(type => type === finalType).length
+  return Math.min(92, Math.max(42, Math.round(42 + (matchCount / safeAnswers.length) * 50)))
+}
+
 const getQuestionTotal = (answerPageData = answerPageView, questionsData = questionsView) => {
   const configuredTotal = Number(answerPageData.totalCount)
   return configuredTotal > 0 ? configuredTotal : questionsData.length
@@ -307,6 +318,10 @@ Page({
   reportTestRecord(finalType, answers) {
     const identity = (this.data.identityCards || []).find(item => item.type === finalType) || {}
     const identityName = identity.title || identity.name || finalType
+    const profile = (identity && identity.result) || identity || {}
+    const outfits = Array.isArray(profile.outfits) ? profile.outfits : []
+    const primaryOutfit = outfits[0] || {}
+    const matchPercent = getMatchPercent(finalType, answers)
     const answerDetails = answers.map((answerType, index) => {
       const question = this.data.questions[index] || {}
       const option = (question.options || []).find(item => item.type === answerType) || {}
@@ -320,17 +335,32 @@ Page({
     })
 
     syncTestRecord({
+      recordId: `tr-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
       userId: 'local-miniapp-user',
       nickname: '小程序用户',
       identityType: finalType,
       identityName,
+      avatar: identity.image || '',
+      outfit: primaryOutfit.name || identity.costume || '马面裙',
+      feature: (Array.isArray(identity.keywords) && identity.keywords.length)
+        ? identity.keywords.join('，')
+        : '温婉端庄，典雅大方',
+      matchPercent,
       answerCount: answers.length,
       score: answers.length,
       duration: this.quizStartedAt ? Math.max(1, Math.round((Date.now() - this.quizStartedAt) / 1000)) : 0,
+      status: '已完成',
+      createdAt: formatDateTime(),
       answers: answerDetails,
       result: {
         type: finalType,
-        title: identityName
+        title: identityName,
+        avatar: identity.image || '',
+        outfit: primaryOutfit.name || identity.costume || '',
+        feature: (Array.isArray(identity.keywords) && identity.keywords.length)
+          ? identity.keywords.join('，')
+          : '',
+        matchPercent
       },
       source: 'quiz-page'
     }).catch(error => {

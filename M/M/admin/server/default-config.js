@@ -5,6 +5,65 @@ const {
   identityCards: defaultQuizIdentityCards
 } = require('../../data/quiz')
 
+const defaultAgreementContentHtml = `
+<p>欢迎您使用本小程序服务！</p>
+<p>为保障您的合法权益，请您在使用我们的服务前，仔细阅读并充分理解本《用户协议》。您开始使用本小程序，即表示您已阅读、理解并同意接受本协议的全部条款。</p>
+<h3>1. 协议的确认与接受</h3>
+<p>1.1 本协议是您与本小程序运营者之间关于您使用本小程序及相关服务所订立的协议。您使用本小程序的行为，即表示您同意并接受本协议的全部条款。</p>
+<p>1.2 若您不同意本协议的任何内容，您应立即停止使用本小程序。</p>
+<hr>
+<h3>2. 服务内容</h3>
+<p>2.1 我们为您提供身份测试、结果记录、历史查看、个人信息管理等功能服务。具体功能以小程序实际提供为准。</p>
+<p>2.2 我们有权根据业务需要对本服务内容进行变更、升级或终止，相关变更将以公告或通知方式在小程序内公布。</p>
+<hr>
+<h3>3. 用户账号</h3>
+<p>3.1 您在使用本服务时，无需注册账号，仅需授权使用微信账号登录。</p>
+<p>3.2 您应对使用微信账号下的行为负责，并妥善保管您的授权信息。</p>
+<hr>
+<h3>4. 用户信息与隐私保护</h3>
+<p>4.1 我们将严格遵守相关法律法规，保护您的个人信息安全。</p>
+<p>4.2 我们仅在实现本服务功能所必需的范围内收集、使用您的信息，未经您同意，不会向第三方披露或提供。</p>
+<p>4.3 请您查看《隐私政策》了解我们如何收集、使用、存储和保护您的个人信息。</p>
+<hr>
+<h3>5. 用户行为规范</h3>
+<p>5.1 您在使用本服务过程中，不得从事违反法律法规、上传虚假信息、干扰本服务正常运行或其他可能损害我们及他人利益的行为。</p>
+`.trim()
+
+const defaultPrivacyContentHtml = `
+<p>欢迎您使用本小程序服务！</p>
+<p>我们非常重视您的个人信息与隐私保护。为了帮助您了解我们如何收集、使用、存储、共享和保护您的个人信息，请您在使用本小程序前仔细阅读本《隐私协议》。</p>
+<h3>1. 信息收集范围</h3>
+<p>1.1 为实现身份测试、结果记录、收藏、浏览历史和个人中心等功能，我们可能会收集您的微信授权信息、使用记录、测试结果、收藏记录及必要的设备和日志信息。</p>
+<p>1.2 如涉及手机号绑定、客服沟通等功能，我们仅会在您主动授权或填写后收集相关信息。</p>
+<hr>
+<h3>2. 信息使用目的</h3>
+<p>2.1 我们会将收集的信息用于提供、维护和优化小程序服务，包括生成身份测试结果、保存历史记录、同步收藏内容和改善用户体验。</p>
+<p>2.2 未经您的同意，我们不会将您的个人信息用于本协议未载明的其他用途。</p>
+<hr>
+<h3>3. 信息存储与保护</h3>
+<p>3.1 我们会在实现服务目的所必需的期限内保存您的信息，并采取合理的安全措施保护数据安全。</p>
+<p>3.2 如您清除记录、取消授权或依法要求删除相关信息，我们将根据法律法规和产品能力进行处理。</p>
+<hr>
+<h3>4. 信息共享</h3>
+<p>4.1 除法律法规要求、获得您的明确同意或为实现必要服务功能外，我们不会向第三方共享、转让或公开披露您的个人信息。</p>
+<p>4.2 如使用云存储、统计分析等基础服务，我们会要求相关服务提供方遵守数据安全与隐私保护要求。</p>
+<hr>
+<h3>5. 您的权利</h3>
+<p>5.1 您可以在小程序内查看、管理、清除部分使用记录，也可以通过客服渠道联系我们处理个人信息相关请求。</p>
+`.trim()
+
+const defaultAboutContentHtml = `
+<p>大明衣冠局是一款以明代服饰文化为主题的小程序，致力于用轻松、直观的方式帮助用户认识传统服饰之美。</p>
+<h3>我们的内容</h3>
+<p>我们提供身份测试、服饰图鉴、服饰详情、收藏与浏览记录等功能，让传统服饰知识更容易被了解和使用。</p>
+<hr>
+<h3>我们的理念</h3>
+<p>尊重历史资料，关注服饰形制与文化语境，在兼顾趣味体验的同时，持续完善内容的准确性与可读性。</p>
+<hr>
+<h3>联系我们</h3>
+<p>如果您对内容有建议、发现资料需要修正，或希望开展合作，欢迎通过小程序中的“意见反馈”或“联系客服”与我们联系。</p>
+`.trim()
+
 const createDefaultConfig = publicBaseUrl => ({
   quiz: {
     landing: defaultQuizLanding,
@@ -195,7 +254,10 @@ const createDefaultConfig = publicBaseUrl => ({
       favoriteSummaryIcon: '/assets/images/mine/mine-favorite-summary-icon.png',
       bottomLotus: '/assets/images/mine/favorites-bottom-lotus.png',
       recordTestIcon: '/assets/images/mine/mine-record-test-icon.png',
-      recordHistoryIcon: '/assets/images/mine/mine-record-history-icon.png'
+      recordHistoryIcon: '/assets/images/mine/mine-record-history-icon.png',
+      historyPageIcon: '/assets/images/mine/mine-history-page-icon.png',
+      historyClearIcon: '/assets/images/mine/mine-history-clear-icon.png',
+      testRecordClearIcon: '/assets/images/mine/mine-history-clear-icon.png'
     },
     user: {
       avatar: '/assets/images/mine/mine-avatar.png'
@@ -226,6 +288,29 @@ const createDefaultConfig = publicBaseUrl => ({
       { action: 'privacy', iconImage: '/assets/images/mine/mine-feature-privacy.png' },
       { action: 'agreement', iconImage: '/assets/images/mine/mine-feature-agreement.png' }
     ]
+  },
+  legal: {
+    agreement: {
+      title: '用户协议',
+      updatedAt: '2025年06月28日',
+      effectiveAt: '2025年06月28日',
+      cardBgImage: '/assets/images/legal/agreement-card-bg.png',
+      contentHtml: defaultAgreementContentHtml
+    },
+    privacy: {
+      title: '隐私协议',
+      updatedAt: '2025年06月28日',
+      effectiveAt: '2025年06月28日',
+      cardBgImage: '/assets/images/legal/agreement-card-bg.png',
+      contentHtml: defaultPrivacyContentHtml
+    },
+    about: {
+      title: '关于我们',
+      updatedAt: '',
+      effectiveAt: '',
+      cardBgImage: '/assets/images/legal/agreement-card-bg.png',
+      contentHtml: defaultAboutContentHtml
+    }
   },
   adminManagement: {
     dashboard: {
@@ -279,11 +364,12 @@ const createDefaultConfig = publicBaseUrl => ({
       }
     ],
     testRecords: [],
+    feedbacks: [],
     roles: [
       {
         id: 'super-admin',
         name: '超级管理员',
-        permissions: ['首页', '用户管理', '图鉴管理', '系统配置', '统计分析', '权限和账号分配', '操作日志'],
+        permissions: ['首页', '用户管理', '意见反馈', '图鉴管理', '系统配置', '统计分析', '权限和账号分配', '操作日志'],
         accountCount: 1,
         status: '启用'
       },

@@ -1,6 +1,6 @@
 <view class="home page-shell">
   <view class="top-scene-bg">
-    <image src="/assets/images/home/top-bg.png" mode="scaleToFill"></image>
+    <image src="{{assets.topBg}}" mode="scaleToFill"></image>
   </view>
   <view class="hero-head" style="padding-top: {{statusBarHeight}}px;">
     <view class="lattice"></view>
@@ -57,7 +57,7 @@
   </view>
 
   <view class="recommend-card paper-card" bindtap="goDetail" data-id="{{recommended.id}}">
-    <image class="recommend-bg-img" src="/assets/images/home/recommend-bg.png" mode="aspectFill"></image>
+    <image class="recommend-bg-img" src="{{assets.recommendBg}}" mode="aspectFill"></image>
     <view class="recommend-copy">
       <view class="recommend-kicker">
         <text class="recommend-kicker-icon">荐</text>
@@ -69,7 +69,7 @@
       </view>
       <text class="recommend-desc">{{recommended.slogan}}</text>
       <view class="palace-button" hover-class="palace-button-hover">
-        <image class="palace-button-img" src="/assets/images/home/button-view-atlas.png" mode="aspectFit"></image>
+        <image class="palace-button-img" src="{{assets.viewAtlasButton}}" mode="aspectFit"></image>
       </view>
     </view>
     <view class="recommend-art">
@@ -88,7 +88,7 @@
         <text>热门测试</text>
       </view>
       <view class="quiz-card" bindtap="goQuiz">
-        <image class="quiz-card-img" src="/assets/images/home/quiz-card-bg.png" mode="aspectFill"></image>
+        <image class="quiz-card-img" src="{{assets.quizCardBg}}" mode="aspectFill"></image>
         <view class="quiz-copy">
           <text>测测你在明朝</text>
           <text>是什么身份</text>
@@ -141,6 +141,6 @@
   </view>
 
   <view class="checkin-card" bindtap="goLearn">
-    <image class="checkin-card-img" src="/assets/images/home/checkin-card-full.png" mode="aspectFill"></image>
+    <image class="checkin-card-img" src="{{assets.checkinCard}}" mode="aspectFill"></image>
   </view>
 </view>

@@ -9,6 +9,12 @@
       "root": "subpkg",
       "pages": [
         "favorites/favorites",
+        "history/history",
+        "test-records/test-records",
+        "legal/agreement",
+        "legal/privacy",
+        "legal/about",
+        "feedback/feedback",
         "detail/detail",
         "learn/learn",
         "reveal/reveal",

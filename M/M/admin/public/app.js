@@ -32,6 +32,29 @@ const emptyConfig = () => ({
     records: [],
     features: []
   },
+  legal: {
+    agreement: {
+      title: '用户协议',
+      updatedAt: '2025年06月28日',
+      effectiveAt: '2025年06月28日',
+      cardBgImage: '/assets/images/legal/agreement-card-bg.png',
+      contentHtml: ''
+    },
+    privacy: {
+      title: '隐私协议',
+      updatedAt: '2025年06月28日',
+      effectiveAt: '2025年06月28日',
+      cardBgImage: '/assets/images/legal/agreement-card-bg.png',
+      contentHtml: ''
+    },
+    about: {
+      title: '关于我们',
+      updatedAt: '',
+      effectiveAt: '',
+      cardBgImage: '/assets/images/legal/agreement-card-bg.png',
+      contentHtml: ''
+    }
+  },
   qrcode: {}
 })
 
@@ -48,6 +71,7 @@ const emptyManagement = () => ({
   },
   users: [],
   testRecords: [],
+  feedbacks: [],
   roles: [],
   accounts: [],
   logs: []
@@ -57,6 +81,15 @@ createApp({
   data() {
     return {
       origin: window.location.origin,
+      authReady: false,
+      authToken: window.localStorage.getItem('daming-admin-token') || '',
+      currentAdmin: null,
+      loginForm: {
+        username: '',
+        password: ''
+      },
+      loginLoading: false,
+      loginError: '',
       activeMenu: 'dashboard',
       settingsPanel: 'atlas',
       keyword: '',
@@ -71,6 +104,16 @@ createApp({
       userPageSize: 10,
       selectedUserIds: [],
       activeUser: null,
+      feedbackFilters: {
+        user: '',
+        type: '',
+        status: '',
+        dateFrom: '',
+        dateTo: ''
+      },
+      feedbackPage: 1,
+      feedbackPageSize: 10,
+      activeFeedback: null,
       recordFilters: {
         nickname: '',
         phone: '',
@@ -83,6 +126,28 @@ createApp({
       recordPageSize: 10,
       selectedRecordIds: [],
       activeTestRecord: null,
+      questionFilters: {
+        keyword: '',
+        identityType: ''
+      },
+      activeQuestionDraft: null,
+      activeQuestionIndex: -1,
+      identityFilters: {
+        keyword: '',
+        theme: ''
+      },
+      activeIdentityDraft: null,
+      activeIdentityOriginalType: '',
+      logFilters: {
+        operator: '',
+        module: '',
+        result: '',
+        dateFrom: '',
+        dateTo: ''
+      },
+      logPage: 1,
+      logPageSize: 10,
+      activeLog: null,
       atlasFilters: {
         name: '',
         tag: '',
@@ -107,7 +172,10 @@ createApp({
       menuItems: [
         { key: 'dashboard', label: '首页', icon: '⌂', group: '总览' },
         { key: 'users', label: '用户管理', icon: '人', group: '用户' },
+        { key: 'feedbacks', label: '意见反馈', icon: '馈', group: '用户' },
         { key: 'testRecords', label: '测试记录', icon: '测', group: '数据' },
+        { key: 'questions', label: '题目管理', icon: '题', group: '答题' },
+        { key: 'identities', label: '答题身份', icon: '身', group: '答题' },
         { key: 'atlas', label: '图鉴管理', icon: '册', group: '内容' },
         { key: 'settings', label: '系统配置', icon: '设', group: '配置' },
         { key: 'analytics', label: '统计分析', icon: '数', group: '数据' },
@@ -120,6 +188,7 @@ createApp({
         { key: 'quiz', label: '测试页' },
         { key: 'result', label: '结果/海报' },
         { key: 'mine', label: '个人中心' },
+        { key: 'legal', label: '协议配置' },
         { key: 'qrcode', label: '二维码' },
         { key: 'upload', label: '图片上传' }
       ],
@@ -197,7 +266,7 @@ createApp({
         { key: 'sharePortrait', label: '分享图' }
       ],
       minePageImageFields: [
-        { key: 'pageBg', label: '个人中心背景' },
+        { key: 'pageBg', label: '个人中心/浏览历史背景' },
         { key: 'avatarEdit', label: '头像编辑图标' },
         { key: 'identityPillIcon', label: '身份胶囊图标' },
         { key: 'sectionBg', label: '栏目背景框' },
@@ -205,14 +274,20 @@ createApp({
         { key: 'favoriteSummaryIcon', label: '收藏服饰图标' },
         { key: 'bottomLotus', label: '收藏页底部莲花' },
         { key: 'recordTestIcon', label: '测试记录图标' },
-        { key: 'recordHistoryIcon', label: '浏览历史图标' }
+        { key: 'recordHistoryIcon', label: '浏览历史卡片图标' },
+        { key: 'historyPageIcon', label: '浏览历史页面图标' },
+        { key: 'historyClearIcon', label: '浏览历史清空图标' },
+        { key: 'testRecordClearIcon', label: '测试记录清空图标' }
       ]
     }
   },
 
   computed: {
+    visibleMenuItems() {
+      return this.menuItems.filter(item => this.canAccessPermission(item.label))
+    },
     activeMenuItem() {
-      return this.menuItems.find(item => item.key === this.activeMenu) || this.menuItems[0]
+      return this.visibleMenuItems.find(item => item.key === this.activeMenu) || this.visibleMenuItems[0] || this.menuItems[0]
     },
     detailOptions() {
       return Object.values(this.config.details || {}).filter(item => item && !item.deleted)
@@ -307,6 +382,58 @@ createApp({
     allPagedUsersSelected() {
       return this.pagedUsers.length > 0 && this.pagedUsers.every(user => this.selectedUserIds.includes(user.id))
     },
+    feedbackRows() {
+      return ensureArray(this.management.feedbacks).map((feedback, index) => {
+        const user = ensureArray(this.management.users).find(item => (
+          item.id === feedback.userId
+          || (feedback.openid && item.openid === feedback.openid)
+          || (feedback.phone && (item.boundPhone === feedback.phone || item.phone === feedback.phone))
+        )) || {}
+        return {
+          ...feedback,
+          id: feedback.id || `feedback-${index + 1}`,
+          nickname: feedback.nickname || user.nickname || '小程序用户',
+          phone: feedback.phone || user.boundPhone || user.phone || '',
+          type: feedback.type || '其他',
+          content: feedback.content || '',
+          images: ensureArray(feedback.images),
+          contact: feedback.contact || '',
+          status: feedback.status || '待处理',
+          createdAt: feedback.createdAt || '-',
+          updatedAt: feedback.updatedAt || '',
+          reply: feedback.reply || '',
+          handler: feedback.handler || ''
+        }
+      })
+    },
+    filteredFeedbacks() {
+      const keyword = this.keyword.trim().toLowerCase()
+      const filters = this.feedbackFilters
+      return this.feedbackRows.filter(feedback => {
+        const userText = `${feedback.nickname}${feedback.phone}${feedback.contact}${feedback.userId}`
+        const text = `${feedback.id}${userText}${feedback.type}${feedback.content}${feedback.status}`.toLowerCase()
+        const createdAt = String(feedback.createdAt || '')
+        if (keyword && !text.includes(keyword)) return false
+        if (filters.user && !userText.includes(filters.user)) return false
+        if (filters.type && feedback.type !== filters.type) return false
+        if (filters.status && feedback.status !== filters.status) return false
+        if (filters.dateFrom && createdAt && createdAt < filters.dateFrom) return false
+        if (filters.dateTo && createdAt && createdAt.slice(0, 10) > filters.dateTo) return false
+        return true
+      })
+    },
+    totalFeedbackPages() {
+      return Math.max(1, Math.ceil(this.filteredFeedbacks.length / this.feedbackPageSize))
+    },
+    pagedFeedbacks() {
+      const start = (this.feedbackPage - 1) * this.feedbackPageSize
+      return this.filteredFeedbacks.slice(start, start + this.feedbackPageSize)
+    },
+    visibleFeedbackPages() {
+      const total = this.totalFeedbackPages
+      const start = Math.max(1, Math.min(this.feedbackPage - 2, Math.max(1, total - 4)))
+      return Array.from({ length: Math.min(5, total) }, (_, index) => start + index)
+    },
     testRecordRows() {
       return ensureArray(this.management.testRecords).map((record, index) => {
         const answers = ensureArray(record.answers)
@@ -377,12 +504,104 @@ createApp({
     allPagedRecordsSelected() {
       return this.pagedTestRecords.length > 0 && this.pagedTestRecords.every(record => this.selectedRecordIds.includes(record.id))
     },
+    questionRows() {
+      return ensureArray(this.config.quiz.questions).map((question, index) => ({
+        ...question,
+        id: question.id || `question-${index + 1}`,
+        order: index + 1,
+        sourceIndex: index,
+        options: ensureArray(question.options)
+      }))
+    },
+    filteredQuestionRows() {
+      const keyword = String(this.questionFilters.keyword || this.keyword || '').trim().toLowerCase()
+      const identityType = this.questionFilters.identityType
+      return this.questionRows.filter((question) => {
+        const optionText = question.options.map(option => `${option.label || ''}${option.text || ''}${option.type || ''}`).join(' ')
+        const text = `${question.id || ''}${question.title || ''}${question.prologue || ''}${question.tipText || ''}${optionText}`.toLowerCase()
+        if (keyword && !text.includes(keyword)) return false
+        if (identityType && !question.options.some(option => option.type === identityType)) return false
+        return true
+      })
+    },
+    identityRows() {
+      const profiles = ((this.config.results || {}).profiles) || {}
+      return ensureArray(this.config.quiz.identityCards).map((card, index) => {
+        const profile = profiles[card.type] || {}
+        const result = profile.result || {}
+        const keywords = ensureArray(profile.keywords || card.keywords)
+        const referenceCount = this.questionRows.reduce((count, question) => (
+          count + question.options.filter(option => option.type === card.type).length
+        ), 0)
+        return {
+          ...card,
+          title: card.title || profile.title || result.title || card.type,
+          subtitle: result.subtitle || profile.resultCopy || '',
+          keywords,
+          costume: profile.costume || card.costume || '',
+          resultCopy: profile.copy || card.copy || '',
+          result,
+          order: index + 1,
+          sourceIndex: index,
+          referenceCount
+        }
+      })
+    },
+    filteredIdentityRows() {
+      const keyword = String(this.identityFilters.keyword || this.keyword || '').trim().toLowerCase()
+      const theme = String(this.identityFilters.theme || '').trim()
+      return this.identityRows.filter((identity) => {
+        const text = [
+          identity.type,
+          identity.title,
+          identity.subtitle,
+          identity.theme,
+          identity.keywords.join(' '),
+          identity.costume,
+          identity.resultCopy
+        ].join(' ').toLowerCase()
+        if (keyword && !text.includes(keyword)) return false
+        if (theme && identity.theme !== theme) return false
+        return true
+      })
+    },
+    identityThemeOptions() {
+      return Array.from(new Set(this.identityRows.map(item => item.theme).filter(Boolean)))
+    },
     filteredLogs() {
       const keyword = this.keyword.trim().toLowerCase()
-      if (!keyword) return this.management.logs
-      return this.management.logs.filter(log => (
-        `${log.operator}${log.module}${log.action}${log.result}`.toLowerCase().includes(keyword)
-      ))
+      const filters = this.logFilters
+      return ensureArray(this.management.logs).filter(log => {
+        const text = [
+          log.id,
+          log.time,
+          log.operator,
+          log.module,
+          log.action,
+          log.ip,
+          log.result
+        ].join(' ').toLowerCase()
+        const date = String(log.time || '').slice(0, 10)
+        if (keyword && !text.includes(keyword)) return false
+        if (filters.operator && !String(log.operator || '').includes(filters.operator)) return false
+        if (filters.module && !String(log.module || '').includes(filters.module)) return false
+        if (filters.result && log.result !== filters.result) return false
+        if (filters.dateFrom && date && date < filters.dateFrom) return false
+        if (filters.dateTo && date && date > filters.dateTo) return false
+        return true
+      })
+    },
+    totalLogPages() {
+      return Math.max(1, Math.ceil(this.filteredLogs.length / this.logPageSize))
+    },
+    pagedLogs() {
+      const start = (this.logPage - 1) * this.logPageSize
+      return this.filteredLogs.slice(start, start + this.logPageSize)
+    },
+    visibleLogPages() {
+      const total = this.totalLogPages
+      const start = Math.max(1, Math.min(this.logPage - 2, Math.max(1, total - 4)))
+      return Array.from({ length: Math.min(5, total) }, (_, index) => start + index)
     },
     statCards() {
       const analytics = this.management.analytics
@@ -408,7 +627,7 @@ createApp({
   },
 
   async mounted() {
-    await this.loadAll()
+    await this.restoreSession()
   },
 
   methods: {
@@ -421,32 +640,113 @@ createApp({
       }, 2600)
     },
 
+    clearAuth() {
+      this.authToken = ''
+      this.currentAdmin = null
+      this.loginError = ''
+      window.localStorage.removeItem('daming-admin-token')
+      this.config = emptyConfig()
+      this.management = emptyManagement()
+    },
+
+    canAccessPermission(permission) {
+      if (!this.currentAdmin) return false
+      if (this.currentAdmin.isSuperAdmin) return true
+      return ensureArray(this.currentAdmin.permissions).includes(permission)
+    },
+
+    async restoreSession() {
+      try {
+        if (!this.authToken) return
+        this.currentAdmin = await this.request('/api/admin/auth/me', { skipAuthRedirect: true })
+        const firstMenu = this.visibleMenuItems[0]
+        if (firstMenu && !this.visibleMenuItems.some(item => item.key === this.activeMenu)) {
+          this.activeMenu = firstMenu.key
+        }
+        await this.loadAll({ silent: true })
+      } catch (error) {
+        this.clearAuth()
+      } finally {
+        this.authReady = true
+      }
+    },
+
+    async login() {
+      this.loginError = ''
+      if (!this.loginForm.username.trim() || !this.loginForm.password) {
+        this.loginError = '请输入账号和密码'
+        return
+      }
+      this.loginLoading = true
+      try {
+        const data = await this.request('/api/admin/auth/login', {
+          method: 'POST',
+          body: JSON.stringify(this.loginForm),
+          skipAuthRedirect: true
+        })
+        this.authToken = data.token
+        this.currentAdmin = {
+          account: data.account,
+          role: data.role,
+          permissions: data.permissions,
+          isSuperAdmin: data.isSuperAdmin
+        }
+        window.localStorage.setItem('daming-admin-token', data.token)
+        this.loginForm.password = ''
+        this.activeMenu = (this.visibleMenuItems[0] || {}).key || 'dashboard'
+        await this.loadAll({ silent: true })
+      } catch (error) {
+        this.loginError = error.message
+      } finally {
+        this.loginLoading = false
+      }
+    },
+
+    async logout() {
+      try {
+        if (this.authToken) {
+          await this.request('/api/admin/auth/logout', { method: 'POST', skipAuthRedirect: true })
+        }
+      } catch (error) {
+        // The local session must still be cleared when the server session has expired.
+      }
+      this.clearAuth()
+    },
+
     async request(url, options = {}) {
       const response = await fetch(url, {
         ...options,
         headers: {
           ...(options.body && !(options.body instanceof File) ? { 'Content-Type': 'application/json' } : {}),
+          ...(this.authToken ? { Authorization: `Bearer ${this.authToken}` } : {}),
           ...(options.headers || {})
         }
       })
-      const payload = await response.json()
+      const payload = await response.json().catch(() => ({ code: response.status, message: '服务器响应异常' }))
+      if (response.status === 401 && !options.skipAuthRedirect) {
+        this.clearAuth()
+        throw new Error(payload.message || '登录已失效，请重新登录')
+      }
       if (!response.ok || payload.code !== 0) {
         throw new Error(payload.message || '请求失败')
       }
       return payload.data
     },
 
-    async loadAll() {
+    async loadAll(options = {}) {
       try {
-        const [config, management] = await Promise.all([
-          this.request('/api/admin/config'),
-          this.request('/api/admin/management')
-        ])
-        this.config = this.normalizeConfig(config)
+        const canReadConfig = ['系统配置', '图鉴管理', '题目管理', '答题身份']
+          .some(permission => this.canAccessPermission(permission))
+        const requests = [this.request('/api/admin/management')]
+        if (canReadConfig) requests.push(this.request('/api/admin/config'))
+        const [management, config] = await Promise.all(requests)
         this.management = this.normalizeManagement(management)
-        this.syncDetailDraft()
-        this.syncResultDraft()
-        this.notify('后台数据已刷新')
+        if (config) {
+          this.config = this.normalizeConfig(config)
+          this.syncDetailDraft()
+          this.syncResultDraft()
+        }
+        if (!options.silent) this.notify('后台数据已刷新')
       } catch (error) {
         this.notify(error.message, 'error')
       }
@@ -515,6 +815,23 @@ createApp({
         features: ensureArray((next.mine || {}).features)
       }
 
+      next.legal = {
+        ...base.legal,
+        ...(next.legal || {}),
+        agreement: {
+          ...base.legal.agreement,
+          ...(((next.legal || {}).agreement) || {})
+        },
+        privacy: {
+          ...base.legal.privacy,
+          ...(((next.legal || {}).privacy) || {})
+        },
+        about: {
+          ...base.legal.about,
+          ...(((next.legal || {}).about) || {})
+        }
+      }
+
       next.qrcode = { ...base.qrcode, ...(next.qrcode || {}) }
       return next
     },
@@ -574,11 +891,37 @@ createApp({
         result: record.result || {},
         remark: record.remark || ''
       }))
+      next.feedbacks = ensureArray(next.feedbacks).map((feedback, index) => ({
+        id: feedback.id || `feedback-${index + 1}`,
+        userId: feedback.userId || '',
+        openid: feedback.openid || '',
+        nickname: feedback.nickname || '',
+        phone: feedback.phone || '',
+        type: feedback.type || '其他',
+        content: feedback.content || '',
+        images: ensureArray(feedback.images),
+        contact: feedback.contact || '',
+        status: feedback.status || '待处理',
+        reply: feedback.reply || '',
+        handler: feedback.handler || '',
+        createdAt: feedback.createdAt || '',
+        updatedAt: feedback.updatedAt || '',
+        processedAt: feedback.processedAt || '',
+        source: feedback.source || 'miniapp'
+      }))
       next.roles = ensureArray(next.roles).map(role => ({
         ...role,
         permissionText: ensureArray(role.permissions).join('，')
       }))
-      next.accounts = ensureArray(next.accounts)
+      next.accounts = ensureArray(next.accounts).map(account => {
+        const role = next.roles.find(item => item.id === account.roleId || item.name === account.role)
+        return {
+          ...account,
+          roleId: (role && role.id) || account.roleId || '',
+          role: (role && role.name) || account.role || '',
+          newPassword: ''
+        }
+      })
       next.logs = ensureArray(next.logs)
       return next
     },
@@ -592,6 +935,10 @@ createApp({
           .map(item => item.trim())
           .filter(Boolean)
       }))
+      payload.accounts = ensureArray(payload.accounts).map(account => ({
+        ...account,
+        newPassword: account.newPassword || ''
+      }))
       return payload
     },
 
@@ -603,16 +950,29 @@ createApp({
         })
         this.management = this.normalizeManagement(saved)
         if (!options.silent) this.notify('管理数据已保存')
+        return true
       } catch (error) {
         this.notify(error.message, 'error')
+        return false
       }
+    },
+
+    async saveManagementWithLog(module, action, message) {
+      this.recordLog(module, action)
+      const saved = await this.saveManagement({ silent: true })
+      if (saved) this.notify(message || '管理数据已保存')
+    },
+
+    currentOperator() {
+      const account = (this.currentAdmin || {}).account || {}
+      return account.displayName || account.username || 'admin'
     },
 
     recordLog(module, action) {
       this.management.logs.unshift({
         id: `log-${Date.now()}`,
         time: nowText(),
-        operator: 'admin',
+        operator: this.currentOperator(),
         module,
         action,
         ip: '127.0.0.1',
@@ -628,6 +988,7 @@ createApp({
         detail: this.saveDetail,
         result: this.saveResult,
         mine: this.saveMine,
+        legal: this.saveLegal,
         qrcode: this.saveQrcode,
         upload: async () => this.notify('图片上传不需要单独保存')
       }
@@ -645,6 +1006,327 @@ createApp({
         this.notify('测试页配置已保存')
       } catch (error) {
         this.notify(error.message, 'error')
+      }
+    },
+
+    async persistQuizConfiguration(module, action, message) {
+      try {
+        this.config.quiz.answerPage = this.config.quiz.answerPage || {}
+        this.config.quiz.answerPage.totalCount = ensureArray(this.config.quiz.questions).length
+        this.config.quiz = await this.request('/api/admin/quiz', {
+          method: 'PUT',
+          body: JSON.stringify(this.config.quiz)
+        })
+        this.recordLog(module, action)
+        await this.saveManagement({ silent: true })
+        this.notify(message)
+        return true
+      } catch (error) {
+        this.notify(error.message, 'error')
+        return false
+      }
+    },
+
+    resetQuestionFilters() {
+      this.keyword = ''
+      this.questionFilters = { keyword: '', identityType: '' }
+    },
+
+    addQuestion() {
+      this.activeQuestionIndex = -1
+      this.activeQuestionDraft = {
+        id: `question-${Date.now()}`,
+        title: '',
+        titleLinesText: '',
+        prologue: '',
+        tipTitle: '小贴士',
+        tipText: '',
+        options: ['A', 'B', 'C', 'D'].map(label => ({ label, text: '', image: '', type: '' }))
+      }
+    },
+
+    editQuestion(question) {
+      this.activeQuestionIndex = Number(question.sourceIndex)
+      this.activeQuestionDraft = {
+        ...clone(question),
+        titleLinesText: ensureArray(question.titleLines).join('\n'),
+        options: ensureArray(question.options).map((option, index) => ({
+          label: option.label || String.fromCharCode(65 + index),
+          text: option.text || '',
+          image: option.image || '',
+          type: option.type || '',
+          ...clone(option)
+        }))
+      }
+    },
+
+    closeQuestionEditor() {
+      this.activeQuestionDraft = null
+      this.activeQuestionIndex = -1
+    },
+
+    addQuestionOption() {
+      if (!this.activeQuestionDraft) return
+      const index = ensureArray(this.activeQuestionDraft.options).length
+      this.activeQuestionDraft.options.push({
+        label: String.fromCharCode(65 + index),
+        text: '',
+        image: '',
+        type: ''
+      })
+    },
+
+    removeQuestionOption(index) {
+      if (!this.activeQuestionDraft) return
+      if (this.activeQuestionDraft.options.length <= 2) {
+        this.notify('每道题至少保留两个选项', 'error')
+        return
+      }
+      this.activeQuestionDraft.options.splice(index, 1)
+    },
+
+    async saveQuestionDraft() {
+      const draft = clone(this.activeQuestionDraft || {})
+      draft.title = String(draft.title || '').trim()
+      if (!draft.title) {
+        this.notify('请填写题目内容', 'error')
+        return
+      }
+      draft.options = ensureArray(draft.options).map((option, index) => ({
+        ...option,
+        label: String(option.label || String.fromCharCode(65 + index)).trim(),
+        text: String(option.text || '').trim(),
+        image: String(option.image || '').trim(),
+        type: String(option.type || '').trim()
+      }))
+      if (draft.options.length < 2 || draft.options.some(option => !option.text || !option.type)) {
+        this.notify('每个选项都需要填写文案并选择对应身份', 'error')
+        return
+      }
+      draft.id = String(draft.id || `question-${Date.now()}`).trim()
+      draft.titleLines = String(draft.titleLinesText || '')
+        .split(/\r?\n/)
+        .map(item => item.trim())
+        .filter(Boolean)
+      if (!draft.titleLines.length) draft.titleLines = [draft.title]
+      delete draft.titleLinesText
+      delete draft.order
+      delete draft.sourceIndex
+
+      const questions = ensureArray(this.config.quiz.questions).slice()
+      const isEditing = this.activeQuestionIndex >= 0
+      if (isEditing) questions.splice(this.activeQuestionIndex, 1, draft)
+      else questions.push(draft)
+      this.config.quiz.questions = questions
+      const saved = await this.persistQuizConfiguration(
+        '题目管理',
+        `${isEditing ? '编辑' : '新增'}题目：${draft.title}`,
+        '题目已保存并同步到小程序'
+      )
+      if (saved) this.closeQuestionEditor()
+    },
+
+    async deleteQuestion(question) {
+      if (!window.confirm(`确定删除第 ${question.order} 题“${question.title}”吗？`)) return
+      this.config.quiz.questions.splice(question.sourceIndex, 1)
+      await this.persistQuizConfiguration('题目管理', `删除题目：${question.title}`, '题目已删除')
+    },
+
+    async moveQuestion(question, offset) {
+      const questions = ensureArray(this.config.quiz.questions)
+      const from = question.sourceIndex
+      const to = from + offset
+      if (to < 0 || to >= questions.length) return
+      const [item] = questions.splice(from, 1)
+      questions.splice(to, 0, item)
+      await this.persistQuizConfiguration('题目管理', `调整题目顺序：${question.title}`, '题目顺序已更新')
+    },
+
+    resetIdentityFilters() {
+      this.keyword = ''
+      this.identityFilters = { keyword: '', theme: '' }
+    },
+
+    addIdentity() {
+      this.activeIdentityOriginalType = ''
+      this.activeIdentityDraft = {
+        type: '',
+        title: '',
+        theme: 'ivory',
+        image: '',
+        subtitle: '',
+        keywordsText: '',
+        costume: '',
+        resultCopy: '',
+        heroImage: '',
+        characterImage: '',
+        sharePortrait: '',
+        identityImage: ''
+      }
+    },
+
+    editIdentity(identity) {
+      const profile = clone((((this.config.results || {}).profiles || {})[identity.type]) || {})
+      const result = profile.result || {}
+      this.activeIdentityOriginalType = identity.type
+      this.activeIdentityDraft = {
+        type: identity.type,
+        title: identity.title || profile.title || '',
+        theme: identity.theme || 'ivory',
+        image: identity.image || profile.image || '',
+        subtitle: result.subtitle || profile.resultCopy || identity.subtitle || '',
+        keywordsText: ensureArray(profile.keywords || identity.keywords).join('，'),
+        costume: profile.costume || identity.costume || '',
+        resultCopy: profile.copy || identity.resultCopy || '',
+        heroImage: result.heroImage || '',
+        characterImage: result.characterImage || '',
+        sharePortrait: result.sharePortrait || '',
+        identityImage: ((result.poster || {}).identityImage) || ''
+      }
+    },
+
+    closeIdentityEditor() {
+      this.activeIdentityDraft = null
+      this.activeIdentityOriginalType = ''
+    },
+
+    async saveIdentityDraft() {
+      const draft = clone(this.activeIdentityDraft || {})
+      const type = String(draft.type || '').trim()
+      const title = String(draft.title || '').trim()
+      if (!type || !/^[a-zA-Z][a-zA-Z0-9_-]*$/.test(type)) {
+        this.notify('身份类型只能使用英文字母、数字、横线或下划线', 'error')
+        return
+      }
+      if (!title) {
+        this.notify('请填写身份名称', 'error')
+        return
+      }
+      if (!this.activeIdentityOriginalType && this.identityRows.some(item => item.type === type)) {
+        this.notify('该身份类型已存在', 'error')
+        return
+      }
+
+      const keywords = String(draft.keywordsText || '')
+        .split(/[，,]/)
+        .map(item => item.trim())
+        .filter(Boolean)
+      const cards = ensureArray(this.config.quiz.identityCards).slice()
+      const cardIndex = cards.findIndex(item => item.type === type)
+      const currentCard = cardIndex >= 0 ? cards[cardIndex] : {}
+      const card = {
+        ...currentCard,
+        type,
+        title,
+        theme: String(draft.theme || 'ivory').trim(),
+        image: String(draft.image || '').trim(),
+        keywords,
+        costume: String(draft.costume || '').trim(),
+        copy: String(draft.resultCopy || '').trim()
+      }
+      if (cardIndex >= 0) cards.splice(cardIndex, 1, card)
+      else cards.push(card)
+      this.config.quiz.identityCards = cards
+
+      const currentProfile = clone((((this.config.results || {}).profiles || {})[type]) || {})
+      const currentResult = currentProfile.result || {}
+      const profile = {
+        ...currentProfile,
+        type,
+        title,
+        image: card.image,
+        resultCopy: String(draft.subtitle || '').trim(),
+        keywords,
+        costume: card.costume,
+        copy: card.copy,
+        result: {
+          ...currentResult,
+          title,
+          subtitle: String(draft.subtitle || '').trim(),
+          heroImage: String(draft.heroImage || '').trim(),
+          characterImage: String(draft.characterImage || '').trim(),
+          sharePortrait: String(draft.sharePortrait || '').trim(),
+          poster: {
+            ...(currentResult.poster || {}),
+            identityImage: String(draft.identityImage || '').trim()
+          }
+        }
+      }
+
+      try {
+        this.config.quiz.answerPage.totalCount = ensureArray(this.config.quiz.questions).length
+        this.config.quiz = await this.request('/api/admin/quiz', {
+          method: 'PUT',
+          body: JSON.stringify(this.config.quiz)
+        })
+        const savedProfile = await this.request(`/api/admin/results/${encodeURIComponent(type)}`, {
+          method: 'PUT',
+          body: JSON.stringify(profile)
+        })
+        this.config.results.profiles[type] = savedProfile
+        this.recordLog('答题身份', `${this.activeIdentityOriginalType ? '编辑' : '新增'}身份：${title}`)
+        await this.saveManagement({ silent: true })
+        this.closeIdentityEditor()
+        this.notify('答题身份已保存并同步到小程序')
+      } catch (error) {
+        this.notify(error.message, 'error')
+      }
+    },
+
+    async deleteIdentity(identity) {
+      if (identity.referenceCount > 0) {
+        this.notify(`仍有 ${identity.referenceCount} 个题目选项使用该身份，请先调整题目`, 'error')
+        return
+      }
+      if (!window.confirm(`确定删除身份“${identity.title}”吗？`)) return
+      this.config.quiz.identityCards.splice(identity.sourceIndex, 1)
+      await this.persistQuizConfiguration('答题身份', `删除身份：${identity.title}`, '答题身份已删除')
+    },
+
+    async moveIdentity(identity, offset) {
+      const identities = ensureArray(this.config.quiz.identityCards)
+      const from = identity.sourceIndex
+      const to = from + offset
+      if (to < 0 || to >= identities.length) return
+      const [item] = identities.splice(from, 1)
+      identities.splice(to, 0, item)
+      await this.persistQuizConfiguration('答题身份', `调整身份顺序：${identity.title}`, '身份顺序已更新')
+    },
+
+    async uploadAdminFile(file, folder) {
+      const response = await fetch(`/api/admin/upload?folder=${encodeURIComponent(folder)}`, {
+        method: 'POST',
+        headers: { 'X-File-Name': file.name },
+        body: file
+      })
+      const payload = await response.json()
+      if (!response.ok || payload.code !== 0) throw new Error(payload.message || '上传失败')
+      return payload.data.url
+    },
+
+    async uploadQuestionOptionImage(event, index) {
+      const file = event.target.files && event.target.files[0]
+      if (!file || !this.activeQuestionDraft) return
+      try {
+        this.activeQuestionDraft.options[index].image = await this.uploadAdminFile(file, 'quiz/questions')
+        this.notify('选项图片上传成功')
+      } catch (error) {
+        this.notify(error.message, 'error')
+      } finally {
+        event.target.value = ''
+      }
+    },
+
+    async uploadIdentityAsset(event, field) {
+      const file = event.target.files && event.target.files[0]
+      if (!file || !this.activeIdentityDraft) return
+      try {
+        this.activeIdentityDraft[field] = await this.uploadAdminFile(file, 'quiz/identities')
+        this.notify('身份图片上传成功')
+      } catch (error) {
+        this.notify(error.message, 'error')
+      } finally {
+        event.target.value = ''
       }
     },
 
@@ -707,6 +1389,20 @@ createApp({
         this.recordLog('系统配置', '保存个人中心配置')
         await this.saveManagement({ silent: true })
         this.notify('个人中心配置已保存')
+      } catch (error) {
+        this.notify(error.message, 'error')
+      }
+    },
+
+    async saveLegal() {
+      try {
+        this.config.legal = await this.request('/api/admin/legal', {
+          method: 'PUT',
+          body: JSON.stringify(this.config.legal)
+        })
+        this.recordLog('系统配置', '保存协议配置')
+        await this.saveManagement({ silent: true })
+        this.notify('协议配置已保存')
       } catch (error) {
         this.notify(error.message, 'error')
       }
@@ -1019,6 +1715,68 @@ createApp({
       return status === '禁用' ? 'red' : 'green'
     },
 
+    resetFeedbackFilters() {
+      this.keyword = ''
+      this.feedbackFilters = {
+        user: '',
+        type: '',
+        status: '',
+        dateFrom: '',
+        dateTo: ''
+      }
+      this.feedbackPage = 1
+    },
+
+    searchFeedbacks() {
+      this.feedbackPage = 1
+    },
+
+    changeFeedbackPage(page) {
+      this.feedbackPage = Math.min(Math.max(1, page), this.totalFeedbackPages)
+    },
+
+    viewFeedback(feedback) {
+      this.activeFeedback = clone(feedback)
+    },
+
+    closeFeedbackDetail() {
+      this.activeFeedback = null
+    },
+
+    feedbackStatusClass(status) {
+      if (status === '已处理') return 'green'
+      if (status === '已关闭') return 'gray'
+      if (status === '处理中') return 'blue-dot'
+      return 'orange-dot'
+    },
+
+    feedbackImageUrl(image) {
+      if (/^https?:\/\//i.test(image)) return image
+      return image && image.startsWith('/') ? `${this.origin}${image}` : image
+    },
+
+    async saveFeedback() {
+      if (!this.activeFeedback || !this.activeFeedback.id) return
+      try {
+        const saved = await this.request(`/api/admin/feedbacks/${encodeURIComponent(this.activeFeedback.id)}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            status: this.activeFeedback.status,
+            reply: this.activeFeedback.reply,
+            handler: this.activeFeedback.handler || this.currentOperator()
+          })
+        })
+        const index = this.management.feedbacks.findIndex(item => item.id === saved.id)
+        if (index >= 0) this.management.feedbacks.splice(index, 1, saved)
+        this.activeFeedback = clone(saved)
+        this.recordLog('意见反馈', `处理反馈 ${saved.id}：${saved.status}`)
+        await this.saveManagement({ silent: true })
+        this.notify('反馈处理结果已保存')
+      } catch (error) {
+        this.notify(error.message, 'error')
+      }
+    },
+
     formatRecordAnswers(record) {
       const answers = ensureArray((record || {}).answers)
       if (!answers.length) return '-'
@@ -1079,6 +1837,63 @@ createApp({
       this.activeTestRecord = null
     },
 
+    async saveAnalytics() {
+      await this.saveManagementWithLog('统计分析', '保存统计数据', '统计数据已保存')
+    },
+
+    async saveRoles() {
+      await this.saveManagementWithLog('权限和账号分配', '保存角色权限', '角色权限已保存')
+    },
+
+    async saveAccounts() {
+      const invalid = ensureArray(this.management.accounts).find(account => {
+        const password = String(account.newPassword || '')
+        return (!account.hasPassword && !password) || (password && password.length < 8)
+      })
+      if (invalid) {
+        this.notify(`账号 ${invalid.username || '未命名账号'} 的密码不能少于 8 位`, 'error')
+        return
+      }
+      await this.saveManagementWithLog('权限和账号分配', '保存后台账号分配', '后台账号已保存')
+    },
+
+    syncAccountRole(account) {
+      const role = ensureArray(this.management.roles).find(item => item.id === account.roleId)
+      account.role = (role && role.name) || ''
+    },
+
+    resetLogFilters() {
+      this.keyword = ''
+      this.logFilters = {
+        operator: '',
+        module: '',
+        result: '',
+        dateFrom: '',
+        dateTo: ''
+      }
+      this.logPage = 1
+    },
+
+    searchLogs() {
+      this.logPage = 1
+    },
+
+    changeLogPage(page) {
+      this.logPage = Math.min(Math.max(1, page), this.totalLogPages)
+    },
+
+    viewLog(log) {
+      this.activeLog = clone(log)
+    },
+
+    closeLogDetail() {
+      this.activeLog = null
+    },
+
+    logResultClass(result) {
+      return result === '失败' ? 'red' : 'green'
+    },
+
     async deleteSelectedRecords() {
       if (!this.selectedRecordIds.length) {
         this.notify('请先选择测试记录', 'error')
@@ -1104,18 +1919,18 @@ createApp({
     },
 
     addAccount() {
+      const defaultRole = ensureArray(this.management.roles).find(role => role.status !== '停用')
       this.management.accounts.push({
         id: `account-${Date.now()}`,
         username: 'new-account',
         displayName: '新账号',
-        role: '内容运营',
+        role: (defaultRole && defaultRole.name) || '',
+        roleId: (defaultRole && defaultRole.id) || '',
         status: '启用',
-        lastLogin: '-'
+        lastLogin: '-',
+        hasPassword: false,
+        newPassword: ''
       })
-    },
-
-    addLog() {
-      this.recordLog('操作日志', '手动新增日志')
     },
 
     firstImage(item) {
@@ -1132,7 +1947,10 @@ createApp({
         const url = `/api/admin/upload?folder=${encodeURIComponent(this.uploadFolder || 'common')}`
         const response = await fetch(url, {
           method: 'POST',
-          headers: { 'X-File-Name': file.name },
+          headers: {
+            'X-File-Name': file.name,
+            ...(this.authToken ? { Authorization: `Bearer ${this.authToken}` } : {})
+          },
           body: file
         })
         const payload = await response.json()

@@ -1,6 +1,20 @@
 const { assetUrl } = require('../../utils/assets')
+const { getBrowseHistoryCount } = require('../../utils/browse-history')
+const { getTestRecordCount } = require('../../utils/test-records')
 const { loadMineConfig } = require('../../services/mine-config')
 const { syncUserLogin } = require('../../services/user-sync')
+
+const RECORD_ROUTES = {
+  history: { url: '/subpkg/history/history', title: '浏览历史' },
+  quiz: { url: '/subpkg/test-records/test-records', title: '身份测试记录' }
+}
+
+const FEATURE_ROUTES = {
+  agreement: { url: '/subpkg/legal/agreement', title: '用户协议' },
+  privacy: { url: '/subpkg/legal/privacy', title: '隐私政策' },
+  about: { url: '/subpkg/legal/about', title: '关于我们' },
+  feedback: { url: '/subpkg/feedback/feedback', title: '意见反馈' }
+}
 
 const pageAssets = {
   pageBg: assetUrl('/assets/images/mine/mine-page-bg.png'),
@@ -119,9 +133,13 @@ Page({
         records: mergeListByKey(this.data.records, config.records, 'action'),
         features: mergeListByKey(this.data.features, config.features, 'action')
       })
+      this.updateHistoryCount()
+      this.updateTestRecordCount()
       this.syncCurrentUser()
     } catch (error) {
       console.warn('读取个人中心后台配置失败，使用默认配置', error)
+      this.updateHistoryCount()
+      this.updateTestRecordCount()
       this.syncCurrentUser()
     }
   },
@@ -137,7 +155,7 @@ Page({
       avatar: user.avatar || '',
       identity: user.identity || '',
       favoriteCount: Number(user.favoriteCount || 0),
-      quizCount: quizCountMatch ? Number(quizCountMatch[0]) : 0,
+      quizCount: quizCountMatch ? Number(quizCountMatch[0]) : getTestRecordCount(),
       source: 'mine-page'
     }).catch(error => {
       console.warn('同步用户信息失败', error)
@@ -149,31 +167,81 @@ Page({
     if (tabBar) {
       tabBar.setData({ selected: 2 })
     }
+    this.updateHistoryCount()
+    this.updateTestRecordCount()
+  },
+
+  updateHistoryCount() {
+    const count = getBrowseHistoryCount()
+    const records = (this.data.records || []).map(item => (
+      item.action === 'history'
+        ? { ...item, desc: `最近浏览 ${count} 条` }
+        : item
+    ))
+    this.setData({ records })
+  },
+
+  updateTestRecordCount() {
+    const count = getTestRecordCount()
+    const records = (this.data.records || []).map(item => (
+      item.action === 'quiz'
+        ? { ...item, desc: `已完成 ${count} 次测试` }
+        : item
+    ))
+    this.setData({ records })
   },
 
   editProfile() {
     wx.showToast({ title: '个人资料功能建设中', icon: 'none' })
   },
 
+  navigateToPage(route) {
+    if (!route || !route.url) return
+
+    wx.navigateTo({
+      url: route.url,
+      fail: (error) => {
+        const errorMessage = error && error.errMsg ? error.errMsg : '未知错误'
+        console.error(`打开${route.title || '页面'}失败`, error)
+        wx.showModal({
+          title: '页面打开失败',
+          content: `${route.title || '该页面'}暂时无法打开，请重新编译小程序后再试。\n${errorMessage}`,
+          showCancel: false
+        })
+      }
+    })
+  },
+
   goFavorites() {
-    wx.navigateTo({ url: '/subpkg/favorites/favorites' })
+    this.navigateToPage({ url: '/subpkg/favorites/favorites', title: '我的收藏' })
   },
 
   goDetail(event) {
-    const id = event.currentTarget.dataset.id
-    wx.navigateTo({ url: `/subpkg/detail/detail?id=${id}` })
+    const id = String(event.currentTarget.dataset.id || '').trim()
+    this.navigateToPage({
+      url: `/subpkg/detail/detail?id=${encodeURIComponent(id)}`,
+      title: '图鉴详情'
+    })
   },
 
   handleRecord(event) {
-    const action = event.currentTarget.dataset.action
-    if (action === 'quiz') {
-      wx.switchTab({ url: '/pages/quiz/quiz' })
+    const action = String(event.currentTarget.dataset.action || '').trim()
+    const route = RECORD_ROUTES[action]
+    if (route) {
+      this.navigateToPage(route)
       return
     }
-    wx.showToast({ title: '浏览历史功能建设中', icon: 'none' })
+    wx.showToast({ title: '功能建设中', icon: 'none' })
   },
 
-  handleFeature() {
+  handleFeature(event) {
+    const action = String(event.currentTarget.dataset.action || '').trim()
+    const route = FEATURE_ROUTES[action]
+    if (route) {
+      this.navigateToPage(route)
+      return
+    }
+
     wx.showToast({ title: '功能建设中', icon: 'none' })
   }
 })

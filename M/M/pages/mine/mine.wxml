@@ -49,7 +49,7 @@
         <image class="section-icon" src="{{assets.sectionIcon}}" mode="aspectFit"></image>
         <text class="mine-section-title">我的收藏</text>
       </view>
-      <view class="section-more" bindtap="goFavorites">
+      <view class="section-more" hover-class="mine-tap-active" catchtap="goFavorites">
         <text>查看全部</text>
         <text class="more-arrow"></text>
       </view>
@@ -77,7 +77,8 @@
         wx:for="{{favorites}}"
         wx:key="id"
         data-id="{{item.id}}"
-        bindtap="goDetail"
+        hover-class="mine-tap-active"
+        catchtap="goDetail"
       >
         <image class="favorite-frame" src="{{assets.sectionBg}}" mode="scaleToFill"></image>
         <image class="favorite-img" src="{{item.image}}" mode="aspectFit"></image>
@@ -101,7 +102,8 @@
         wx:for="{{records}}"
         wx:key="title"
         data-action="{{item.action}}"
-        bindtap="handleRecord"
+        hover-class="mine-tap-active"
+        catchtap="handleRecord"
       >
         <image
           class="record-card-bg"
@@ -131,20 +133,40 @@
     </view>
 
     <view class="feature-grid">
-      <view
-        class="feature-item"
-        wx:for="{{features}}"
-        wx:key="label"
-        data-action="{{item.action}}"
-        bindtap="handleFeature"
-      >
-        <image
-          class="feature-icon"
-          src="{{item.iconImage}}"
-          mode="aspectFit"
-        ></image>
-        <text>{{item.label}}</text>
-      </view>
+      <block wx:for="{{features}}" wx:key="label">
+        <view
+          wx:if="{{item.action === 'service'}}"
+          class="feature-item"
+          hover-class="mine-tap-active"
+        >
+          <image
+            class="feature-icon"
+            src="{{item.iconImage}}"
+            mode="aspectFit"
+          ></image>
+          <text>{{item.label}}</text>
+          <button
+            class="feature-contact-hitbox"
+            open-type="contact"
+            session-from="mine-customer-service"
+            show-message-card="{{true}}"
+          ></button>
+        </view>
+        <view
+          wx:else
+          class="feature-item"
+          data-action="{{item.action}}"
+          hover-class="mine-tap-active"
+          catchtap="handleFeature"
+        >
+          <image
+            class="feature-icon"
+            src="{{item.iconImage}}"
+            mode="aspectFit"
+          ></image>
+          <text>{{item.label}}</text>
+        </view>
+      </block>
     </view>
   </view>
 </view>

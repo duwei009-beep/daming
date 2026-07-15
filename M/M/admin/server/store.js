@@ -55,7 +55,12 @@ const mergeQuizConfig = (baseQuiz = {}, overrideQuiz = {}) => ({
   landing: mergeDeep((baseQuiz || {}).landing || {}, (overrideQuiz || {}).landing || {}),
   answerPage: mergeDeep((baseQuiz || {}).answerPage || {}, (overrideQuiz || {}).answerPage || {}),
   questions: mergeQuestions((baseQuiz || {}).questions || [], (overrideQuiz || {}).questions),
-  identityCards: mergeListByKey((baseQuiz || {}).identityCards || [], (overrideQuiz || {}).identityCards, 'type')
+  identityCards: Array.isArray((overrideQuiz || {}).identityCards)
+    ? overrideQuiz.identityCards.map(item => ({
+        ...(((baseQuiz || {}).identityCards || []).find(baseItem => baseItem && baseItem.type === (item && item.type)) || {}),
+        ...(item || {})
+      }))
+    : ((baseQuiz || {}).identityCards || [])
 })
 
 const mergeDetailConfig = (baseDetail = {}, overrideDetail = {}) => ({
@@ -152,6 +157,7 @@ const mergeConfig = (base, override = {}) => ({
     records: mergeListByKey((base.mine || {}).records || [], (override.mine || {}).records, 'action'),
     features: mergeListByKey((base.mine || {}).features || [], (override.mine || {}).features, 'action')
   },
+  legal: mergeDeep(base.legal || {}, override.legal || {}),
   adminManagement: mergeDeep(base.adminManagement || {}, override.adminManagement || {}),
   qrcode: {
     ...base.qrcode,

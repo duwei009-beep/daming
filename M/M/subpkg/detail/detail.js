@@ -1,5 +1,6 @@
 const { getCostumeById } = require('../../data/costumes')
 const { assetUrl, withAssetUrls } = require('../../utils/assets')
+const { saveBrowseHistory } = require('../../utils/browse-history')
 const { loadDetailConfig } = require('../services/detail-config')
 
 const BASE_PANEL_HEIGHTS = {
@@ -153,6 +154,7 @@ Page({
       activeImage: topSection.images[0] || ''
     })
 
+    this.recordBrowseHistory(costume, topSection)
     this.loadBackendTopSection(costume)
   },
 
@@ -176,9 +178,21 @@ Page({
         activeImageIndex: 0,
         activeImage: topSection.images[0] || ''
       })
+      this.recordBrowseHistory(costume, topSection)
     } catch (error) {
       console.warn('读取图鉴详情后台配置失败，使用本地默认配置', error)
     }
+  },
+
+  recordBrowseHistory(costume, topSection = {}) {
+    saveBrowseHistory({
+      id: costume.id,
+      name: topSection.title || costume.name,
+      image: (topSection.images || [])[0] || costume.atlasImage,
+      category: '服饰',
+      dynasty: costume.dynasty || '明制',
+      tags: ['服饰', costume.dynasty || '明制']
+    })
   },
 
   switchTopImage(event) {

@@ -1,7 +1,7 @@
 .mine-page {
   position: relative;
   min-height: 100vh;
-  padding: 0 28rpx 150rpx;
+  padding: 0 28rpx calc(114rpx + env(safe-area-inset-bottom));
   overflow: hidden;
   color: #321c12;
   background: #fff7ea;
@@ -414,6 +414,7 @@
 
 .feature-item {
   position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -421,6 +422,25 @@
   height: 93rpx;
   color: #41271a;
   font-size: 22rpx;
+}
+
+.feature-contact-hitbox {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  line-height: 1;
+}
+
+.feature-contact-hitbox::after {
+  display: none;
 }
 
 .feature-item:nth-child(-n + 4) {
@@ -436,4 +456,19 @@
   width: 44rpx;
   height: 44rpx;
   margin-bottom: 9rpx;
+}
+
+.mine-tap-active {
+  opacity: 0.72;
+  transform: scale(0.98);
+}
+
+.favorite-item image,
+.favorite-item text,
+.record-card image,
+.record-card .record-copy,
+.feature-item image,
+.feature-item text,
+.section-more text {
+  pointer-events: none;
 }

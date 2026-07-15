@@ -4,10 +4,48 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>大明衣冠局后台</title>
-  <link rel="stylesheet" href="/admin/styles.css?v=20260629-test-records">
+  <link rel="stylesheet" href="/admin/styles.css?v=20260714-admin-auth">
 </head>
 <body>
-  <div id="app" class="admin-shell" v-cloak>
+  <div id="app" v-cloak>
+    <section v-if="!authReady" class="auth-loading">
+      <span class="auth-spinner"></span>
+      <p>正在验证登录状态...</p>
+    </section>
+
+    <section v-else-if="!currentAdmin" class="login-page">
+      <div class="login-decoration decoration-one"></div>
+      <div class="login-decoration decoration-two"></div>
+      <form class="login-card" @submit.prevent="login">
+        <div class="login-brand">
+          <span class="brand-mark">明</span>
+          <div>
+            <strong>大明衣冠局</strong>
+            <small>运营管理后台</small>
+          </div>
+        </div>
+        <div class="login-heading">
+          <p class="eyebrow">ADMIN CONSOLE</p>
+          <h1>后台账号登录</h1>
+          <p>请使用后台分配并已启用的账号登录</p>
+        </div>
+        <label class="login-field">
+          <span>账号</span>
+          <input v-model.trim="loginForm.username" autocomplete="username" placeholder="请输入后台账号" autofocus>
+        </label>
+        <label class="login-field">
+          <span>密码</span>
+          <input v-model="loginForm.password" type="password" autocomplete="current-password" placeholder="请输入登录密码">
+        </label>
+        <p v-if="loginError" class="login-error">{{ loginError }}</p>
+        <button class="login-submit" type="submit" :disabled="loginLoading">
+          {{ loginLoading ? '正在登录...' : '登录后台' }}
+        </button>
+        <small class="login-security">账号状态、角色状态和模块权限均由服务端实时校验</small>
+      </form>
+    </section>
+
+    <div v-else class="admin-shell">
     <aside class="sidebar">
       <div class="brand">
         <span class="brand-mark">明</span>
@@ -19,7 +57,7 @@
 
       <nav class="menu">
         <button
-          v-for="item in menuItems"
+          v-for="item in visibleMenuItems"
           :key="item.key"
           :class="[{ active: activeMenu === item.key }, 'menu-' + item.key]"
           @click="activeMenu = item.key"
@@ -30,10 +68,10 @@
       </nav>
 
       <div class="sidebar-card">
-        <span class="avatar-dot">管</span>
+        <span class="avatar-dot">{{ ((currentAdmin.account.displayName || currentAdmin.account.username || '管')[0]) }}</span>
         <div>
-          <strong>系统管理员</strong>
-          <small>超级管理员 · 本地环境</small>
+          <strong>{{ currentAdmin.account.displayName || currentAdmin.account.username }}</strong>
+          <small>{{ (currentAdmin.role && currentAdmin.role.name) || '未分配角色' }} · {{ currentAdmin.account.username }}</small>
         </div>
       </div>
     </aside>
@@ -51,6 +89,7 @@
           </label>
           <button class="secondary" @click="loadAll">刷新</button>
           <a class="secondary" href="/api/health" target="_blank">健康检查</a>
+          <button class="secondary logout-button" @click="logout">退出登录</button>
         </div>
       </header>
 
@@ -221,6 +260,140 @@
         </div>
       </section>
 
+      <section v-if="activeMenu === 'feedbacks'" class="page">
+        <section class="filter-panel">
+          <div class="filter-grid feedback-filter-grid">
+            <label>
+              用户信息：
+              <input v-model="feedbackFilters.user" placeholder="昵称、手机号或联系方式">
+            </label>
+            <label>
+              反馈类型：
+              <select v-model="feedbackFilters.type">
+                <option value="">全部</option>
+                <option>功能异常</option>
+                <option>体验建议</option>
+                <option>内容纠错</option>
+                <option>界面问题</option>
+                <option>其他</option>
+              </select>
+            </label>
+            <label>
+              处理状态：
+              <select v-model="feedbackFilters.status">
+                <option value="">全部</option>
+                <option>待处理</option>
+                <option>处理中</option>
+                <option>已处理</option>
+                <option>已关闭</option>
+              </select>
+            </label>
+            <label>
+              提交开始：
+              <input type="date" v-model="feedbackFilters.dateFrom">
+            </label>
+            <label>
+              提交结束：
+              <input type="date" v-model="feedbackFilters.dateTo">
+            </label>
+            <div class="filter-actions">
+              <button @click="searchFeedbacks">查询</button>
+              <button class="secondary" @click="resetFeedbackFilters">重置</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="table-panel">
+          <div class="table-summary">
+            <strong>意见反馈列表</strong>
+            <span>共 {{ filteredFeedbacks.length }} 条反馈，当前第 {{ feedbackPage }} / {{ totalFeedbackPages }} 页</span>
+          </div>
+          <div class="management-table feedback-table">
+            <div class="management-row head">
+              <span>反馈编号</span>
+              <span>用户</span>
+              <span>联系方式</span>
+              <span>反馈类型</span>
+              <span>反馈内容</span>
+              <span>截图</span>
+              <span>状态</span>
+              <span>提交时间</span>
+              <span>操作</span>
+            </div>
+            <div v-for="feedback in pagedFeedbacks" :key="feedback.id" class="management-row">
+              <span class="text-ellipsis">{{ feedback.id }}</span>
+              <span class="strong">{{ feedback.nickname }}</span>
+              <span class="text-ellipsis">{{ feedback.contact || feedback.phone || '-' }}</span>
+              <span>{{ feedback.type }}</span>
+              <span class="text-ellipsis">{{ feedback.content }}</span>
+              <span>{{ feedback.images.length }} 张</span>
+              <span><em :class="['status-dot', feedbackStatusClass(feedback.status)]">{{ feedback.status }}</em></span>
+              <span>{{ feedback.createdAt || '-' }}</span>
+              <span><button class="text-button" @click="viewFeedback(feedback)">查看处理</button></span>
+            </div>
+          </div>
+          <div class="pagination">
+            <button class="secondary" :disabled="feedbackPage <= 1" @click="changeFeedbackPage(feedbackPage - 1)">‹</button>
+            <button
+              v-for="page in visibleFeedbackPages"
+              :key="page"
+              :class="{ active: feedbackPage === page }"
+              @click="changeFeedbackPage(page)"
+            >{{ page }}</button>
+            <button class="secondary" :disabled="feedbackPage >= totalFeedbackPages" @click="changeFeedbackPage(feedbackPage + 1)">›</button>
+            <select v-model.number="feedbackPageSize" @change="changeFeedbackPage(1)">
+              <option :value="10">10条/页</option>
+              <option :value="20">20条/页</option>
+              <option :value="50">50条/页</option>
+            </select>
+          </div>
+        </section>
+
+        <div v-if="activeFeedback" class="modal-mask" @click.self="closeFeedbackDetail">
+          <section class="user-detail-modal feedback-detail-modal">
+            <div class="panel-head">
+              <div>
+                <h3>意见反馈详情</h3>
+                <p class="muted">查看用户提交内容、截图，并更新处理状态与回复。</p>
+              </div>
+              <button class="secondary" @click="closeFeedbackDetail">关闭</button>
+            </div>
+            <div class="detail-grid">
+              <label>反馈编号<input :value="activeFeedback.id" readonly></label>
+              <label>提交用户<input :value="activeFeedback.nickname || '-'" readonly></label>
+              <label>用户 ID<input :value="activeFeedback.userId || '-'" readonly></label>
+              <label>反馈类型<input :value="activeFeedback.type || '-'" readonly></label>
+              <label>联系方式<input :value="activeFeedback.contact || activeFeedback.phone || '-'" readonly></label>
+              <label>提交时间<input :value="activeFeedback.createdAt || '-'" readonly></label>
+              <label class="wide">反馈内容<textarea :value="activeFeedback.content || '-'" readonly></textarea></label>
+              <div class="wide feedback-images-block">
+                <strong>用户截图（{{ activeFeedback.images.length }}）</strong>
+                <div v-if="activeFeedback.images.length" class="feedback-images">
+                  <a v-for="image in activeFeedback.images" :key="image" :href="feedbackImageUrl(image)" target="_blank">
+                    <img :src="feedbackImageUrl(image)" alt="反馈截图">
+                  </a>
+                </div>
+                <span v-else class="muted">未上传截图</span>
+              </div>
+              <label>处理状态
+                <select v-model="activeFeedback.status">
+                  <option>待处理</option>
+                  <option>处理中</option>
+                  <option>已处理</option>
+                  <option>已关闭</option>
+                </select>
+              </label>
+              <label>处理人<input v-model="activeFeedback.handler" placeholder="默认使用当前后台账号"></label>
+              <label class="wide">处理回复<textarea v-model="activeFeedback.reply" maxlength="1000" placeholder="填写处理说明或回复内容"></textarea></label>
+            </div>
+            <div class="modal-actions">
+              <button class="secondary" @click="closeFeedbackDetail">取消</button>
+              <button @click="saveFeedback">保存处理结果</button>
+            </div>
+          </section>
+        </div>
+      </section>
+
       <section v-if="activeMenu === 'testRecords'" class="page">
         <section class="filter-panel">
           <div class="filter-grid record-filter-grid">
@@ -335,6 +508,208 @@
               <label>OpenID<input :value="activeTestRecord.openid || '-'" readonly></label>
               <label class="wide">答题内容<textarea :value="formatRecordAnswers(activeTestRecord)" readonly></textarea></label>
               <label class="wide">结果原始数据<textarea :value="formatRecordResult(activeTestRecord)" readonly></textarea></label>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section v-if="activeMenu === 'questions'" class="page">
+        <section class="filter-panel">
+          <div class="filter-grid quiz-management-filter-grid">
+            <label>
+              题目关键词：
+              <input v-model="questionFilters.keyword" placeholder="题干、选项或提示文案">
+            </label>
+            <label>
+              对应身份：
+              <select v-model="questionFilters.identityType">
+                <option value="">全部身份</option>
+                <option v-for="identity in identityRows" :key="identity.type" :value="identity.type">{{ identity.title }}（{{ identity.type }}）</option>
+              </select>
+            </label>
+            <div class="filter-actions">
+              <button @click="questionFilters = { ...questionFilters }">查询</button>
+              <button class="secondary" @click="resetQuestionFilters">重置</button>
+            </div>
+          </div>
+          <div class="batch-actions">
+            <button @click="addQuestion">新增题目</button>
+            <button class="secondary" @click="activeMenu = 'identities'">管理答题身份</button>
+            <button class="secondary" @click="activeMenu = 'settings'; settingsPanel = 'quiz'">维护答题页背景</button>
+          </div>
+        </section>
+
+        <section class="table-panel">
+          <div class="table-summary">
+            <strong>题目列表</strong>
+            <span>共 {{ filteredQuestionRows.length }} 道题；顺序会直接用于前端答题流程</span>
+          </div>
+          <div class="management-table question-table">
+            <div class="management-row head">
+              <span>顺序</span>
+              <span>题目内容</span>
+              <span>选项数</span>
+              <span>关联身份</span>
+              <span>提示文案</span>
+              <span>操作</span>
+            </div>
+            <div v-for="question in filteredQuestionRows" :key="question.id" class="management-row">
+              <span class="order-actions">
+                <strong>{{ question.order }}</strong>
+                <button class="text-button" :disabled="question.sourceIndex === 0" @click="moveQuestion(question, -1)">↑</button>
+                <button class="text-button" :disabled="question.sourceIndex === questionRows.length - 1" @click="moveQuestion(question, 1)">↓</button>
+              </span>
+              <span class="strong question-title-cell">{{ question.title }}</span>
+              <span>{{ question.options.length }}</span>
+              <span class="tag-cell">{{ Array.from(new Set(question.options.map(option => option.type))).filter(Boolean).join('、') || '-' }}</span>
+              <span class="text-ellipsis">{{ question.tipText || '-' }}</span>
+              <span class="row-actions">
+                <button class="text-button" @click="editQuestion(question)">编辑</button>
+                <button class="text-button danger" @click="deleteQuestion(question)">删除</button>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <div v-if="activeQuestionDraft" class="modal-mask" @click.self="closeQuestionEditor">
+          <section class="user-detail-modal quiz-editor-modal">
+            <div class="panel-head">
+              <div>
+                <h3>{{ activeQuestionIndex >= 0 ? '编辑题目' : '新增题目' }}</h3>
+                <p class="muted">每个选项必须关联一个身份类型，前端会按选择次数计算最终身份。</p>
+              </div>
+              <button class="secondary" @click="closeQuestionEditor">关闭</button>
+            </div>
+            <div class="detail-grid quiz-editor-grid">
+              <label>题目 ID<input v-model="activeQuestionDraft.id" placeholder="如：question-1"></label>
+              <label>提示标题<input v-model="activeQuestionDraft.tipTitle" placeholder="小贴士"></label>
+              <label class="wide">题目内容<textarea v-model="activeQuestionDraft.title" placeholder="填写完整题干"></textarea></label>
+              <label class="wide">题目分行<textarea v-model="activeQuestionDraft.titleLinesText" placeholder="每行一段；留空则自动使用完整题干"></textarea></label>
+              <label class="wide">答题引导语<input v-model="activeQuestionDraft.prologue" placeholder="留空则使用答题页通用引导语"></label>
+              <label class="wide">提示内容<textarea v-model="activeQuestionDraft.tipText" placeholder="填写本题小贴士"></textarea></label>
+            </div>
+            <div class="editor-subhead">
+              <h4>题目选项</h4>
+              <button class="secondary" @click="addQuestionOption">新增选项</button>
+            </div>
+            <div class="question-option-list">
+              <div v-for="(option, optionIndex) in activeQuestionDraft.options" :key="optionIndex" class="question-option-editor">
+                <label>序号<input v-model="option.label" placeholder="A"></label>
+                <label>选项文案<input v-model="option.text" placeholder="填写选项内容"></label>
+                <label>对应身份
+                  <select v-model="option.type">
+                    <option value="">请选择</option>
+                    <option v-for="identity in identityRows" :key="identity.type" :value="identity.type">{{ identity.title }}（{{ identity.type }}）</option>
+                  </select>
+                </label>
+                <label>选项图片 URL<input v-model="option.image" placeholder="可留空"></label>
+                <label class="managed-upload">上传图片
+                  <input type="file" accept="image/*" @change="uploadQuestionOptionImage($event, optionIndex)">
+                </label>
+                <button class="text-button danger" @click="removeQuestionOption(optionIndex)">删除</button>
+              </div>
+            </div>
+            <div class="modal-actions">
+              <button class="secondary" @click="closeQuestionEditor">取消</button>
+              <button @click="saveQuestionDraft">保存并同步前端</button>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section v-if="activeMenu === 'identities'" class="page">
+        <section class="filter-panel">
+          <div class="filter-grid quiz-management-filter-grid">
+            <label>
+              身份关键词：
+              <input v-model="identityFilters.keyword" placeholder="身份名称、类型或关键词">
+            </label>
+            <label>
+              主题样式：
+              <select v-model="identityFilters.theme">
+                <option value="">全部主题</option>
+                <option v-for="theme in identityThemeOptions" :key="theme" :value="theme">{{ theme }}</option>
+              </select>
+            </label>
+            <div class="filter-actions">
+              <button @click="identityFilters = { ...identityFilters }">查询</button>
+              <button class="secondary" @click="resetIdentityFilters">重置</button>
+            </div>
+          </div>
+          <div class="batch-actions">
+            <button @click="addIdentity">新增答题身份</button>
+            <button class="secondary" @click="activeMenu = 'questions'">管理题目</button>
+            <button class="secondary" @click="activeMenu = 'settings'; settingsPanel = 'result'">维护结果页通用背景</button>
+          </div>
+        </section>
+
+        <section class="table-panel">
+          <div class="table-summary">
+            <strong>答题身份列表</strong>
+            <span>共 {{ filteredIdentityRows.length }} 个身份；题目选项通过身份类型与这里关联</span>
+          </div>
+          <div class="management-table identity-table">
+            <div class="management-row head">
+              <span>顺序</span>
+              <span>预览</span>
+              <span>身份类型</span>
+              <span>身份名称</span>
+              <span>结果副标题</span>
+              <span>关键词</span>
+              <span>选项引用</span>
+              <span>操作</span>
+            </div>
+            <div v-for="identity in filteredIdentityRows" :key="identity.type" class="management-row">
+              <span class="order-actions">
+                <strong>{{ identity.order }}</strong>
+                <button class="text-button" :disabled="identity.sourceIndex === 0" @click="moveIdentity(identity, -1)">↑</button>
+                <button class="text-button" :disabled="identity.sourceIndex === identityRows.length - 1" @click="moveIdentity(identity, 1)">↓</button>
+              </span>
+              <span><img class="table-thumb identity-thumb" :src="firstImage({ topSection: { images: [identity.image] } })" alt=""></span>
+              <span class="strong">{{ identity.type }}</span>
+              <span>{{ identity.title }}</span>
+              <span class="text-ellipsis">{{ identity.subtitle || '-' }}</span>
+              <span class="tag-cell">{{ identity.keywords.join('、') || '-' }}</span>
+              <span>{{ identity.referenceCount }} 个</span>
+              <span class="row-actions">
+                <button class="text-button" @click="editIdentity(identity)">编辑</button>
+                <button class="text-button danger" @click="deleteIdentity(identity)">删除</button>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <div v-if="activeIdentityDraft" class="modal-mask" @click.self="closeIdentityEditor">
+          <section class="user-detail-modal identity-editor-modal">
+            <div class="panel-head">
+              <div>
+                <h3>{{ activeIdentityOriginalType ? '编辑答题身份' : '新增答题身份' }}</h3>
+                <p class="muted">身份类型用于题目计分关联；已有身份保存后不允许修改类型。</p>
+              </div>
+              <button class="secondary" @click="closeIdentityEditor">关闭</button>
+            </div>
+            <div class="detail-grid identity-editor-grid">
+              <label>身份类型<input v-model="activeIdentityDraft.type" :readonly="!!activeIdentityOriginalType" placeholder="如：elegant"></label>
+              <label>身份名称<input v-model="activeIdentityDraft.title" placeholder="如：江南士族小姐"></label>
+              <label>卡片主题<input v-model="activeIdentityDraft.theme" placeholder="ivory / gold / ink"></label>
+              <label>身份关键词<input v-model="activeIdentityDraft.keywordsText" placeholder="用逗号分隔"></label>
+              <label>典型服饰<input v-model="activeIdentityDraft.costume" placeholder="如：马面裙 + 比甲"></label>
+              <label>身份卡图片 URL<input v-model="activeIdentityDraft.image" placeholder="身份列表和测试记录头像"></label>
+              <label class="managed-upload">上传身份卡图片<input type="file" accept="image/*" @change="uploadIdentityAsset($event, 'image')"></label>
+              <label class="wide">结果副标题<input v-model="activeIdentityDraft.subtitle" placeholder="如：春水初生，花影入帘。"></label>
+              <label class="wide">分享文案<textarea v-model="activeIdentityDraft.resultCopy" placeholder="填写身份分享说明"></textarea></label>
+              <label>结果场景图 URL<input v-model="activeIdentityDraft.heroImage"></label>
+              <label class="managed-upload">上传结果场景图<input type="file" accept="image/*" @change="uploadIdentityAsset($event, 'heroImage')"></label>
+              <label>结果人物图 URL<input v-model="activeIdentityDraft.characterImage"></label>
+              <label class="managed-upload">上传结果人物图<input type="file" accept="image/*" @change="uploadIdentityAsset($event, 'characterImage')"></label>
+              <label>分享图片 URL<input v-model="activeIdentityDraft.sharePortrait"></label>
+              <label class="managed-upload">上传分享图片<input type="file" accept="image/*" @change="uploadIdentityAsset($event, 'sharePortrait')"></label>
+              <label>身份海报图片 URL<input v-model="activeIdentityDraft.identityImage"></label>
+              <label class="managed-upload">上传身份海报图<input type="file" accept="image/*" @change="uploadIdentityAsset($event, 'identityImage')"></label>
+            </div>
+            <div class="modal-actions">
+              <button class="secondary" @click="closeIdentityEditor">取消</button>
+              <button @click="saveIdentityDraft">保存并同步前端</button>
             </div>
           </section>
         </div>
@@ -577,7 +952,7 @@
           </div>
 
           <div v-if="settingsPanel === 'mine'" class="settings-body">
-            <h4>个人中心与收藏页图片配置</h4>
+            <h4>个人中心、收藏页与浏览历史图片配置</h4>
             <div class="form-grid">
               <label v-for="field in minePageImageFields" :key="field.key">
                 {{ field.label }}
@@ -594,6 +969,59 @@
                 <input v-model="item.iconImage">
               </div>
             </div>
+          </div>
+
+          <div v-if="settingsPanel === 'legal'" class="settings-body">
+            <h4>用户协议配置</h4>
+            <p class="muted">这里填写的内容会同步到小程序“用户协议”二级页面。正文支持微信 rich-text 可渲染的 HTML，例如 p、h3、br、hr、strong 等标签。</p>
+            <div class="form-grid">
+              <label>页面标题<input v-model="config.legal.agreement.title" placeholder="用户协议"></label>
+              <label>更新日期<input v-model="config.legal.agreement.updatedAt" placeholder="2025年06月28日"></label>
+              <label>生效日期<input v-model="config.legal.agreement.effectiveAt" placeholder="2025年06月28日"></label>
+              <label>文本背景框图片<input v-model="config.legal.agreement.cardBgImage" placeholder="/assets/images/legal/agreement-card-bg.png"></label>
+            </div>
+            <label class="rich-editor-label">
+              富文本内容
+              <textarea
+                class="rich-editor"
+                v-model="config.legal.agreement.contentHtml"
+                placeholder="请输入用户协议富文本 HTML"
+              ></textarea>
+            </label>
+
+            <h4>隐私协议配置</h4>
+            <p class="muted">这里填写的内容会同步到小程序“隐私协议”二级页面，背景框和页面样式与用户协议保持一致。</p>
+            <div class="form-grid">
+              <label>页面标题<input v-model="config.legal.privacy.title" placeholder="隐私协议"></label>
+              <label>更新日期<input v-model="config.legal.privacy.updatedAt" placeholder="2025年06月28日"></label>
+              <label>生效日期<input v-model="config.legal.privacy.effectiveAt" placeholder="2025年06月28日"></label>
+              <label>文本背景框图片<input v-model="config.legal.privacy.cardBgImage" placeholder="/assets/images/legal/agreement-card-bg.png"></label>
+            </div>
+            <label class="rich-editor-label">
+              富文本内容
+              <textarea
+                class="rich-editor"
+                v-model="config.legal.privacy.contentHtml"
+                placeholder="请输入隐私协议富文本 HTML"
+              ></textarea>
+            </label>
+
+            <h4>关于我们配置</h4>
+            <p class="muted">这里填写的内容会同步到小程序“关于我们”二级页面，页面背景与文本框样式沿用协议页面。</p>
+            <div class="form-grid">
+              <label>页面标题<input v-model="config.legal.about.title" placeholder="关于我们"></label>
+              <label>更新日期（可选）<input v-model="config.legal.about.updatedAt" placeholder="留空则不显示"></label>
+              <label>生效日期（可选）<input v-model="config.legal.about.effectiveAt" placeholder="留空则不显示"></label>
+              <label>文本背景框图片<input v-model="config.legal.about.cardBgImage" placeholder="/assets/images/legal/agreement-card-bg.png"></label>
+            </div>
+            <label class="rich-editor-label">
+              富文本内容
+              <textarea
+                class="rich-editor"
+                v-model="config.legal.about.contentHtml"
+                placeholder="请输入关于我们的富文本 HTML"
+              ></textarea>
+            </label>
           </div>
 
           <div v-if="settingsPanel === 'qrcode'" class="settings-body">
@@ -627,7 +1055,7 @@
               <h3>统计分析</h3>
               <p class="muted">当前为后台可配置统计数据，后续可替换成真实埋点接口。</p>
             </div>
-            <button @click="saveManagement">保存统计数据</button>
+            <button @click="saveAnalytics">保存统计数据</button>
           </div>
           <div class="stat-grid">
             <label v-for="card in editableAnalytics" :key="card.key" class="stat-card editable">
@@ -665,7 +1093,7 @@
               </div>
               <textarea v-model="role.permissionText" placeholder="权限，用逗号分隔"></textarea>
             </div>
-            <button @click="saveManagement">保存角色</button>
+            <button @click="saveRoles">保存角色</button>
           </section>
 
           <section class="panel">
@@ -674,46 +1102,124 @@
               <button class="secondary" @click="addAccount">新增账号</button>
             </div>
             <div class="data-table">
-              <div class="data-row head account-row"><span>账号</span><span>姓名</span><span>角色</span><span>状态</span></div>
+              <div class="data-row head account-row"><span>账号</span><span>姓名</span><span>角色</span><span>登录密码</span><span>状态</span></div>
               <div v-for="account in management.accounts" :key="account.id" class="data-row account-row">
                 <input v-model="account.username">
                 <input v-model="account.displayName">
-                <input v-model="account.role">
+                <select v-model="account.roleId" @change="syncAccountRole(account)">
+                  <option v-for="role in management.roles" :key="role.id" :value="role.id">{{ role.name }}</option>
+                </select>
+                <input v-model="account.newPassword" type="password" autocomplete="new-password" :placeholder="account.hasPassword ? '留空则不修改' : '新账号至少 8 位'">
                 <select v-model="account.status"><option>启用</option><option>停用</option></select>
               </div>
             </div>
-            <button @click="saveManagement">保存账号</button>
+            <button @click="saveAccounts">保存账号</button>
           </section>
         </div>
       </section>
 
       <section v-if="activeMenu === 'logs'" class="page">
-        <section class="panel">
-          <div class="panel-head">
-            <div>
-              <h3>操作日志</h3>
-              <p class="muted">记录后台关键操作，便于追踪配置变更。</p>
+        <section class="filter-panel">
+          <div class="filter-grid log-filter-grid">
+            <label>
+              操作人：
+              <input v-model="logFilters.operator" placeholder="请输入后台账号">
+            </label>
+            <label>
+              模块：
+              <input v-model="logFilters.module" placeholder="如：图鉴管理">
+            </label>
+            <label>
+              结果：
+              <select v-model="logFilters.result">
+                <option value="">全部</option>
+                <option>成功</option>
+                <option>失败</option>
+              </select>
+            </label>
+            <label>
+              开始时间：
+              <input type="date" v-model="logFilters.dateFrom">
+            </label>
+            <label>
+              结束时间：
+              <input type="date" v-model="logFilters.dateTo">
+            </label>
+            <div class="filter-actions">
+              <button @click="searchLogs">查询</button>
+              <button class="secondary" @click="resetLogFilters">重置</button>
             </div>
-            <button class="secondary" @click="addLog">手动新增日志</button>
           </div>
-          <div class="data-table wide">
-            <div class="data-row head logs-row"><span>时间</span><span>操作人</span><span>模块</span><span>动作</span><span>IP</span><span>结果</span></div>
-            <div v-for="log in filteredLogs" :key="log.id" class="data-row logs-row">
-              <input v-model="log.time">
-              <input v-model="log.operator">
-              <input v-model="log.module">
-              <input v-model="log.action">
-              <input v-model="log.ip">
-              <select v-model="log.result"><option>成功</option><option>失败</option></select>
-            </div>
-          </div>
-          <button @click="saveManagement">保存日志</button>
         </section>
+
+        <section class="table-panel">
+          <div class="table-summary">
+            <strong>操作日志列表</strong>
+            <span>共 {{ filteredLogs.length }} 条记录，当前第 {{ logPage }} / {{ totalLogPages }} 页</span>
+          </div>
+          <div class="management-table log-table">
+            <div class="management-row head">
+              <span>时间</span>
+              <span>操作人</span>
+              <span>模块</span>
+              <span>动作</span>
+              <span>IP</span>
+              <span>结果</span>
+              <span>操作</span>
+            </div>
+            <div v-for="log in pagedLogs" :key="log.id" class="management-row">
+              <span>{{ log.time || '-' }}</span>
+              <span class="strong">{{ log.operator || '-' }}</span>
+              <span>{{ log.module || '-' }}</span>
+              <span class="text-ellipsis">{{ log.action || '-' }}</span>
+              <span>{{ log.ip || '-' }}</span>
+              <span><em :class="['status-dot', logResultClass(log.result)]">{{ log.result || '-' }}</em></span>
+              <span><button class="text-button" @click="viewLog(log)">查看</button></span>
+            </div>
+          </div>
+          <div class="pagination">
+            <button class="secondary" :disabled="logPage <= 1" @click="changeLogPage(logPage - 1)">‹</button>
+            <button
+              v-for="page in visibleLogPages"
+              :key="page"
+              :class="{ active: logPage === page }"
+              @click="changeLogPage(page)"
+            >{{ page }}</button>
+            <button class="secondary" :disabled="logPage >= totalLogPages" @click="changeLogPage(logPage + 1)">›</button>
+            <select v-model.number="logPageSize" @change="changeLogPage(1)">
+              <option :value="10">10条/页</option>
+              <option :value="20">20条/页</option>
+              <option :value="50">50条/页</option>
+            </select>
+          </div>
+        </section>
+
+        <div v-if="activeLog" class="modal-mask" @click.self="closeLogDetail">
+          <section class="user-detail-modal">
+            <div class="panel-head">
+              <div>
+                <h3>操作日志详情</h3>
+                <p class="muted">仅用于审计后台账号操作记录，不支持手动新增或修改。</p>
+              </div>
+              <button class="secondary" @click="closeLogDetail">关闭</button>
+            </div>
+            <div class="detail-grid">
+              <label>日志 ID<input :value="activeLog.id || '-'" readonly></label>
+              <label>时间<input :value="activeLog.time || '-'" readonly></label>
+              <label>操作人<input :value="activeLog.operator || '-'" readonly></label>
+              <label>模块<input :value="activeLog.module || '-'" readonly></label>
+              <label>IP<input :value="activeLog.ip || '-'" readonly></label>
+              <label>结果<input :value="activeLog.result || '-'" readonly></label>
+              <label class="wide">动作<textarea :value="activeLog.action || '-'" readonly></textarea></label>
+            </div>
+          </section>
+        </div>
       </section>
     </main>
+    </div>
   </div>
 
   <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
-  <script src="/admin/app.js?v=20260629-test-records"></script>
+  <script src="/admin/app.js?v=20260714-admin-auth"></script>
 </body>
 </html>

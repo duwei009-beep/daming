@@ -1,13 +1,24 @@
-const { costumes } = require('../../data/costumes')
+const { costumes: costumeData } = require('../../data/costumes')
+const { assetUrl, withAssetUrls } = require('../../utils/assets')
+
+const costumes = withAssetUrls(costumeData)
+const homeAssets = {
+  topBg: assetUrl('/assets/images/home/top-bg.png'),
+  recommendBg: assetUrl('/assets/images/home/recommend-bg.png'),
+  viewAtlasButton: assetUrl('/assets/images/home/button-view-atlas.png'),
+  quizCardBg: assetUrl('/assets/images/home/quiz-card-bg.png'),
+  checkinCard: assetUrl('/assets/images/home/checkin-card-full.png')
+}
 
 Page({
   data: {
     statusBarHeight: 44,
+    assets: homeAssets,
     recommended: costumes[0],
     costumes: costumes.slice(0, 4),
     banners: [
       {
-        image: '/assets/images/home/banner-full.png',
+        image: assetUrl('/assets/images/home/banner-full.png'),
         target: 'atlas'
       }
     ]

@@ -1,0 +1,79 @@
+<view class="test-record-page">
+  <image class="page-bg" src="{{assets.pageBg}}" mode="scaleToFill"></image>
+
+  <view
+    class="record-nav"
+    style="height: {{navHeight}}px; padding-top: {{statusBarHeight}}px;"
+  >
+    <view class="nav-back" bindtap="goBack">
+      <view class="nav-back-arrow"></view>
+    </view>
+    <text class="nav-title">身份测试记录</text>
+    <view class="clear-button" bindtap="clearRecords">
+      <text>清空记录</text>
+      <image class="clear-icon" src="{{assets.clearIcon}}" mode="aspectFit"></image>
+    </view>
+  </view>
+
+  <view class="record-hero">
+    <image class="hero-icon" src="{{assets.recordTestIcon}}" mode="aspectFit"></image>
+    <view class="hero-copy">
+      <text class="hero-title">总共测试 {{total}} 次</text>
+      <text class="hero-desc">完成的测试记录</text>
+    </view>
+  </view>
+
+  <view class="record-panel">
+    <view class="record-tabs">
+      <view
+        class="record-tab {{activeTab === 'all' ? 'active' : ''}}"
+        data-tab="all"
+        bindtap="switchRecordTab"
+      >全部记录</view>
+      <view
+        class="record-tab {{activeTab === 'done' ? 'active' : ''}}"
+        data-tab="done"
+        bindtap="switchRecordTab"
+      >已完成</view>
+    </view>
+
+    <block wx:if="{{filteredRecords.length}}">
+      <view
+        class="record-card"
+        wx:for="{{filteredRecords}}"
+        wx:key="id"
+        data-type="{{item.identityType}}"
+        bindtap="openResult"
+      >
+        <view class="record-avatar">
+          <image src="{{item.avatar}}" mode="aspectFill"></image>
+        </view>
+        <view class="record-info">
+          <text class="record-name">{{item.identityName}}</text>
+          <text class="record-line">测试时间： {{item.dateText}}  {{item.timeText}}</text>
+          <text class="record-line">典型服饰： {{item.outfit}}</text>
+          <text class="record-line">服饰特点： {{item.feature}}</text>
+        </view>
+        <view class="record-score">
+          <view class="score-text">
+            <text>匹配度</text>
+            <text class="score-value">{{item.matchPercent}}%</text>
+          </view>
+          <text class="status-pill">{{item.status}}</text>
+        </view>
+        <view class="record-arrow"></view>
+      </view>
+    </block>
+
+    <view class="empty-records" wx:else>
+      <image src="{{assets.recordTestIcon}}" mode="aspectFit"></image>
+      <text class="empty-title">暂无测试记录</text>
+      <text class="empty-desc">完成一次身份测试后，记录会出现在这里</text>
+    </view>
+
+    <view class="record-tip" wx:if="{{filteredRecords.length}}">
+      <text class="tip-icon">!</text>
+      <text>记录仅保存 30 天</text>
+    </view>
+  </view>
+</view>

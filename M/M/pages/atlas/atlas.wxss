@@ -1,7 +1,7 @@
 .atlas-page {
   position: relative;
   min-height: 100vh;
-  padding-bottom: 40rpx;
+  padding-bottom: calc(114rpx + env(safe-area-inset-bottom));
   overflow: hidden;
   color: #2E2118;
   background: #FFF8EC;
