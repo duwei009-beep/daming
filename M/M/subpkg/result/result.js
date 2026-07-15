@@ -2,6 +2,12 @@ const { profiles, resultPage } = require('../../data/quiz')
 const { withAssetUrls } = require('../../utils/assets')
 const { loadResultConfig } = require('../services/result-config')
 const { fetchPosterQrcode } = require('../services/poster-qrcode')
+const {
+  createEventId,
+  createInviteId,
+  getClientId,
+  trackEvent
+} = require('../../services/analytics')
 
 const getIdentity = (type, backendConfig = {}) => {
   const profile = profiles[type] || profiles.elegant
@@ -152,6 +158,8 @@ Page({
     }
 
     const type = query.type || wx.getStorageSync('ming_profile_type') || 'elegant'
+    this.resultEnteredAt = Date.now()
+    this.resultViewId = createEventId('result')
 
     this.setData({
       statusBarHeight,
@@ -164,6 +172,20 @@ Page({
 
     this.loadBackendResultConfig(type)
     this.loadPosterQrcode(type)
+    trackEvent('result_view', {
+      runId: this.resultViewId,
+      entityId: type
+    })
+  },
+
+  onUnload() {
+    if (!this.resultEnteredAt) return
+    trackEvent('result_leave', {
+      runId: this.resultViewId,
+      entityId: this.data.type,
+      durationMs: Date.now() - this.resultEnteredAt
+    })
+    this.resultEnteredAt = 0
   },
 
   async loadBackendResultConfig(type) {
@@ -217,13 +239,29 @@ Page({
     const tempFilePath = event.detail && event.detail.tempFilePath
     if (tempFilePath) {
       this.posterTempFilePath = tempFilePath
+      trackEvent('poster_save', {
+        runId: this.resultViewId,
+        entityId: this.data.type
+      })
     }
   },
 
   onShareAppMessage() {
+    const inviteId = createInviteId()
+    const inviterId = getClientId()
+    trackEvent('share_click', {
+      runId: this.resultViewId,
+      entityId: this.data.type,
+      inviteId
+    })
+    trackEvent('invite_share', {
+      entityId: this.data.type,
+      inviteId,
+      inviterId
+    })
     const shareConfig = {
       title: `我在大明的身份是${this.data.identity.title}`,
-      path: `/subpkg/result/result?type=${this.data.type}`
+      path: `/subpkg/result/result?type=${encodeURIComponent(this.data.type)}&inviteId=${encodeURIComponent(inviteId)}&inviter=${encodeURIComponent(inviterId)}`
     }
 
     if (this.data.identity.shareImage) {

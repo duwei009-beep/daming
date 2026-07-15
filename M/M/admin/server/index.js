@@ -5,6 +5,7 @@ const crypto = require('crypto')
 const { URL } = require('url')
 const { ConfigStore, clone } = require('./store')
 const { createPosterQrcode } = require('./wechat-qrcode')
+const { AnalyticsStore } = require('./analytics-store')
 
 const PORT = Number(process.env.PORT || 3000)
 const HOST = process.env.HOST || '127.0.0.1'
@@ -19,6 +20,9 @@ const UPLOAD_ROOT = process.env.UPLOAD_ROOT
 const STATIC_ASSET_ROOT = path.join(UPLOAD_ROOT, 'static')
 const STATIC_FALLBACK_ROOT = path.join(ROOT, 'static')
 const DATA_FILE = path.join(ROOT, 'data', 'config.json')
+const ANALYTICS_FILE = process.env.ANALYTICS_DATA_FILE
+  ? path.resolve(process.env.ANALYTICS_DATA_FILE)
+  : path.join(ROOT, 'data', 'analytics.json')
 const SESSION_TTL_MS = Number(process.env.ADMIN_SESSION_TTL_MS || 12 * 60 * 60 * 1000)
 const DEFAULT_ADMIN_PASSWORD = process.env.ADMIN_DEFAULT_PASSWORD || 'Admin@123456'
 const DEFAULT_CONTENT_PASSWORD = process.env.ADMIN_CONTENT_PASSWORD || 'Content@123456'
@@ -30,6 +34,7 @@ const store = new ConfigStore({
   dataFile: DATA_FILE,
   publicBaseUrl: PUBLIC_BASE_URL
 })
+const analyticsStore = new AnalyticsStore({ dataFile: ANALYTICS_FILE })
 
 const mimeTypes = {
   '.html': 'text/html; charset=utf-8',
@@ -162,6 +167,7 @@ const appendAuditLog = async ({ account, module, action, ip, result = '成功' }
 }
 
 const adminModuleForPath = (pathname) => {
+  if (pathname.includes('/analytics')) return '统计分析'
   if (pathname.includes('/feedbacks')) return '意见反馈'
   if (pathname.includes('/test-records')) return '测试记录'
   if (pathname.includes('/management')) return '后台管理'
@@ -279,6 +285,16 @@ const withQrcodeApi = resultPage => ({
 
 const handleMiniappApi = async ({ request, response, url }) => {
   const config = await store.read()
+
+  if (request.method === 'POST' && url.pathname === '/api/miniapp/analytics/events') {
+    const payload = await readJson(request)
+    const result = await analyticsStore.append(
+      Array.isArray(payload.events) ? payload.events : (payload.event || payload),
+      requestIp(request)
+    )
+    sendJson(response, { code: 0, data: result })
+    return true
+  }
 
   if (request.method === 'POST' && url.pathname === '/api/miniapp/feedback-upload') {
     const originalName = safeSegment(url.searchParams.get('filename') || 'feedback.jpg')
@@ -814,6 +830,13 @@ const handleAdminApi = async ({ request, response, url, auth }) => {
     return true
   }
 
+  if (request.method === 'GET' && url.pathname === '/api/admin/analytics') {
+    if (!requirePermission(response, auth, ['首页', '统计分析'])) return true
+    const days = Number(url.searchParams.get('days') || 30)
+    sendJson(response, { code: 0, data: await analyticsStore.report(days) })
+    return true
+  }
+
   if (request.method === 'PUT' && url.pathname === '/api/admin/config') {
     if (!requirePermission(response, auth, '系统配置')) return true
     const payload = await readJson(request)
@@ -878,7 +901,6 @@ const handleAdminApi = async ({ request, response, url, auth }) => {
       const payload = await readJson(request)
       const mutableSections = [
         ['dashboard', '首页'],
-        ['analytics', '统计分析'],
         ['users', '用户管理'],
         ['feedbacks', '意见反馈'],
         ['testRecords', '测试记录']
@@ -1225,7 +1247,7 @@ const server = http.createServer(async (request, response) => {
   }
 })
 
-store.ensure().then(ensureAdminCredentials).then(() => {
+Promise.all([store.ensure(), analyticsStore.ensure()]).then(ensureAdminCredentials).then(() => {
   server.listen(PORT, HOST, () => {
     console.log(`Admin backend: ${PUBLIC_BASE_URL}`)
     console.log(`Vue admin: ${PUBLIC_BASE_URL}/admin/`)

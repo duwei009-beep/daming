@@ -2,6 +2,7 @@ const { landing, answerPage, questions, identityCards } = require('../../data/qu
 const { withAssetUrls } = require('../../utils/assets')
 const { loadQuizConfig } = require('../../services/quiz-config')
 const { syncTestRecord } = require('../../services/test-record-sync')
+const { createEventId, trackEvent } = require('../../services/analytics')
 
 const landingView = withAssetUrls(landing)
 const answerPageView = withAssetUrls(answerPage)
@@ -195,6 +196,9 @@ Page({
       answers: []
     })
     this.quizStartedAt = 0
+    this.quizRunId = ''
+    this.homeViewId = createEventId('home')
+    trackEvent('home_view', { entityId: this.homeViewId })
   },
 
   startQuiz() {
@@ -212,6 +216,11 @@ Page({
       answers: []
     })
     this.quizStartedAt = Date.now()
+    this.quizRunId = createEventId('quiz')
+    trackEvent('quiz_start', {
+      runId: this.quizRunId,
+      metadata: { questionTotal }
+    })
   },
 
   selectOption(event) {
@@ -255,6 +264,13 @@ Page({
     const next = this.data.current + 1
     if (next >= this.data.questions.length) {
       const finalType = this.pickType(answers)
+      const durationMs = this.quizStartedAt ? Date.now() - this.quizStartedAt : 0
+      trackEvent('quiz_complete', {
+        runId: this.quizRunId || createEventId('quiz'),
+        entityId: finalType,
+        durationMs,
+        metadata: { answerCount: answers.length }
+      })
       wx.setStorageSync('ming_profile_type', finalType)
       this.reportTestRecord(finalType, answers)
       wx.navigateTo({ url: '/subpkg/reveal/reveal?type=' + finalType })

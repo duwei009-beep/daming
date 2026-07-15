@@ -2,6 +2,7 @@ const { getCostumeById } = require('../../data/costumes')
 const { assetUrl, withAssetUrls } = require('../../utils/assets')
 const { saveBrowseHistory } = require('../../utils/browse-history')
 const { loadDetailConfig } = require('../services/detail-config')
+const { createEventId, trackEvent } = require('../../services/analytics')
 
 const BASE_PANEL_HEIGHTS = {
   top: 361,
@@ -154,6 +155,12 @@ Page({
       activeImage: topSection.images[0] || ''
     })
 
+    this.detailViewId = createEventId('detail')
+    trackEvent('detail_view', {
+      runId: this.detailViewId,
+      entityId: costume.id
+    })
+
     this.recordBrowseHistory(costume, topSection)
     this.loadBackendTopSection(costume)
   },
@@ -221,6 +228,12 @@ Page({
   toggleFavorite() {
     const favorite = !this.data.favorite
     this.setData({ favorite })
+    if (favorite) {
+      trackEvent('atlas_favorite_add', {
+        runId: this.detailViewId,
+        entityId: this.data.costumeId
+      })
+    }
     wx.showToast({
       title: favorite ? '已收藏图鉴' : '已取消收藏',
       icon: 'none'

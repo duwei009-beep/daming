@@ -77,6 +77,24 @@ const emptyManagement = () => ({
   logs: []
 })
 
+const emptyAnalyticsReport = () => ({
+  days: 30,
+  from: '',
+  to: '',
+  generatedAt: '',
+  summary: {
+    todayActiveUsers: 0,
+    periodActiveUsers: 0,
+    quizCompletions: 0,
+    posterSaves: 0,
+    favoriteAdds: 0,
+    shareClicks: 0,
+    totalEvents: 0
+  },
+  metrics: [],
+  trend: []
+})
+
 createApp({
   data() {
     return {
@@ -169,6 +187,10 @@ createApp({
       resultDraft: { type: 'elegant', name: '', result: { poster: {}, tagImages: [], outfits: [] } },
       uploadFolder: 'common',
       uploadedUrl: '',
+      analyticsDays: 30,
+      analyticsLoading: false,
+      analyticsTimer: null,
+      liveAnalytics: emptyAnalyticsReport(),
       menuItems: [
         { key: 'dashboard', label: '首页', icon: '⌂', group: '总览' },
         { key: 'users', label: '用户管理', icon: '人', group: '用户' },
@@ -604,30 +626,36 @@ createApp({
       return Array.from({ length: Math.min(5, total) }, (_, index) => start + index)
     },
     statCards() {
-      const analytics = this.management.analytics
+      const analytics = this.liveAnalytics.summary
       return [
-        { label: '今日用户', value: analytics.todayUsers, icon: '人', tone: 'blue' },
+        { label: '今日活跃用户', value: analytics.todayActiveUsers, icon: '人', tone: 'blue' },
+        { label: '区间活跃用户', value: analytics.periodActiveUsers, icon: '活', tone: 'cyan' },
         { label: '完成测试', value: analytics.quizCompletions, icon: '测', tone: 'green' },
-        { label: '总收藏', value: analytics.favoriteCount, icon: '藏', tone: 'purple' },
+        { label: '新增收藏', value: analytics.favoriteAdds, icon: '藏', tone: 'purple' },
         { label: '保存海报', value: analytics.posterSaves, icon: '报', tone: 'orange' },
-        { label: '扫码次数', value: analytics.qrcodeScans, icon: '码', tone: 'cyan' },
-        { label: '分享次数', value: analytics.shares, icon: '享', tone: 'violet' }
+        { label: '分享次数', value: analytics.shareClicks, icon: '享', tone: 'violet' }
       ]
     },
-    editableAnalytics() {
-      return [
-        { key: 'todayUsers', label: '今日用户', icon: '人', tone: 'blue' },
-        { key: 'quizCompletions', label: '完成测试', icon: '测', tone: 'green' },
-        { key: 'favoriteCount', label: '总收藏', icon: '藏', tone: 'purple' },
-        { key: 'posterSaves', label: '保存海报', icon: '报', tone: 'orange' },
-        { key: 'qrcodeScans', label: '扫码次数', icon: '码', tone: 'cyan' },
-        { key: 'shares', label: '分享次数', icon: '享', tone: 'violet' }
-      ]
+    analyticsTrendMax() {
+      return Math.max(1, ...this.liveAnalytics.trend.flatMap(item => [
+        Number(item.activeUsers || 0),
+        Number(item.quizStarts || 0),
+        Number(item.quizCompletions || 0)
+      ]))
     }
   },
 
   async mounted() {
     await this.restoreSession()
+    this.analyticsTimer = window.setInterval(() => {
+      if (this.currentAdmin && this.canReadAnalytics()) {
+        this.refreshAnalytics({ silent: true })
+      }
+    }, 30000)
+  },
+
+  beforeUnmount() {
+    window.clearInterval(this.analyticsTimer)
   },
 
   methods: {
@@ -647,12 +675,17 @@ createApp({
       window.localStorage.removeItem('daming-admin-token')
       this.config = emptyConfig()
       this.management = emptyManagement()
+      this.liveAnalytics = emptyAnalyticsReport()
     },
 
     canAccessPermission(permission) {
       if (!this.currentAdmin) return false
       if (this.currentAdmin.isSuperAdmin) return true
       return ensureArray(this.currentAdmin.permissions).includes(permission)
+    },
+
+    canReadAnalytics() {
+      return this.canAccessPermission('首页') || this.canAccessPermission('统计分析')
     },
 
     async restoreSession() {
@@ -737,15 +770,20 @@ createApp({
       try {
         const canReadConfig = ['系统配置', '图鉴管理', '题目管理', '答题身份']
           .some(permission => this.canAccessPermission(permission))
-        const requests = [this.request('/api/admin/management')]
-        if (canReadConfig) requests.push(this.request('/api/admin/config'))
-        const [management, config] = await Promise.all(requests)
+        const [management, config, analytics] = await Promise.all([
+          this.request('/api/admin/management'),
+          canReadConfig ? this.request('/api/admin/config') : Promise.resolve(null),
+          this.canReadAnalytics()
+            ? this.request(`/api/admin/analytics?days=${this.analyticsDays}`)
+            : Promise.resolve(null)
+        ])
         this.management = this.normalizeManagement(management)
         if (config) {
           this.config = this.normalizeConfig(config)
           this.syncDetailDraft()
           this.syncResultDraft()
         }
+        if (analytics) this.liveAnalytics = analytics
         if (!options.silent) this.notify('后台数据已刷新')
       } catch (error) {
         this.notify(error.message, 'error')
@@ -1837,8 +1875,31 @@ createApp({
       this.activeTestRecord = null
     },
 
-    async saveAnalytics() {
-      await this.saveManagementWithLog('统计分析', '保存统计数据', '统计数据已保存')
+    async refreshAnalytics(options = {}) {
+      if (!this.canReadAnalytics() || this.analyticsLoading) return
+      this.analyticsLoading = true
+      try {
+        this.liveAnalytics = await this.request(`/api/admin/analytics?days=${this.analyticsDays}`)
+        if (!options.silent) this.notify('实时统计已刷新')
+      } catch (error) {
+        if (!options.silent) this.notify(error.message, 'error')
+      } finally {
+        this.analyticsLoading = false
+      }
+    },
+
+    formatMetricValue(metric) {
+      if (!metric || !metric.hasSample) return '暂无样本'
+      return `${metric.value}${metric.unit || ''}`
+    },
+
+    formatAnalyticsTime(value) {
+      if (!value) return '-'
+      return new Date(value).toLocaleString('zh-CN', { hour12: false })
+    },
+
+    analyticsTrendWidth(value) {
+      return `${Math.max(2, Math.round(Number(value || 0) / this.analyticsTrendMax * 100))}%`
     },
 
     async saveRoles() {

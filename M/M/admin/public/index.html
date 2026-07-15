@@ -1053,27 +1053,68 @@
           <div class="panel-head">
             <div>
               <h3>统计分析</h3>
-              <p class="muted">当前为后台可配置统计数据，后续可替换成真实埋点接口。</p>
+              <p class="muted">数据由小程序行为事件实时计算，统计页只读，不使用手工填写数据。</p>
             </div>
-            <button @click="saveAnalytics">保存统计数据</button>
+            <div class="analytics-controls">
+              <label>
+                统计周期
+                <select v-model.number="analyticsDays" @change="refreshAnalytics">
+                  <option :value="7">近 7 天</option>
+                  <option :value="30">近 30 天</option>
+                  <option :value="90">近 90 天</option>
+                </select>
+              </label>
+              <button @click="refreshAnalytics" :disabled="analyticsLoading">
+                {{ analyticsLoading ? '刷新中...' : '刷新实时数据' }}
+              </button>
+            </div>
           </div>
-          <div class="stat-grid">
-            <label v-for="card in editableAnalytics" :key="card.key" class="stat-card editable">
-              <span :class="['stat-icon', card.tone]">{{ card.icon }}</span>
-              <div>
-                <small>{{ card.label }}</small>
-                <input type="number" v-model.number="management.analytics[card.key]">
+
+          <div class="analytics-status">
+            <span class="live-indicator"><i></i>实时事件统计</span>
+            <span>{{ liveAnalytics.from || '-' }} 至 {{ liveAnalytics.to || '-' }}</span>
+            <span>最近计算：{{ formatAnalyticsTime(liveAnalytics.generatedAt) }}</span>
+            <span>事件总量：{{ liveAnalytics.summary.totalEvents }}</span>
+          </div>
+
+          <div class="analytics-metric-grid">
+            <article v-for="metric in liveAnalytics.metrics" :key="metric.key" class="analytics-metric-card">
+              <div class="analytics-metric-head">
+                <span>{{ metric.label }}</span>
+                <em :class="{ empty: !metric.hasSample }">{{ metric.hasSample ? '真实数据' : '待采集' }}</em>
               </div>
-            </label>
+              <strong :class="{ empty: !metric.hasSample }">{{ formatMetricValue(metric) }}</strong>
+              <p>{{ metric.description }}</p>
+              <small v-if="metric.key === 'resultStayDuration'">
+                有效离开记录 {{ metric.denominator }} 条 · 累计 {{ metric.numerator }} 秒
+              </small>
+              <small v-else>
+                分子 {{ metric.numerator }} / 分母 {{ metric.denominator }}
+              </small>
+            </article>
           </div>
-          <div class="trend-card">
-            <h4>近 7 日趋势</h4>
-            <div class="bars">
-              <span
-                v-for="(value, index) in management.analytics.sevenDayTrend"
-                :key="index"
-                :style="{ height: `${Math.max(value, 4) * 3}px` }"
-              ><b>{{ value }}</b></span>
+
+          <div class="analytics-trend-card">
+            <div class="analytics-trend-head">
+              <div>
+                <h4>近 7 日行为趋势</h4>
+                <p class="muted">展示活跃用户、开始测试和完成测试的每日真实数量。</p>
+              </div>
+              <div class="analytics-legend">
+                <span class="active-users">活跃用户</span>
+                <span class="quiz-starts">开始测试</span>
+                <span class="quiz-completions">完成测试</span>
+              </div>
+            </div>
+            <div v-if="liveAnalytics.trend.length" class="analytics-trend-list">
+              <div v-for="item in liveAnalytics.trend" :key="item.date" class="analytics-trend-row">
+                <time>{{ item.date.slice(5) }}</time>
+                <div class="analytics-trend-lines">
+                  <span class="active-users" :style="{ width: analyticsTrendWidth(item.activeUsers) }"><b>{{ item.activeUsers }}</b></span>
+                  <span class="quiz-starts" :style="{ width: analyticsTrendWidth(item.quizStarts) }"><b>{{ item.quizStarts }}</b></span>
+                  <span class="quiz-completions" :style="{ width: analyticsTrendWidth(item.quizCompletions) }"><b>{{ item.quizCompletions }}</b></span>
+                </div>
+              </div>
             </div>
           </div>
         </section>

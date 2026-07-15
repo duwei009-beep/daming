@@ -1275,6 +1275,217 @@ button:disabled {
   background: linear-gradient(180deg, #f8fbff, #fff);
 }
 
+.analytics-controls,
+.analytics-status,
+.analytics-metric-head,
+.analytics-trend-head,
+.analytics-legend {
+  display: flex;
+  align-items: center;
+}
+
+.analytics-controls {
+  gap: 10px;
+}
+
+.analytics-controls label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #526a84;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.analytics-controls select {
+  min-width: 116px;
+}
+
+.analytics-status {
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  border: 1px solid #dbe9f8;
+  border-radius: 14px;
+  color: #617994;
+  background: #f7fbff;
+  font-size: 13px;
+}
+
+.live-indicator {
+  color: #16805b;
+  font-weight: 800;
+}
+
+.live-indicator i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: #23bd7f;
+  box-shadow: 0 0 0 5px rgba(35, 189, 127, .12);
+}
+
+.analytics-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.analytics-metric-card {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid #e0eaf5;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #fff, #f8fbff);
+  box-shadow: 0 10px 26px rgba(63, 99, 139, .08);
+}
+
+.analytics-metric-head {
+  justify-content: space-between;
+  gap: 8px;
+  color: #344d68;
+  font-weight: 800;
+}
+
+.analytics-metric-head em {
+  flex: none;
+  padding: 4px 8px;
+  border-radius: 999px;
+  color: #087958;
+  background: #e7f8f1;
+  font-size: 11px;
+  font-style: normal;
+}
+
+.analytics-metric-head em.empty {
+  color: #7a8da3;
+  background: #eef3f8;
+}
+
+.analytics-metric-card > strong {
+  display: block;
+  margin-top: 14px;
+  color: #126bd6;
+  font-size: 32px;
+  line-height: 1;
+}
+
+.analytics-metric-card > strong.empty {
+  color: #90a0b2;
+  font-size: 22px;
+}
+
+.analytics-metric-card p {
+  min-height: 40px;
+  margin: 12px 0 8px;
+  color: #71849a;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.analytics-metric-card small {
+  color: #9aa9b8;
+}
+
+.analytics-trend-card {
+  margin-top: 18px;
+  padding: 20px;
+  border: 1px solid #e0eaf5;
+  border-radius: 18px;
+  background: #fff;
+}
+
+.analytics-trend-head {
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.analytics-trend-head h4,
+.analytics-trend-head p {
+  margin: 0;
+}
+
+.analytics-trend-head p {
+  margin-top: 5px;
+}
+
+.analytics-legend {
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  color: #617994;
+  font-size: 12px;
+}
+
+.analytics-legend span::before {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 3px;
+  content: '';
+}
+
+.analytics-legend .active-users::before,
+.analytics-trend-lines .active-users {
+  background: #2e8cff;
+}
+
+.analytics-legend .quiz-starts::before,
+.analytics-trend-lines .quiz-starts {
+  background: #7c63e8;
+}
+
+.analytics-legend .quiz-completions::before,
+.analytics-trend-lines .quiz-completions {
+  background: #28b883;
+}
+
+.analytics-trend-list {
+  display: grid;
+  gap: 11px;
+  margin-top: 20px;
+}
+
+.analytics-trend-row {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.analytics-trend-row time {
+  color: #70869d;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.analytics-trend-lines {
+  display: grid;
+  gap: 4px;
+  padding-right: 34px;
+}
+
+.analytics-trend-lines span {
+  position: relative;
+  display: block;
+  min-width: 2%;
+  height: 7px;
+  border-radius: 999px;
+  transition: width .2s ease;
+}
+
+.analytics-trend-lines b {
+  position: absolute;
+  left: calc(100% + 7px);
+  top: 50%;
+  transform: translateY(-50%);
+  color: #657c94;
+  font-size: 10px;
+}
+
 .bars {
   display: flex;
   align-items: flex-end;
@@ -1334,7 +1545,8 @@ button:disabled {
   .stat-grid,
   .card-list,
   .grid.two,
-  .filter-grid {
+  .filter-grid,
+  .analytics-metric-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -1362,6 +1574,7 @@ button:disabled {
   .topbar,
   .hero-card,
   .panel-head,
+  .analytics-trend-head,
   .topbar-actions,
   .inline-fields,
   .upload-box {
@@ -1378,6 +1591,7 @@ button:disabled {
   .stat-grid,
   .card-list,
   .grid.two,
+  .analytics-metric-grid,
   .form-grid,
   .mini-list,
   .filter-grid,
