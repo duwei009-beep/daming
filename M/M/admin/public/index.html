@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>大明衣冠局后台</title>
-  <link rel="stylesheet" href="/admin/styles.css?v=20260714-admin-auth">
+  <link rel="stylesheet" href="/admin/styles.css?v=20260716-image-guides">
 </head>
 <body>
   <div id="app" v-cloak>
@@ -602,10 +602,12 @@
                     <option v-for="identity in identityRows" :key="identity.type" :value="identity.type">{{ identity.title }}（{{ identity.type }}）</option>
                   </select>
                 </label>
-                <label>选项图片 URL<input v-model="option.image" placeholder="可留空"></label>
-                <label class="managed-upload">上传图片
-                  <input type="file" accept="image/*" @change="uploadQuestionOptionImage($event, optionIndex)">
-                </label>
+                <image-upload-field
+                  v-model="option.image"
+                  label="选项图片（可留空）"
+                  folder="quiz/questions"
+                  :upload-handler="uploadAdminFile"
+                ></image-upload-field>
                 <button class="text-button danger" @click="removeQuestionOption(optionIndex)">删除</button>
               </div>
             </div>
@@ -694,18 +696,13 @@
               <label>卡片主题<input v-model="activeIdentityDraft.theme" placeholder="ivory / gold / ink"></label>
               <label>身份关键词<input v-model="activeIdentityDraft.keywordsText" placeholder="用逗号分隔"></label>
               <label>典型服饰<input v-model="activeIdentityDraft.costume" placeholder="如：马面裙 + 比甲"></label>
-              <label>身份卡图片 URL<input v-model="activeIdentityDraft.image" placeholder="身份列表和测试记录头像"></label>
-              <label class="managed-upload">上传身份卡图片<input type="file" accept="image/*" @change="uploadIdentityAsset($event, 'image')"></label>
+              <image-upload-field v-model="activeIdentityDraft.image" label="身份卡图片" folder="quiz/identities" :upload-handler="uploadAdminFile"></image-upload-field>
               <label class="wide">结果副标题<input v-model="activeIdentityDraft.subtitle" placeholder="如：春水初生，花影入帘。"></label>
               <label class="wide">分享文案<textarea v-model="activeIdentityDraft.resultCopy" placeholder="填写身份分享说明"></textarea></label>
-              <label>结果场景图 URL<input v-model="activeIdentityDraft.heroImage"></label>
-              <label class="managed-upload">上传结果场景图<input type="file" accept="image/*" @change="uploadIdentityAsset($event, 'heroImage')"></label>
-              <label>结果人物图 URL<input v-model="activeIdentityDraft.characterImage"></label>
-              <label class="managed-upload">上传结果人物图<input type="file" accept="image/*" @change="uploadIdentityAsset($event, 'characterImage')"></label>
-              <label>分享图片 URL<input v-model="activeIdentityDraft.sharePortrait"></label>
-              <label class="managed-upload">上传分享图片<input type="file" accept="image/*" @change="uploadIdentityAsset($event, 'sharePortrait')"></label>
-              <label>身份海报图片 URL<input v-model="activeIdentityDraft.identityImage"></label>
-              <label class="managed-upload">上传身份海报图<input type="file" accept="image/*" @change="uploadIdentityAsset($event, 'identityImage')"></label>
+              <image-upload-field v-model="activeIdentityDraft.heroImage" label="结果场景图" folder="quiz/identities" :upload-handler="uploadAdminFile"></image-upload-field>
+              <image-upload-field v-model="activeIdentityDraft.characterImage" label="结果人物图" folder="quiz/identities" :upload-handler="uploadAdminFile"></image-upload-field>
+              <image-upload-field v-model="activeIdentityDraft.sharePortrait" label="分享图片" folder="quiz/identities" :upload-handler="uploadAdminFile"></image-upload-field>
+              <image-upload-field v-model="activeIdentityDraft.identityImage" label="身份海报图片" folder="quiz/identities" :upload-handler="uploadAdminFile"></image-upload-field>
             </div>
             <div class="modal-actions">
               <button class="secondary" @click="closeIdentityEditor">取消</button>
@@ -806,8 +803,8 @@
               <label>标签文案<input v-model="activeAtlasDraft.tagText" placeholder="用逗号分隔，如：女子裙装，端庄大方"></label>
               <label>主图显示模式<input v-model="activeAtlasDraft.topSection.imageMode" placeholder="aspectFill / aspectFit"></label>
               <label class="wide">简介文案<textarea v-model="activeAtlasDraft.topSection.description" placeholder="填写详情页顶部简介"></textarea></label>
-              <label>卡片/详情主图 URL<input v-model="activeAtlasDraft.topSection.images[0]" placeholder="已有图片 URL，可留空"></label>
-              <label>备用展示图 URL<input v-model="activeAtlasDraft.topSection.images[1]" placeholder="已有图片 URL，可留空"></label>
+              <image-upload-field v-model="activeAtlasDraft.topSection.images[0]" label="卡片/详情主图" folder="atlas/items" :upload-handler="uploadAdminFile"></image-upload-field>
+              <image-upload-field v-model="activeAtlasDraft.topSection.images[1]" label="备用展示图" folder="atlas/items" :upload-handler="uploadAdminFile"></image-upload-field>
             </div>
             <div class="modal-actions">
               <button @click="saveAtlasDraft">保存图鉴</button>
@@ -839,32 +836,17 @@
           <div v-if="settingsPanel === 'quiz'" class="settings-body">
             <h4>测试页图片配置</h4>
             <div class="form-grid">
-              <label v-for="field in quizLandingImageFields" :key="field.key">
-                {{ field.label }}
-                <input v-model="config.quiz.landing[field.key]" placeholder="图片 URL">
-              </label>
-              <label v-for="field in quizAnswerImageFields" :key="'answer-' + field.key">
-                {{ field.label }}
-                <input v-model="config.quiz.answerPage[field.key]" placeholder="图片 URL">
-              </label>
-              <label v-for="field in quizOptionImageFields" :key="'option-' + field.key">
-                {{ field.label }}
-                <input v-model="config.quiz.answerPage.optionGridStyle[field.key]" placeholder="图片 URL">
-              </label>
-              <label v-for="field in quizActionImageFields" :key="'action-' + field.key">
-                {{ field.label }}
-                <input v-model="config.quiz.answerPage.actionStyle[field.key]" placeholder="图片 URL">
-              </label>
+              <image-upload-field v-for="field in quizLandingImageFields" :key="field.key" v-model="config.quiz.landing[field.key]" :label="field.label" folder="quiz/landing" :upload-handler="uploadAdminFile"></image-upload-field>
+              <image-upload-field v-for="field in quizAnswerImageFields" :key="'answer-' + field.key" v-model="config.quiz.answerPage[field.key]" :label="field.label" folder="quiz/answer" :upload-handler="uploadAdminFile"></image-upload-field>
+              <image-upload-field v-for="field in quizOptionImageFields" :key="'option-' + field.key" v-model="config.quiz.answerPage.optionGridStyle[field.key]" :label="field.label" folder="quiz/options" :upload-handler="uploadAdminFile"></image-upload-field>
+              <image-upload-field v-for="field in quizActionImageFields" :key="'action-' + field.key" v-model="config.quiz.answerPage.actionStyle[field.key]" :label="field.label" folder="quiz/actions" :upload-handler="uploadAdminFile"></image-upload-field>
             </div>
           </div>
 
           <div v-if="settingsPanel === 'atlas'" class="settings-body">
             <h4>图鉴页图片与分类配置</h4>
             <div class="form-grid">
-              <label v-for="field in atlasPageImageFields" :key="field.key">
-                {{ field.label }}
-                <input v-model="config.atlas.pageImages[field.key]" placeholder="图片 URL">
-              </label>
+              <image-upload-field v-for="field in atlasPageImageFields" :key="field.key" v-model="config.atlas.pageImages[field.key]" :label="field.label" folder="atlas/page" :upload-handler="uploadAdminFile"></image-upload-field>
             </div>
             <h4>一级分类</h4>
             <div class="data-table">
@@ -873,8 +855,8 @@
                 <input v-model="item.key">
                 <input v-model="item.label">
                 <input v-model="item.range">
-                <input v-model="item.image">
-                <input v-model="item.activeImage">
+                <image-upload-field compact v-model="item.image" :label="item.label + '未选中图'" folder="atlas/filters" :upload-handler="uploadAdminFile"></image-upload-field>
+                <image-upload-field compact v-model="item.activeImage" :label="item.label + '选中图'" folder="atlas/filters" :upload-handler="uploadAdminFile"></image-upload-field>
               </div>
             </div>
             <h4>二级分类</h4>
@@ -883,8 +865,8 @@
               <div v-for="item in config.atlas.categoryFilters" :key="item.key" class="data-row category-row">
                 <input v-model="item.key">
                 <input v-model="item.label">
-                <input v-model="item.image">
-                <input v-model="item.activeImage">
+                <image-upload-field compact v-model="item.image" :label="item.label + '未选中图'" folder="atlas/categories" :upload-handler="uploadAdminFile"></image-upload-field>
+                <image-upload-field compact v-model="item.activeImage" :label="item.label + '选中图'" folder="atlas/categories" :upload-handler="uploadAdminFile"></image-upload-field>
               </div>
             </div>
           </div>
@@ -904,31 +886,19 @@
               <label>标题<input v-model="detailDraft.topSection.title"></label>
               <label>副标题<input v-model="detailDraft.topSection.subtitle"></label>
               <label>主图模式<input v-model="detailDraft.topSection.imageMode"></label>
-              <label v-for="field in detailPageImageFields" :key="field.key">
-                {{ field.label }}
-                <input v-model="detailDraft.pageImages[field.key]" placeholder="图片 URL">
-              </label>
+              <image-upload-field v-for="field in detailPageImageFields" :key="field.key" v-model="detailDraft.pageImages[field.key]" :label="field.label" folder="detail/page" :upload-handler="uploadAdminFile"></image-upload-field>
             </div>
             <h4>顶部图切换</h4>
             <div class="mini-list">
-              <label v-for="(image, index) in detailDraft.topSection.images" :key="index">
-                图 {{ index + 1 }}
-                <input v-model="detailDraft.topSection.images[index]" placeholder="图片 URL">
-              </label>
+              <image-upload-field v-for="(image, index) in detailDraft.topSection.images" :key="index" v-model="detailDraft.topSection.images[index]" :label="'图 ' + (index + 1)" folder="detail/gallery" :upload-handler="uploadAdminFile"></image-upload-field>
             </div>
           </div>
 
           <div v-if="settingsPanel === 'result'" class="settings-body">
             <h4>结果页与海报图片</h4>
             <div class="form-grid">
-              <label v-for="field in resultPageImageFields" :key="field.key">
-                {{ field.label }}
-                <input v-model="config.results.resultPage[field.key]" placeholder="图片 URL">
-              </label>
-              <label v-for="field in posterImageFields" :key="'poster-' + field.key">
-                {{ field.label }}
-                <input v-model="config.results.resultPage.poster[field.key]" placeholder="图片 URL">
-              </label>
+              <image-upload-field v-for="field in resultPageImageFields" :key="field.key" v-model="config.results.resultPage[field.key]" :label="field.label" folder="result/page" :upload-handler="uploadAdminFile"></image-upload-field>
+              <image-upload-field v-for="field in posterImageFields" :key="'poster-' + field.key" v-model="config.results.resultPage.poster[field.key]" :label="field.label" folder="result/poster" :upload-handler="uploadAdminFile"></image-upload-field>
             </div>
             <div class="inline-fields">
               <label>
@@ -943,22 +913,16 @@
               <label>身份名称<input v-model="resultDraft.name"></label>
               <label>结果标题<input v-model="resultDraft.result.title"></label>
               <label>副标题<input v-model="resultDraft.result.subtitle"></label>
-              <label v-for="field in resultProfileImageFields" :key="field.key">
-                {{ field.label }}
-                <input v-model="resultDraft.result[field.key]" placeholder="图片 URL">
-              </label>
-              <label>海报身份图<input v-model="resultDraft.result.poster.identityImage" placeholder="图片 URL"></label>
+              <image-upload-field v-for="field in resultProfileImageFields" :key="field.key" v-model="resultDraft.result[field.key]" :label="field.label" folder="result/identities" :upload-handler="uploadAdminFile"></image-upload-field>
+              <image-upload-field v-model="resultDraft.result.poster.identityImage" label="海报身份图" folder="result/identities" :upload-handler="uploadAdminFile"></image-upload-field>
             </div>
           </div>
 
           <div v-if="settingsPanel === 'mine'" class="settings-body">
             <h4>个人中心、收藏页与浏览历史图片配置</h4>
             <div class="form-grid">
-              <label v-for="field in minePageImageFields" :key="field.key">
-                {{ field.label }}
-                <input v-model="config.mine.pageImages[field.key]" placeholder="图片 URL">
-              </label>
-              <label>默认头像<input v-model="config.mine.user.avatar" placeholder="图片 URL"></label>
+              <image-upload-field v-for="field in minePageImageFields" :key="field.key" v-model="config.mine.pageImages[field.key]" :label="field.label" folder="mine/page" :upload-handler="uploadAdminFile"></image-upload-field>
+              <image-upload-field v-model="config.mine.user.avatar" label="默认头像" folder="mine/avatar" :upload-handler="uploadAdminFile"></image-upload-field>
             </div>
             <h4>个人中心功能图标</h4>
             <div class="data-table">
@@ -966,7 +930,7 @@
               <div v-for="item in config.mine.features" :key="item.action" class="data-row feature-row">
                 <input v-model="item.action">
                 <input v-model="item.label">
-                <input v-model="item.iconImage">
+                <image-upload-field compact v-model="item.iconImage" :label="item.label + '图标'" folder="mine/features" :upload-handler="uploadAdminFile"></image-upload-field>
               </div>
             </div>
           </div>
@@ -978,7 +942,7 @@
               <label>页面标题<input v-model="config.legal.agreement.title" placeholder="用户协议"></label>
               <label>更新日期<input v-model="config.legal.agreement.updatedAt" placeholder="2025年06月28日"></label>
               <label>生效日期<input v-model="config.legal.agreement.effectiveAt" placeholder="2025年06月28日"></label>
-              <label>文本背景框图片<input v-model="config.legal.agreement.cardBgImage" placeholder="/assets/images/legal/agreement-card-bg.png"></label>
+              <image-upload-field v-model="config.legal.agreement.cardBgImage" label="文本背景框图片" folder="legal/agreement" :upload-handler="uploadAdminFile"></image-upload-field>
             </div>
             <label class="rich-editor-label">
               富文本内容
@@ -995,7 +959,7 @@
               <label>页面标题<input v-model="config.legal.privacy.title" placeholder="隐私协议"></label>
               <label>更新日期<input v-model="config.legal.privacy.updatedAt" placeholder="2025年06月28日"></label>
               <label>生效日期<input v-model="config.legal.privacy.effectiveAt" placeholder="2025年06月28日"></label>
-              <label>文本背景框图片<input v-model="config.legal.privacy.cardBgImage" placeholder="/assets/images/legal/agreement-card-bg.png"></label>
+              <image-upload-field v-model="config.legal.privacy.cardBgImage" label="文本背景框图片" folder="legal/privacy" :upload-handler="uploadAdminFile"></image-upload-field>
             </div>
             <label class="rich-editor-label">
               富文本内容
@@ -1012,7 +976,7 @@
               <label>页面标题<input v-model="config.legal.about.title" placeholder="关于我们"></label>
               <label>更新日期（可选）<input v-model="config.legal.about.updatedAt" placeholder="留空则不显示"></label>
               <label>生效日期（可选）<input v-model="config.legal.about.effectiveAt" placeholder="留空则不显示"></label>
-              <label>文本背景框图片<input v-model="config.legal.about.cardBgImage" placeholder="/assets/images/legal/agreement-card-bg.png"></label>
+              <image-upload-field v-model="config.legal.about.cardBgImage" label="文本背景框图片" folder="legal/about" :upload-handler="uploadAdminFile"></image-upload-field>
             </div>
             <label class="rich-editor-label">
               富文本内容
@@ -1029,13 +993,14 @@
             <div class="form-grid">
               <label>AppID<input v-model="config.qrcode.appId" placeholder="可用环境变量覆盖"></label>
               <label>AppSecret<input v-model="config.qrcode.appSecret" placeholder="可用环境变量覆盖"></label>
-              <label>Fallback 图片<input v-model="config.qrcode.fallbackUrl" placeholder="未配置密钥时返回的二维码图"></label>
+              <image-upload-field v-model="config.qrcode.fallbackUrl" label="Fallback 图片" folder="qrcode" :upload-handler="uploadAdminFile"></image-upload-field>
             </div>
           </div>
 
           <div v-if="settingsPanel === 'upload'" class="settings-body">
             <h4>图片上传</h4>
-            <p class="muted">上传后会生成 URL，可复制到任意图片配置字段。正式环境建议替换为 CDN 或对象存储地址。</p>
+            <p class="muted">这里用于上传临时或通用素材；各图片配置项均可直接选择、预览和替换图片，无需填写或复制 URL。</p>
+            <p class="image-upload-general-note"><strong>通用上传没有固定尺寸。</strong>正式页面素材请回到对应的“测试页、图鉴页、详情页、结果/海报、个人中心、协议配置”上传项，按该项显示的推荐像素、比例和裁切说明制作。</p>
             <div class="upload-box">
               <label>目录<input v-model="uploadFolder" placeholder="quiz / atlas / detail / result / mine"></label>
               <input type="file" @change="handleUpload">
@@ -1121,40 +1086,213 @@
       </section>
 
       <section v-if="activeMenu === 'permissions'" class="page">
-        <div class="grid two">
-          <section class="panel">
-            <div class="panel-head">
-              <h3>角色权限</h3>
-              <button class="secondary" @click="addRole">新增角色</button>
-            </div>
-            <div class="role-card" v-for="role in management.roles" :key="role.id">
-              <div class="role-head">
-                <input v-model="role.name">
-                <select v-model="role.status"><option>启用</option><option>停用</option></select>
+        <div class="permission-view-tabs">
+          <button :class="{ active: permissionView === 'roles' }" @click="permissionView = 'roles'">角色管理</button>
+          <button :class="{ active: permissionView === 'accounts' }" @click="permissionView = 'accounts'">账号管理</button>
+        </div>
+
+        <template v-if="permissionView === 'roles'">
+          <section class="filter-panel">
+            <div class="filter-grid permission-filter-grid">
+              <label>
+                角色名称：
+                <input v-model="roleFilters.keyword" placeholder="请输入角色名称或角色 ID">
+              </label>
+              <label>
+                功能板块：
+                <select v-model="roleFilters.permission">
+                  <option value="">全部</option>
+                  <option v-for="permission in permissionOptions" :key="permission" :value="permission">{{ permission }}</option>
+                </select>
+              </label>
+              <label>
+                状态：
+                <select v-model="roleFilters.status">
+                  <option value="">全部</option>
+                  <option>启用</option>
+                  <option>停用</option>
+                </select>
+              </label>
+              <div class="filter-actions">
+                <button @click="roleFilters.keyword = roleFilters.keyword.trim()">查询</button>
+                <button class="secondary" @click="resetRoleFilters">重置</button>
               </div>
-              <textarea v-model="role.permissionText" placeholder="权限，用逗号分隔"></textarea>
             </div>
-            <button @click="saveRoles">保存角色</button>
+            <div class="batch-actions">
+              <button @click="addRole">新增角色</button>
+              <span class="muted">先创建角色并勾选功能板块，创建后台账号时才能选择该角色。</span>
+            </div>
           </section>
 
-          <section class="panel">
-            <div class="panel-head">
-              <h3>账号分配</h3>
-              <button class="secondary" @click="addAccount">新增账号</button>
+          <section class="table-panel">
+            <div class="table-summary">
+              <strong>角色列表</strong>
+              <span>共 {{ filteredRoles.length }} 个角色</span>
             </div>
-            <div class="data-table">
-              <div class="data-row head account-row"><span>账号</span><span>姓名</span><span>角色</span><span>登录密码</span><span>状态</span></div>
-              <div v-for="account in management.accounts" :key="account.id" class="data-row account-row">
-                <input v-model="account.username">
-                <input v-model="account.displayName">
-                <select v-model="account.roleId" @change="syncAccountRole(account)">
+            <div class="management-table role-management-table">
+              <div class="management-row head">
+                <span>角色名称</span>
+                <span>角色 ID</span>
+                <span>功能权限</span>
+                <span>账号数量</span>
+                <span>状态</span>
+                <span>操作</span>
+              </div>
+              <div v-for="role in filteredRoles" :key="role.id" class="management-row">
+                <span class="strong">{{ role.name }}</span>
+                <span>{{ role.id }}</span>
+                <span class="permission-tag-list">
+                  <em v-for="permission in role.permissions" :key="permission">{{ permission }}</em>
+                  <small v-if="!role.permissions.length">未配置</small>
+                </span>
+                <span>{{ role.accountCount || 0 }}</span>
+                <span><em :class="['status-dot', role.status === '停用' ? 'red' : 'green']">{{ role.status }}</em></span>
+                <span class="row-actions">
+                  <button class="text-button" @click="openRoleEditor(role)">编辑</button>
+                  <button class="text-button danger" :disabled="role.id === 'super-admin'" @click="deleteRole(role)">删除</button>
+                </span>
+              </div>
+              <div v-if="!filteredRoles.length" class="management-empty">没有符合条件的角色</div>
+            </div>
+          </section>
+        </template>
+
+        <template v-else>
+          <section class="filter-panel">
+            <div class="filter-grid permission-filter-grid">
+              <label>
+                账号或姓名：
+                <input v-model="accountFilters.keyword" placeholder="请输入登录账号或姓名">
+              </label>
+              <label>
+                角色：
+                <select v-model="accountFilters.roleId">
+                  <option value="">全部</option>
                   <option v-for="role in management.roles" :key="role.id" :value="role.id">{{ role.name }}</option>
                 </select>
-                <input v-model="account.newPassword" type="password" autocomplete="new-password" :placeholder="account.hasPassword ? '留空则不修改' : '新账号至少 8 位'">
-                <select v-model="account.status"><option>启用</option><option>停用</option></select>
+              </label>
+              <label>
+                状态：
+                <select v-model="accountFilters.status">
+                  <option value="">全部</option>
+                  <option>启用</option>
+                  <option>停用</option>
+                </select>
+              </label>
+              <div class="filter-actions">
+                <button @click="accountFilters.keyword = accountFilters.keyword.trim()">查询</button>
+                <button class="secondary" @click="resetAccountFilters">重置</button>
               </div>
             </div>
-            <button @click="saveAccounts">保存账号</button>
+            <div class="batch-actions">
+              <button :disabled="!enabledRoles.length" @click="addAccount">新增账号</button>
+              <span v-if="!enabledRoles.length" class="form-warning">请先创建并启用角色</span>
+              <span v-else class="muted">账号只能选择已经创建且启用的角色。</span>
+            </div>
+          </section>
+
+          <section class="table-panel">
+            <div class="table-summary">
+              <strong>后台账号列表</strong>
+              <span>共 {{ filteredAccounts.length }} 个账号</span>
+            </div>
+            <div class="management-table account-management-table">
+              <div class="management-row head">
+                <span>登录账号</span>
+                <span>姓名</span>
+                <span>所属角色</span>
+                <span>权限数量</span>
+                <span>最近登录</span>
+                <span>状态</span>
+                <span>操作</span>
+              </div>
+              <div v-for="account in filteredAccounts" :key="account.id" class="management-row">
+                <span class="strong">{{ account.username }}</span>
+                <span>{{ account.displayName || '-' }}</span>
+                <span>{{ account.role || '-' }}</span>
+                <span>{{ (management.roles.find(role => role.id === account.roleId) || { permissions: [] }).permissions.length }}</span>
+                <span>{{ account.lastLogin || '-' }}</span>
+                <span><em :class="['status-dot', account.status === '停用' ? 'red' : 'green']">{{ account.status }}</em></span>
+                <span class="row-actions">
+                  <button class="text-button" @click="openAccountEditor(account)">编辑</button>
+                  <button class="text-button danger" @click="deleteAccount(account)">删除</button>
+                </span>
+              </div>
+              <div v-if="!filteredAccounts.length" class="management-empty">没有符合条件的后台账号</div>
+            </div>
+          </section>
+        </template>
+
+        <div v-if="roleEditorOpen && roleDraft" class="modal-mask" @click.self="closeRoleEditor">
+          <section class="user-detail-modal permission-editor-modal">
+            <div class="panel-head">
+              <div>
+                <h3>{{ roleEditorIndex >= 0 ? '编辑角色' : '新增角色' }}</h3>
+                <p class="muted">勾选该角色可以访问的后台功能板块。</p>
+              </div>
+              <button class="secondary" @click="closeRoleEditor">关闭</button>
+            </div>
+            <div class="detail-grid">
+              <label>角色名称<input v-model="roleDraft.name" placeholder="如：内容运营"></label>
+              <label>状态
+                <select v-model="roleDraft.status" :disabled="roleDraft.id === 'super-admin'">
+                  <option>启用</option>
+                  <option>停用</option>
+                </select>
+              </label>
+              <label class="wide">角色 ID<input v-model="roleDraft.id" :readonly="roleEditorIndex >= 0" placeholder="系统自动生成"></label>
+            </div>
+            <div class="permission-editor-head">
+              <strong>功能板块权限</strong>
+              <button class="text-button" type="button" @click="toggleAllRolePermissions">
+                {{ roleDraft.permissions.length === permissionOptions.length ? '取消全选' : '全选' }}
+              </button>
+            </div>
+            <div class="permission-checkbox-grid">
+              <label v-for="permission in permissionOptions" :key="permission">
+                <input type="checkbox" :value="permission" v-model="roleDraft.permissions" :disabled="roleDraft.id === 'super-admin'">
+                <span>{{ permission }}</span>
+              </label>
+            </div>
+            <div class="modal-actions">
+              <button class="secondary" @click="closeRoleEditor">取消</button>
+              <button @click="saveRoleDraft">保存角色</button>
+            </div>
+          </section>
+        </div>
+
+        <div v-if="accountEditorOpen && accountDraft" class="modal-mask" @click.self="closeAccountEditor">
+          <section class="user-detail-modal permission-editor-modal">
+            <div class="panel-head">
+              <div>
+                <h3>{{ accountEditorIndex >= 0 ? '编辑账号' : '新增账号' }}</h3>
+                <p class="muted">账号创建后，将按所选角色获得对应功能权限。</p>
+              </div>
+              <button class="secondary" @click="closeAccountEditor">关闭</button>
+            </div>
+            <div class="detail-grid">
+              <label>登录账号<input v-model="accountDraft.username" autocomplete="off" placeholder="请输入登录账号"></label>
+              <label>姓名<input v-model="accountDraft.displayName" placeholder="请输入姓名"></label>
+              <label>所属角色
+                <select v-model="accountDraft.roleId" @change="syncAccountDraftRole">
+                  <option value="">请选择角色</option>
+                  <option v-for="role in accountRoleOptions()" :key="role.id" :value="role.id">{{ role.name }}</option>
+                </select>
+              </label>
+              <label>状态
+                <select v-model="accountDraft.status">
+                  <option>启用</option>
+                  <option>停用</option>
+                </select>
+              </label>
+              <label class="wide">登录密码
+                <input v-model="accountDraft.newPassword" type="password" autocomplete="new-password" :placeholder="accountDraft.hasPassword ? '留空则不修改密码' : '新账号至少 8 位'">
+              </label>
+            </div>
+            <div class="modal-actions">
+              <button class="secondary" @click="closeAccountEditor">取消</button>
+              <button @click="saveAccountDraft">保存账号</button>
+            </div>
           </section>
         </div>
       </section>
@@ -1261,6 +1399,7 @@
   </div>
 
   <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
-  <script src="/admin/app.js?v=20260714-admin-auth"></script>
+  <script src="/admin/image-upload-guides.js?v=20260716-image-guides"></script>
+  <script src="/admin/app.js?v=20260716-image-guides"></script>
 </body>
 </html>

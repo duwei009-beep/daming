@@ -16,6 +16,7 @@ M/M/admin/data/analytics.json
 M/admin_uploads/
 M/M/admin/server.log
 M/M/admin/server.err.log
+M/M/admin/server.out.log
 M/M/admin/logs/
 
 # WeChat DevTools local settings

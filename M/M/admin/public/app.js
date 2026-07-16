@@ -77,6 +77,20 @@ const emptyManagement = () => ({
   logs: []
 })
 
+const ADMIN_PERMISSION_OPTIONS = [
+  '首页',
+  '用户管理',
+  '意见反馈',
+  '测试记录',
+  '题目管理',
+  '答题身份',
+  '图鉴管理',
+  '系统配置',
+  '统计分析',
+  '权限和账号分配',
+  '操作日志'
+]
+
 const emptyAnalyticsReport = () => ({
   days: 30,
   from: '',
@@ -95,7 +109,91 @@ const emptyAnalyticsReport = () => ({
   trend: []
 })
 
+const ImageUploadField = {
+  props: {
+    modelValue: { type: String, default: '' },
+    label: { type: String, default: '图片' },
+    folder: { type: String, default: 'common' },
+    uploadHandler: { type: Function, required: true },
+    compact: { type: Boolean, default: false },
+    guide: { type: Object, default: null }
+  },
+  emits: ['update:modelValue'],
+  data() {
+    return {
+      uploading: false,
+      message: '',
+      messageType: ''
+    }
+  },
+  computed: {
+    previewUrl() {
+      return this.modelValue || ''
+    },
+    resolvedGuide() {
+      if (this.guide) return this.guide
+      if (typeof window.resolveImageUploadGuide !== 'function') return null
+      return window.resolveImageUploadGuide({ label: this.label, folder: this.folder })
+    }
+  },
+  methods: {
+    async selectFile(event) {
+      const file = event.target.files && event.target.files[0]
+      if (!file) return
+      this.uploading = true
+      this.message = ''
+      try {
+        const url = await this.uploadHandler(file, this.folder)
+        this.$emit('update:modelValue', url)
+        this.message = '上传成功'
+        this.messageType = 'success'
+      } catch (error) {
+        this.message = error.message || '上传失败'
+        this.messageType = 'error'
+      } finally {
+        this.uploading = false
+        event.target.value = ''
+      }
+    },
+    clearImage() {
+      this.$emit('update:modelValue', '')
+      this.message = '已移除，保存配置后生效'
+      this.messageType = ''
+    }
+  },
+  template: `
+    <div class="image-upload-field" :class="{ compact }">
+      <span v-if="!compact" class="image-upload-title">{{ label }}</span>
+      <span class="image-upload-control">
+        <span class="image-upload-preview" :class="{ empty: !previewUrl }">
+          <img v-if="previewUrl" :src="previewUrl" :alt="label">
+          <span v-else>暂无图片</span>
+        </span>
+        <span class="image-upload-actions">
+          <span class="image-upload-button" :class="{ disabled: uploading }">
+            {{ uploading ? '上传中...' : (previewUrl ? '替换图片' : '选择图片') }}
+            <input type="file" accept="image/*" :disabled="uploading" @change="selectFile">
+          </span>
+          <button v-if="previewUrl" type="button" class="image-remove-button" @click.prevent="clearImage">移除</button>
+          <span v-if="resolvedGuide" class="image-upload-guide">
+            <span class="image-upload-guide-badges">
+              <b>推荐 {{ resolvedGuide.size }}</b>
+              <span>比例 {{ resolvedGuide.ratio }}</span>
+              <span>{{ resolvedGuide.format }}</span>
+            </span>
+            <small>{{ resolvedGuide.fit }}</small>
+            <small v-if="resolvedGuide.note">{{ resolvedGuide.note }}</small>
+            <small>{{ resolvedGuide.maxSize }}</small>
+          </span>
+          <small v-if="message" class="image-upload-message" :class="messageType">{{ message }}</small>
+        </span>
+      </span>
+    </div>
+  `
+}
+
 createApp({
+  components: { ImageUploadField },
   data() {
     return {
       origin: window.location.origin,
@@ -144,6 +242,24 @@ createApp({
       recordPageSize: 10,
       selectedRecordIds: [],
       activeTestRecord: null,
+      permissionView: 'roles',
+      permissionOptions: ADMIN_PERMISSION_OPTIONS,
+      roleFilters: {
+        keyword: '',
+        permission: '',
+        status: ''
+      },
+      accountFilters: {
+        keyword: '',
+        roleId: '',
+        status: ''
+      },
+      roleEditorOpen: false,
+      roleEditorIndex: -1,
+      roleDraft: null,
+      accountEditorOpen: false,
+      accountEditorIndex: -1,
+      accountDraft: null,
       questionFilters: {
         keyword: '',
         identityType: ''
@@ -403,6 +519,34 @@ createApp({
     },
     allPagedUsersSelected() {
       return this.pagedUsers.length > 0 && this.pagedUsers.every(user => this.selectedUserIds.includes(user.id))
+    },
+    filteredRoles() {
+      const filters = this.roleFilters
+      const keyword = String(filters.keyword || '').trim().toLowerCase()
+      return ensureArray(this.management.roles).filter(role => {
+        const permissions = ensureArray(role.permissions).length
+          ? ensureArray(role.permissions)
+          : String(role.permissionText || '').split(/[，,]/).map(item => item.trim()).filter(Boolean)
+        const text = `${role.id || ''}${role.name || ''}${permissions.join('')}`.toLowerCase()
+        if (keyword && !text.includes(keyword)) return false
+        if (filters.permission && !permissions.includes(filters.permission)) return false
+        if (filters.status && role.status !== filters.status) return false
+        return true
+      })
+    },
+    filteredAccounts() {
+      const filters = this.accountFilters
+      const keyword = String(filters.keyword || '').trim().toLowerCase()
+      return ensureArray(this.management.accounts).filter(account => {
+        const text = `${account.username || ''}${account.displayName || ''}${account.role || ''}`.toLowerCase()
+        if (keyword && !text.includes(keyword)) return false
+        if (filters.roleId && account.roleId !== filters.roleId) return false
+        if (filters.status && account.status !== filters.status) return false
+        return true
+      })
+    },
+    enabledRoles() {
+      return ensureArray(this.management.roles).filter(role => role.status === '启用')
     },
     feedbackRows() {
       return ensureArray(this.management.feedbacks).map((feedback, index) => {
@@ -949,6 +1093,7 @@ createApp({
       }))
       next.roles = ensureArray(next.roles).map(role => ({
         ...role,
+        permissions: ensureArray(role.permissions),
         permissionText: ensureArray(role.permissions).join('，')
       }))
       next.accounts = ensureArray(next.accounts).map(account => {
@@ -968,10 +1113,12 @@ createApp({
       const payload = clone(this.management)
       payload.roles = ensureArray(payload.roles).map(role => ({
         ...role,
-        permissions: String(role.permissionText || '')
-          .split(/[，,]/)
-          .map(item => item.trim())
-          .filter(Boolean)
+        permissions: ensureArray(role.permissions).length
+          ? ensureArray(role.permissions)
+          : String(role.permissionText || '')
+            .split(/[，,]/)
+            .map(item => item.trim())
+            .filter(Boolean)
       }))
       payload.accounts = ensureArray(payload.accounts).map(account => ({
         ...account,
@@ -999,6 +1146,7 @@ createApp({
       this.recordLog(module, action)
       const saved = await this.saveManagement({ silent: true })
       if (saved) this.notify(message || '管理数据已保存')
+      return saved
     },
 
     currentOperator() {
@@ -1332,40 +1480,19 @@ createApp({
     },
 
     async uploadAdminFile(file, folder) {
+      if (!file.type || !file.type.startsWith('image/')) throw new Error('请选择图片文件')
+      if (file.size > 20 * 1024 * 1024) throw new Error('单张图片不能超过 20 MB')
       const response = await fetch(`/api/admin/upload?folder=${encodeURIComponent(folder)}`, {
         method: 'POST',
-        headers: { 'X-File-Name': file.name },
+        headers: {
+          'X-File-Name': file.name,
+          ...(this.authToken ? { Authorization: `Bearer ${this.authToken}` } : {})
+        },
         body: file
       })
       const payload = await response.json()
       if (!response.ok || payload.code !== 0) throw new Error(payload.message || '上传失败')
       return payload.data.url
-    },
-
-    async uploadQuestionOptionImage(event, index) {
-      const file = event.target.files && event.target.files[0]
-      if (!file || !this.activeQuestionDraft) return
-      try {
-        this.activeQuestionDraft.options[index].image = await this.uploadAdminFile(file, 'quiz/questions')
-        this.notify('选项图片上传成功')
-      } catch (error) {
-        this.notify(error.message, 'error')
-      } finally {
-        event.target.value = ''
-      }
-    },
-
-    async uploadIdentityAsset(event, field) {
-      const file = event.target.files && event.target.files[0]
-      if (!file || !this.activeIdentityDraft) return
-      try {
-        this.activeIdentityDraft[field] = await this.uploadAdminFile(file, 'quiz/identities')
-        this.notify('身份图片上传成功')
-      } catch (error) {
-        this.notify(error.message, 'error')
-      } finally {
-        event.target.value = ''
-      }
     },
 
     async saveAtlas() {
@@ -1902,25 +2029,197 @@ createApp({
       return `${Math.max(2, Math.round(Number(value || 0) / this.analyticsTrendMax * 100))}%`
     },
 
-    async saveRoles() {
-      await this.saveManagementWithLog('权限和账号分配', '保存角色权限', '角色权限已保存')
+    resetRoleFilters() {
+      this.roleFilters = { keyword: '', permission: '', status: '' }
     },
 
-    async saveAccounts() {
-      const invalid = ensureArray(this.management.accounts).find(account => {
-        const password = String(account.newPassword || '')
-        return (!account.hasPassword && !password) || (password && password.length < 8)
-      })
-      if (invalid) {
-        this.notify(`账号 ${invalid.username || '未命名账号'} 的密码不能少于 8 位`, 'error')
+    resetAccountFilters() {
+      this.accountFilters = { keyword: '', roleId: '', status: '' }
+    },
+
+    openRoleEditor(role = null) {
+      this.roleEditorIndex = role
+        ? ensureArray(this.management.roles).findIndex(item => item.id === role.id)
+        : -1
+      this.roleDraft = role
+        ? clone({ ...role, permissions: ensureArray(role.permissions) })
+        : {
+            id: `role-${Date.now()}`,
+            name: '',
+            permissions: [],
+            accountCount: 0,
+            status: '启用'
+          }
+      this.roleEditorOpen = true
+    },
+
+    closeRoleEditor() {
+      this.roleEditorOpen = false
+      this.roleEditorIndex = -1
+      this.roleDraft = null
+    },
+
+    toggleAllRolePermissions() {
+      if (!this.roleDraft) return
+      this.roleDraft.permissions = this.roleDraft.permissions.length === this.permissionOptions.length
+        ? []
+        : [...this.permissionOptions]
+    },
+
+    async saveRoleDraft() {
+      const draft = this.roleDraft
+      if (!draft || !String(draft.name || '').trim()) {
+        this.notify('请填写角色名称', 'error')
         return
       }
-      await this.saveManagementWithLog('权限和账号分配', '保存后台账号分配', '后台账号已保存')
+      if (!ensureArray(draft.permissions).length) {
+        this.notify('请至少勾选一个功能板块', 'error')
+        return
+      }
+      const duplicate = ensureArray(this.management.roles).find((role, index) => (
+        index !== this.roleEditorIndex
+        && String(role.name || '').trim().toLowerCase() === String(draft.name).trim().toLowerCase()
+      ))
+      if (duplicate) {
+        this.notify('角色名称已存在', 'error')
+        return
+      }
+
+      const nextRole = {
+        ...draft,
+        name: String(draft.name).trim(),
+        permissions: Array.from(new Set(ensureArray(draft.permissions))),
+        permissionText: Array.from(new Set(ensureArray(draft.permissions))).join('，')
+      }
+      if (this.roleEditorIndex >= 0) {
+        this.management.roles.splice(this.roleEditorIndex, 1, nextRole)
+        this.management.accounts.forEach(account => {
+          if (account.roleId === nextRole.id) account.role = nextRole.name
+        })
+      } else {
+        this.management.roles.push(nextRole)
+      }
+      const saved = await this.saveManagementWithLog(
+        '权限和账号分配',
+        this.roleEditorIndex >= 0 ? `编辑角色：${nextRole.name}` : `新增角色：${nextRole.name}`,
+        '角色已保存'
+      )
+      if (saved !== false) this.closeRoleEditor()
     },
 
-    syncAccountRole(account) {
-      const role = ensureArray(this.management.roles).find(item => item.id === account.roleId)
-      account.role = (role && role.name) || ''
+    async deleteRole(role) {
+      if (role.id === 'super-admin') {
+        this.notify('超级管理员角色不能删除', 'error')
+        return
+      }
+      const inUse = ensureArray(this.management.accounts).some(account => account.roleId === role.id)
+      if (inUse) {
+        this.notify('该角色已有账号使用，请先调整账号角色', 'error')
+        return
+      }
+      if (!window.confirm(`确定删除角色“${role.name}”吗？`)) return
+      this.management.roles = this.management.roles.filter(item => item.id !== role.id)
+      await this.saveManagementWithLog('权限和账号分配', `删除角色：${role.name}`, '角色已删除')
+    },
+
+    openAccountEditor(account = null) {
+      if (!account && !this.enabledRoles.length) {
+        this.notify('请先创建并启用角色，再创建账号', 'error')
+        return
+      }
+      this.accountEditorIndex = account
+        ? ensureArray(this.management.accounts).findIndex(item => item.id === account.id)
+        : -1
+      const defaultRole = this.enabledRoles[0]
+      this.accountDraft = account
+        ? clone({ ...account, newPassword: '' })
+        : {
+            id: `account-${Date.now()}`,
+            username: '',
+            displayName: '',
+            role: (defaultRole && defaultRole.name) || '',
+            roleId: (defaultRole && defaultRole.id) || '',
+            status: '启用',
+            lastLogin: '-',
+            hasPassword: false,
+            newPassword: ''
+          }
+      this.accountEditorOpen = true
+    },
+
+    closeAccountEditor() {
+      this.accountEditorOpen = false
+      this.accountEditorIndex = -1
+      this.accountDraft = null
+    },
+
+    accountRoleOptions() {
+      if (!this.accountDraft) return this.enabledRoles
+      const current = ensureArray(this.management.roles).find(role => role.id === this.accountDraft.roleId)
+      return current && current.status !== '启用'
+        ? [current, ...this.enabledRoles.filter(role => role.id !== current.id)]
+        : this.enabledRoles
+    },
+
+    syncAccountDraftRole() {
+      if (!this.accountDraft) return
+      const role = ensureArray(this.management.roles).find(item => item.id === this.accountDraft.roleId)
+      this.accountDraft.role = (role && role.name) || ''
+    },
+
+    async saveAccountDraft() {
+      const draft = this.accountDraft
+      if (!draft || !String(draft.username || '').trim()) {
+        this.notify('请填写登录账号', 'error')
+        return
+      }
+      const role = ensureArray(this.management.roles).find(item => item.id === draft.roleId)
+      if (!role || (this.accountEditorIndex < 0 && role.status !== '启用')) {
+        this.notify('请选择已创建且启用的角色', 'error')
+        return
+      }
+      const password = String(draft.newPassword || '')
+      if ((!draft.hasPassword && !password) || (password && password.length < 8)) {
+        this.notify('新账号密码不能少于 8 位', 'error')
+        return
+      }
+      const duplicate = ensureArray(this.management.accounts).find((account, index) => (
+        index !== this.accountEditorIndex
+        && String(account.username || '').trim().toLowerCase() === String(draft.username).trim().toLowerCase()
+      ))
+      if (duplicate) {
+        this.notify('登录账号已存在', 'error')
+        return
+      }
+      const nextAccount = {
+        ...draft,
+        username: String(draft.username).trim(),
+        displayName: String(draft.displayName || draft.username).trim(),
+        roleId: role.id,
+        role: role.name
+      }
+      if (this.accountEditorIndex >= 0) {
+        this.management.accounts.splice(this.accountEditorIndex, 1, nextAccount)
+      } else {
+        this.management.accounts.push(nextAccount)
+      }
+      const saved = await this.saveManagementWithLog(
+        '权限和账号分配',
+        this.accountEditorIndex >= 0 ? `编辑后台账号：${nextAccount.username}` : `新增后台账号：${nextAccount.username}`,
+        '后台账号已保存'
+      )
+      if (saved !== false) this.closeAccountEditor()
+    },
+
+    async deleteAccount(account) {
+      const currentId = (((this.currentAdmin || {}).account || {}).id)
+      if (account.id === currentId) {
+        this.notify('不能删除当前正在登录的账号', 'error')
+        return
+      }
+      if (!window.confirm(`确定删除后台账号“${account.username}”吗？`)) return
+      this.management.accounts = this.management.accounts.filter(item => item.id !== account.id)
+      await this.saveManagementWithLog('权限和账号分配', `删除后台账号：${account.username}`, '后台账号已删除')
     },
 
     resetLogFilters() {
@@ -1970,28 +2269,11 @@ createApp({
     },
 
     addRole() {
-      this.management.roles.push({
-        id: `role-${Date.now()}`,
-        name: '新角色',
-        permissionText: '首页，图鉴管理',
-        accountCount: 0,
-        status: '启用'
-      })
+      this.openRoleEditor()
     },
 
     addAccount() {
-      const defaultRole = ensureArray(this.management.roles).find(role => role.status !== '停用')
-      this.management.accounts.push({
-        id: `account-${Date.now()}`,
-        username: 'new-account',
-        displayName: '新账号',
-        role: (defaultRole && defaultRole.name) || '',
-        roleId: (defaultRole && defaultRole.id) || '',
-        status: '启用',
-        lastLogin: '-',
-        hasPassword: false,
-        newPassword: ''
-      })
+      this.openAccountEditor()
     },
 
     firstImage(item) {

@@ -148,6 +148,11 @@ const hasPermission = (auth, labels) => {
   return required.some(label => auth.permissions.includes(label))
 }
 
+const ADMIN_PERMISSION_OPTIONS = [
+  '首页', '用户管理', '意见反馈', '测试记录', '题目管理', '答题身份',
+  '图鉴管理', '系统配置', '统计分析', '权限和账号分配', '操作日志'
+]
+
 const appendAuditLog = async ({ account, module, action, ip, result = '成功' }) => {
   await store.update((draft) => {
     const management = draft.adminManagement || {}
@@ -209,12 +214,8 @@ const ensureAdminCredentials = async () => store.update((draft) => {
   const management = draft.adminManagement || {}
   const roles = Array.isArray(management.roles) ? management.roles : []
   const accounts = Array.isArray(management.accounts) ? management.accounts : []
-  const allPermissions = [
-    '首页', '用户管理', '意见反馈', '测试记录', '题目管理', '答题身份',
-    '图鉴管理', '系统配置', '统计分析', '权限和账号分配', '操作日志'
-  ]
   const superRole = roles.find(role => role.id === 'super-admin' || role.name === '超级管理员')
-  if (superRole) superRole.permissions = allPermissions
+  if (superRole) superRole.permissions = ADMIN_PERMISSION_OPTIONS
 
   accounts.forEach((account) => {
     if (account.passwordHash && account.passwordSalt) return
@@ -925,19 +926,46 @@ const handleAdminApi = async ({ request, response, url, auth }) => {
 
           if (canManageAccounts) {
             if (Array.isArray(payload.roles)) {
-              next.roles = payload.roles.map(role => ({
-                ...role,
-                id: role.id || `role-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
-                name: String(role.name || '').trim(),
-                permissions: Array.from(new Set((role.permissions || []).map(String).filter(Boolean))),
-                status: role.status === '停用' ? '停用' : '启用'
-              }))
+              const roleIds = new Set()
+              const roleNames = new Set()
+              next.roles = payload.roles.map(role => {
+                const id = String(role.id || `role-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`).trim()
+                const name = String(role.name || '').trim()
+                if (!name) throw new Error('角色名称不能为空')
+                if (roleIds.has(id)) throw new Error(`角色 ID 重复：${id}`)
+                if (roleNames.has(name.toLowerCase())) throw new Error(`角色名称重复：${name}`)
+                roleIds.add(id)
+                roleNames.add(name.toLowerCase())
+                const permissions = id === 'super-admin'
+                  ? [...ADMIN_PERMISSION_OPTIONS]
+                  : Array.from(new Set((role.permissions || []).map(String).filter(permission => (
+                      ADMIN_PERMISSION_OPTIONS.includes(permission)
+                    ))))
+                if (!permissions.length) throw new Error(`角色 ${name} 至少需要一个功能权限`)
+                return {
+                  ...role,
+                  id,
+                  name,
+                  permissions,
+                  status: id === 'super-admin' || role.status !== '停用' ? '启用' : '停用'
+                }
+              })
             }
             if (Array.isArray(payload.accounts)) {
-              next.accounts = normalizeAccountsForStorage({
+              const normalizedAccounts = normalizeAccountsForStorage({
                 incoming: payload.accounts,
                 existing: existing.accounts,
                 currentAccount: auth.account
+              })
+              const roles = next.roles || []
+              next.accounts = normalizedAccounts.map(account => {
+                const role = roles.find(item => (
+                  item.id === account.roleId
+                  || item.name === account.role
+                  || item.id === account.role
+                ))
+                if (!role) throw new Error(`账号 ${account.username} 选择的角色不存在`)
+                return { ...account, roleId: role.id, role: role.name }
               })
             }
             const roles = next.roles || []
