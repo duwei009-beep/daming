@@ -15,6 +15,7 @@ loadServerEnv({ cwd: adminRoot })
 const uploadRoot = process.env.UPLOAD_ROOT
   ? path.resolve(process.env.UPLOAD_ROOT)
   : path.resolve(projectRoot, '..', 'admin_uploads')
+const staticRoot = path.join(adminRoot, 'static')
 const configFile = process.env.CONFIG_DATA_FILE
   ? path.resolve(process.env.CONFIG_DATA_FILE)
   : path.join(adminRoot, 'data', 'config.json')
@@ -47,6 +48,15 @@ const walkFiles = async dir => {
     if (entry.isFile()) results.push(fullPath)
   }
   return results
+}
+
+const safeWalkFiles = async dir => {
+  try {
+    return await walkFiles(dir)
+  } catch (error) {
+    if (error && error.code === 'ENOENT') return []
+    throw error
+  }
 }
 
 const extractUploadPath = value => {
@@ -100,26 +110,46 @@ const main = async () => {
 
   console.log(APPLY ? '执行模式：正式迁移' : '执行模式：预演（不会上传或改配置，加 --apply 才会执行）')
   console.log(`上传目录：${uploadRoot}`)
+  if (INCLUDE_LOCAL_STATIC) console.log(`静态资源目录：${staticRoot}`)
   console.log(`配置文件：${configFile}`)
 
   if (!SKIP_UPLOAD) {
-    const files = await walkFiles(uploadRoot)
-    console.log(`待处理文件：${files.length} 个`)
+    const sources = [{
+      root: uploadRoot,
+      uploadPrefix: '/uploads'
+    }]
+    if (INCLUDE_LOCAL_STATIC) {
+      sources.push({
+        root: staticRoot,
+        uploadPrefix: '/uploads/static'
+      })
+    }
+
+    const jobs = []
+    for (const source of sources) {
+      const files = await safeWalkFiles(source.root)
+      files.forEach((file) => {
+        const relative = path.relative(source.root, file).replace(/\\/g, '/')
+        jobs.push({
+          file,
+          uploadPath: normalizeUploadPath(`${source.uploadPrefix}/${relative}`)
+        })
+      })
+    }
+    console.log(`待处理文件：${jobs.length} 个`)
 
     if (APPLY) {
       let done = 0
-      for (const file of files) {
-        const relative = path.relative(uploadRoot, file).replace(/\\/g, '/')
-        const uploadPath = normalizeUploadPath(`/uploads/${relative}`)
-        const body = await fs.readFile(file)
+      for (const job of jobs) {
+        const body = await fs.readFile(job.file)
         await cosStorage.uploadBuffer({
-          uploadPath,
+          uploadPath: job.uploadPath,
           body,
-          contentType: contentTypeForFile(file)
+          contentType: contentTypeForFile(job.file)
         })
         done += 1
-        if (done % 25 === 0 || done === files.length) {
-          console.log(`已上传：${done}/${files.length}`)
+        if (done % 25 === 0 || done === jobs.length) {
+          console.log(`已上传：${done}/${jobs.length}`)
         }
       }
     }
