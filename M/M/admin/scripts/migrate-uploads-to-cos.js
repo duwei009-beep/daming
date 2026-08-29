@@ -8,6 +8,10 @@ const APPLY = args.has('--apply')
 const SKIP_UPLOAD = args.has('--skip-upload')
 const SKIP_CONFIG = args.has('--skip-config')
 const INCLUDE_LOCAL_STATIC = args.has('--include-local-static')
+const UPLOAD_CONCURRENCY = Math.max(
+  1,
+  Math.min(12, Number(process.env.COS_UPLOAD_CONCURRENCY || 6) || 6)
+)
 
 const adminRoot = path.resolve(__dirname, '..')
 const projectRoot = path.resolve(adminRoot, '..')
@@ -140,18 +144,26 @@ const main = async () => {
 
     if (APPLY) {
       let done = 0
-      for (const job of jobs) {
-        const body = await fs.readFile(job.file)
-        await cosStorage.uploadBuffer({
-          uploadPath: job.uploadPath,
-          body,
-          contentType: contentTypeForFile(job.file)
-        })
-        done += 1
-        if (done % 25 === 0 || done === jobs.length) {
-          console.log(`已上传：${done}/${jobs.length}`)
+      let cursor = 0
+      const worker = async () => {
+        while (cursor < jobs.length) {
+          const job = jobs[cursor]
+          cursor += 1
+          const body = await fs.readFile(job.file)
+          await cosStorage.uploadBuffer({
+            uploadPath: job.uploadPath,
+            body,
+            contentType: contentTypeForFile(job.file)
+          })
+          done += 1
+          if (done % 25 === 0 || done === jobs.length) {
+            console.log(`已上传：${done}/${jobs.length}`)
+          }
         }
       }
+      await Promise.all(
+        Array.from({ length: Math.min(UPLOAD_CONCURRENCY, jobs.length) }, () => worker())
+      )
     }
   }
 
