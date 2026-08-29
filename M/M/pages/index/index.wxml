@@ -1,4 +1,4 @@
-<view class="home page-shell">
+<view class="home page-shell" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --safe-bottom: {{safeBottom}}px;">
   <view class="top-scene-bg">
     <image src="{{assets.topBg}}" mode="scaleToFill"></image>
   </view>

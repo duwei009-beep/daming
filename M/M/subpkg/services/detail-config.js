@@ -105,11 +105,15 @@ const loadDetailConfig = async id => {
   }
 
   if (apiUrl) {
-    const response = await request({
-      url: buildRequestUrl(apiUrl, id),
-      method: 'GET'
-    })
-    remoteConfig = normalizeDetailConfig(findConfigById(getPayload(response), id))
+    try {
+      const response = await request({
+        url: buildRequestUrl(apiUrl, id),
+        method: 'GET'
+      })
+      remoteConfig = normalizeDetailConfig(findConfigById(getPayload(response), id))
+    } catch (error) {
+      console.warn('读取线上图鉴详情配置失败，已使用本地图鉴详情默认配置', error)
+    }
   }
 
   return {

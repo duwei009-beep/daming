@@ -113,22 +113,41 @@ const getMatchPercent = record => {
   return 92
 }
 
-const normalizeTestRecord = record => {
+const resolveIdentityCard = (identityType, options = {}) => {
+  const source = Array.isArray(options)
+    ? options
+    : (options.identityCards || options.identityMap || [])
+
+  if (Array.isArray(source)) {
+    return source.find(item => item && item.type === identityType) || null
+  }
+
+  if (source && typeof source === 'object') {
+    return source[identityType] || null
+  }
+
+  return null
+}
+
+const normalizeTestRecord = (record, options = {}) => {
   const identityType = record.identityType || record.type || record.resultType || (record.result || {}).type || 'elegant'
+  const identityCard = resolveIdentityCard(identityType, options) || {}
   const fallback = IDENTITY_FALLBACKS[identityType] || IDENTITY_FALLBACKS.elegant
   const createdAt = record.createdAt || record.finishedAt || record.time || nowText()
   const date = toDate(createdAt)
   const id = record.id || record.recordId || `tr-${date.getTime()}`
+  const result = record.result || {}
+  const configuredAvatar = identityCard.image || identityCard.avatar || (identityCard.result || {}).avatar
 
   return {
     ...record,
     id,
     recordId: record.recordId || id,
     identityType,
-    identityName: record.identityName || record.identity || (record.result || {}).title || fallback.name,
-    avatar: assetUrl(record.avatar || record.image || (record.result || {}).avatar || fallback.avatar),
-    outfit: record.outfit || record.costume || (record.result || {}).outfit || fallback.outfit,
-    feature: record.feature || record.features || (record.result || {}).feature || fallback.feature,
+    identityName: identityCard.title || identityCard.name || record.identityName || record.identity || result.title || fallback.name,
+    avatar: assetUrl(configuredAvatar || record.avatar || record.image || result.avatar || fallback.avatar),
+    outfit: identityCard.costume || record.outfit || record.costume || result.outfit || fallback.outfit,
+    feature: record.feature || record.features || result.feature || fallback.feature,
     status: record.status || '已完成',
     matchPercent: getMatchPercent(record),
     createdAt,
@@ -138,9 +157,9 @@ const normalizeTestRecord = record => {
   }
 }
 
-const saveTestRecord = record => {
+const saveTestRecord = (record, options = {}) => {
   if (!record) return null
-  const normalized = normalizeTestRecord(record)
+  const normalized = normalizeTestRecord(record, options)
   const rest = readTestRecords().filter(item => (
     item.id !== normalized.id
     && item.recordId !== normalized.recordId
@@ -149,10 +168,10 @@ const saveTestRecord = record => {
   return normalized
 }
 
-const mergeTestRecords = records => {
+const mergeTestRecords = (records, options = {}) => {
   const source = Array.isArray(records) ? records : []
   const merged = [...source, ...readTestRecords()].reduce((result, item) => {
-    const normalized = normalizeTestRecord(item)
+    const normalized = normalizeTestRecord(item, options)
     if (!result.some(record => record.id === normalized.id || record.recordId === normalized.recordId)) {
       result.push(normalized)
     }

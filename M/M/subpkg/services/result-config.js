@@ -53,7 +53,12 @@ const normalizeResultConfig = (config, type) => {
   }
 
   const profileConfig = pickByType(config, type)
-  const resultConfig = profileConfig.result || profileConfig
+  const resultConfig = profileConfig.result
+    ? {
+      ...profileConfig,
+      ...profileConfig.result
+    }
+    : profileConfig
 
   return {
     resultPage: config.resultPage || {},
@@ -65,6 +70,10 @@ const mergeResultConfig = (base, override) => ({
   resultPage: {
     ...(base.resultPage || {}),
     ...(override.resultPage || {}),
+    revealComplete: {
+      ...((base.resultPage || {}).revealComplete || {}),
+      ...((override.resultPage || {}).revealComplete || {})
+    },
     poster: {
       ...((base.resultPage || {}).poster || {}),
       ...((override.resultPage || {}).poster || {})
@@ -100,11 +109,15 @@ const loadResultConfig = async type => {
   }
 
   if (apiUrl) {
-    const response = await request({
-      url: buildRequestUrl(apiUrl, type),
-      method: 'GET'
-    })
-    remoteConfig = normalizeResultConfig(getPayload(response), type)
+    try {
+      const response = await request({
+        url: buildRequestUrl(apiUrl, type),
+        method: 'GET'
+      })
+      remoteConfig = normalizeResultConfig(getPayload(response), type)
+    } catch (error) {
+      console.warn('读取线上身份结果配置失败，已使用本地默认身份结果配置', error)
+    }
   }
 
   return mergeResultConfig(inlineConfig, remoteConfig)

@@ -1,4 +1,4 @@
-<view class="mine-page">
+<view class="mine-page" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --safe-bottom: {{safeBottom}}px;">
   <image class="mine-page-bg" src="{{assets.pageBg}}" mode="scaleToFill"></image>
 
   <view
@@ -9,7 +9,14 @@
   </view>
 
   <view class="profile-hero">
-    <view class="avatar-wrap">
+    <view
+      class="avatar-wrap"
+      bindtap="editProfile"
+      hover-class="mine-tap-active"
+      hover-stay-time="80"
+      aria-role="button"
+      aria-label="编辑个人资料"
+    >
       <image class="avatar" src="{{user.avatar}}" mode="aspectFill"></image>
       <image
         class="avatar-edit"
@@ -23,7 +30,14 @@
         <text class="profile-name">{{user.name}}</text>
         <text class="profile-flower">✿</text>
       </view>
-      <view class="profile-edit-row" bindtap="editProfile">
+      <view
+        class="profile-edit-row"
+        bindtap="editProfile"
+        hover-class="mine-tap-active"
+        hover-stay-time="80"
+        aria-role="button"
+        aria-label="编辑个人资料"
+      >
         <text>编辑个人资料</text>
         <text class="profile-arrow"></text>
       </view>
@@ -83,6 +97,9 @@
         <image class="favorite-frame" src="{{assets.sectionBg}}" mode="scaleToFill"></image>
         <image class="favorite-img" src="{{item.image}}" mode="aspectFit"></image>
         <text>{{item.name}}</text>
+      </view>
+      <view wx:if="{{!favorites.length}}" class="favorite-empty" catchtap="goFavorites">
+        <text>暂无收藏，去图鉴看看</text>
       </view>
     </view>
   </view>
@@ -170,3 +187,4 @@
     </view>
   </view>
 </view>
+<reward-claim-popup />

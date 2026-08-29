@@ -1,5 +1,6 @@
 const { costumes: costumeData } = require('../../data/costumes')
 const { assetUrl, withAssetUrls } = require('../../utils/assets')
+const { getDeviceLayout } = require('../../utils/layout')
 
 const costumes = withAssetUrls(costumeData)
 const homeAssets = {
@@ -13,6 +14,8 @@ const homeAssets = {
 Page({
   data: {
     statusBarHeight: 44,
+    viewportHeight: 667,
+    safeBottom: 0,
     assets: homeAssets,
     recommended: costumes[0],
     costumes: costumes.slice(0, 4),
@@ -24,17 +27,28 @@ Page({
     ]
   },
 
-  onLoad() {
-    const systemInfo = wx.getSystemInfoSync()
+  onResize() {
+    const layout = getDeviceLayout()
     this.setData({
-      statusBarHeight: systemInfo.statusBarHeight || 44
+      statusBarHeight: layout.statusBarHeight,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom
+    })
+  },
+
+  onLoad() {
+    const layout = getDeviceLayout()
+    this.setData({
+      statusBarHeight: layout.statusBarHeight,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom
     })
   },
 
   onShareAppMessage() {
     return {
       title: '3 分钟看懂明朝服饰，测测你的大明身份',
-      path: '/pages/index/index'
+      path: '/pages/quiz/quiz'
     }
   },
 

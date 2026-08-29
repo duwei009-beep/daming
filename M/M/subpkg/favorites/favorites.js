@@ -1,25 +1,16 @@
 const { assetUrl } = require('../../utils/assets')
+const { readFavorites, removeFavorite: deleteFavorite } = require('../../utils/favorites')
 const { loadMineConfig } = require('../../services/mine-config')
+const { getDeviceLayout } = require('../../utils/layout')
 
 const pageAssets = {
   favoriteSummaryIcon: assetUrl('/assets/images/mine/mine-favorite-summary-icon.png'),
+  cardFrame: assetUrl('/assets/images/favorites/favorites-card-frame.png'),
+  removeButton: assetUrl('/assets/images/favorites/favorites-remove-button.png'),
+  matchButton: assetUrl('/assets/images/favorites/favorites-match-button.png'),
   bottomLotus: assetUrl('/assets/images/mine/favorites-bottom-lotus.png'),
   recordTestIcon: assetUrl('/assets/images/mine/mine-record-test-icon.png'),
   recordHistoryIcon: assetUrl('/assets/images/mine/mine-record-history-icon.png')
-}
-
-const mergeListByKey = (baseList, overrideList, key) => {
-  if (!Array.isArray(overrideList) || !overrideList.length) return baseList
-
-  const overrideMap = overrideList.reduce((result, item) => {
-    if (item && item[key]) result[item[key]] = item
-    return result
-  }, {})
-
-  return baseList.map(item => ({
-    ...item,
-    ...(overrideMap[item[key]] || {})
-  }))
 }
 
 Page({
@@ -27,7 +18,8 @@ Page({
     assets: pageAssets,
     statusBarHeight: 44,
     navHeight: 132,
-    managing: false,
+    viewportHeight: 667,
+    safeBottom: 0,
     tabs: [
       {
         label: '服饰',
@@ -45,48 +37,33 @@ Page({
         iconClass: 'history'
       }
     ],
-    favorites: [
-      {
-        id: 'mamian',
-        name: '马面裙',
-        image: assetUrl('/assets/images/quiz/result-outfit-mamian.png'),
-        imageClass: 'mamian',
-        tags: ['明制', '日常穿搭'],
-        date: '2024-05-20'
-      },
-      {
-        id: 'bijia',
-        name: '比甲',
-        image: assetUrl('/assets/images/quiz/result-outfit-bijia.png'),
-        imageClass: 'bijia',
-        tags: ['宋制', '书香文雅'],
-        date: '2024-05-19'
-      },
-      {
-        id: 'yuanling',
-        name: '圆领袍',
-        image: assetUrl('/assets/images/mine/mine-favorite-yuanling.png'),
-        imageClass: 'yuanling',
-        tags: ['明制', '优雅气质'],
-        date: '2024-05-18'
-      }
-    ]
+    favorites: []
+  },
+
+  onResize() {
+    const layout = getDeviceLayout()
+    this.setData({
+      statusBarHeight: layout.statusBarHeight,
+      navHeight: layout.navHeight,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom
+    })
   },
 
   onLoad() {
-    let statusBarHeight = 44
-    let navHeight = 132
-
-    try {
-      const systemInfo = wx.getSystemInfoSync()
-      statusBarHeight = systemInfo.statusBarHeight || 44
-      navHeight = statusBarHeight + 88
-    } catch (error) {
-      console.warn('读取设备信息失败，使用默认导航高度', error)
-    }
-
-    this.setData({ statusBarHeight, navHeight })
+    const layout = getDeviceLayout()
+    this.setData({
+      statusBarHeight: layout.statusBarHeight,
+      navHeight: layout.navHeight,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom
+    })
     this.loadBackendConfig()
+    this.syncFavorites()
+  },
+
+  onShow() {
+    this.syncFavorites()
   },
 
   async loadBackendConfig() {
@@ -96,12 +73,19 @@ Page({
         assets: {
           ...this.data.assets,
           ...(config.pageImages || {})
-        },
-        favorites: mergeListByKey(this.data.favorites, config.favorites, 'id')
+        }
       })
+      this.syncFavorites()
     } catch (error) {
-      console.warn('璇诲彇鏀惰棌椤靛悗鍙伴厤缃け璐ワ紝浣跨敤榛樿閰嶇疆', error)
+      console.warn('读取收藏页后台配置失败，使用默认配置', error)
+      this.syncFavorites()
     }
+  },
+
+  syncFavorites() {
+    this.setData({
+      favorites: readFavorites()
+    })
   },
 
   goBack() {
@@ -111,10 +95,6 @@ Page({
       return
     }
     wx.switchTab({ url: '/pages/mine/mine' })
-  },
-
-  toggleManage() {
-    this.setData({ managing: !this.data.managing })
   },
 
   removeFavorite(event) {
@@ -128,9 +108,8 @@ Page({
       confirmColor: '#a22a1d',
       success: (result) => {
         if (!result.confirm) return
-        this.setData({
-          favorites: this.data.favorites.filter((favorite) => favorite.id !== id)
-        })
+        deleteFavorite(id)
+        this.syncFavorites()
         wx.showToast({ title: '已取消收藏', icon: 'none' })
       }
     })
@@ -138,6 +117,6 @@ Page({
 
   goDetail(event) {
     const id = event.currentTarget.dataset.id
-    wx.navigateTo({ url: `/subpkg/detail/detail?id=${id}` })
+    wx.navigateTo({ url: `/subpkg/detail/detail?id=${encodeURIComponent(id)}` })
   }
 })

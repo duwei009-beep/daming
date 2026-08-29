@@ -3,28 +3,72 @@
   "packOptions": {
     "ignore": [
       {
-        "type": "folder",
-        "value": "admin"
+        "value": "admin",
+        "type": "folder"
       },
       {
-        "type": "folder",
-        "value": "assets/images/home"
+        "value": "assets",
+        "type": "folder"
       },
       {
-        "type": "folder",
-        "value": "assets/images/quiz"
+        "value": "data",
+        "type": "folder"
       },
       {
-        "type": "folder",
-        "value": "assets/images/mine"
+        "value": "subpkg/assets",
+        "type": "folder"
       },
       {
-        "type": "folder",
-        "value": "subpkg/assets/images"
+        "value": "subpkg/beta-benefit/assets",
+        "type": "folder"
       },
       {
-        "type": "folder",
-        "value": "pages/index"
+        "value": "subpkg/feedback/assets",
+        "type": "folder"
+      },
+      {
+        "value": "subpkg/identity-gallery/assets",
+        "type": "folder"
+      },
+      {
+        "value": "subpkg/invite/assets",
+        "type": "folder"
+      },
+      {
+        "value": "pages/index",
+        "type": "folder"
+      },
+      {
+        "value": "output",
+        "type": "folder"
+      },
+      {
+        "value": "tmp",
+        "type": "folder"
+      },
+      {
+        "value": "docs",
+        "type": "folder"
+      },
+      {
+        "value": "refs_yishan",
+        "type": "folder"
+      },
+      {
+        "value": "tools",
+        "type": "folder"
+      },
+      {
+        "value": "__pycache__",
+        "type": "folder"
+      },
+      {
+        "value": ".codex_probe.js",
+        "type": "file"
+      },
+      {
+        "value": "render_miangguan_comparison.ps1",
+        "type": "file"
       }
     ],
     "include": []
@@ -70,7 +114,7 @@
     "localPlugins": false,
     "disableUseStrict": false,
     "useCompilerPlugins": false,
-    "condition": false,
+    "condition": true,
     "swc": false,
     "disableSWC": true
   },
@@ -78,7 +122,27 @@
   "libVersion": "3.16.1",
   "appid": "wxa0af100ade6dab65",
   "projectname": "ming-clothing-miniapp",
-  "condition": {},
+  "condition": {
+    "miniprogram": {
+      "current": 0,
+      "list": [
+        {
+          "id": -1,
+          "name": "身份匹配页-停留",
+          "pathName": "subpkg/reveal/reveal",
+          "query": "type=bright&stay=1",
+          "scene": null
+        },
+        {
+          "id": -1,
+          "name": "身份匹配完成-停留",
+          "pathName": "subpkg/reveal/reveal",
+          "query": "type=bright&stage=complete&stay=1",
+          "scene": null
+        }
+      ]
+    }
+  },
   "simulatorPluginLibVersion": {},
   "editorSetting": {}
 }

@@ -1,4 +1,4 @@
-<view class="atlas-page">
+<view class="atlas-page" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --header-height: {{headerHeight}}px; --safe-bottom: {{safeBottom}}px;">
   <view class="atlas-top-bg">
     <image src="{{assets.topBg}}" mode="scaleToFill"></image>
   </view>
@@ -29,39 +29,33 @@
       <image class="search-button" src="{{assets.searchButton}}" mode="aspectFit" bindtap="handleSearch"></image>
     </view>
 
-    <view class="mode-filter">
-      <view wx:for="{{modeFilters}}" wx:key="key" class="mode-item" data-key="{{item.key}}" bindtap="selectMode">
-        <image
-          class="mode-item-image"
-          src="{{activeMode === item.key ? item.activeImage : item.image}}"
-          mode="scaleToFill"
-        ></image>
+    <scroll-view class="mode-filter" scroll-x enhanced show-scrollbar="{{false}}">
+      <view class="filter-scroll-row">
+      <view wx:for="{{modeFilters}}" wx:key="key" class="mode-item {{activeMode === item.key ? 'active' : ''}}" data-key="{{item.key}}" bindtap="selectMode">
         <text class="mode-item-label {{activeMode === item.key ? 'active' : ''}}">{{item.label}}</text>
       </view>
-    </view>
+      </view>
+    </scroll-view>
 
-    <view class="sub-filter">
-      <view wx:for="{{categoryFilters}}" wx:key="key" class="sub-item" data-key="{{item.key}}" bindtap="selectCategory">
-        <image
-          class="sub-item-image"
-          src="{{activeCategory === item.key ? item.activeImage : item.image}}"
-          mode="scaleToFill"
-        ></image>
+    <scroll-view wx:if="{{visibleCategoryFilters.length}}" class="sub-filter" scroll-x enhanced show-scrollbar="{{false}}">
+      <view class="filter-scroll-row">
+      <view wx:for="{{visibleCategoryFilters}}" wx:key="key" class="sub-item {{activeCategory === item.key ? 'active' : ''}}" data-key="{{item.key}}" bindtap="selectCategory">
         <text class="sub-item-label {{activeCategory === item.key ? 'active' : ''}}">{{item.label}}</text>
       </view>
-    </view>
+      </view>
+    </scroll-view>
 
     <view class="info-card">
       <image class="info-card-bg" src="{{assets.infoBg}}" mode="scaleToFill"></image>
       <text class="info-icon">i</text>
-      <text class="info-text">当前分类：{{activeModeLabel}}　可查看{{infoRange}}</text>
+      <text class="info-text">{{activeModeInfoText}}</text>
     </view>
 
     <view class="atlas-grid">
       <view class="atlas-item" wx:for="{{visibleCostumes}}" wx:key="id" data-id="{{item.id}}" bindtap="goDetail">
         <image class="item-frame" src="{{assets.itemFrame}}" mode="scaleToFill"></image>
         <view class="item-art">
-          <image wx:if="{{item.image}}" class="item-img" src="{{item.image}}" mode="aspectFit"></image>
+          <image wx:if="{{item.image}}" class="item-img" src="{{item.image}}" mode="aspectFill"></image>
           <view wx:else class="garment-visual atlas-visual">
             <view class="{{item.visualClass}}"></view>
           </view>
@@ -72,3 +66,4 @@
 
   </view>
 </view>
+<reward-claim-popup />

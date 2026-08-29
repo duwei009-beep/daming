@@ -1,11 +1,11 @@
 .mine-page {
   position: relative;
-  min-height: 100vh;
-  padding: 0 28rpx calc(114rpx + env(safe-area-inset-bottom));
-  overflow: hidden;
+  min-height: var(--viewport-height, 100vh);
+  padding: 0 28rpx calc(114rpx + var(--safe-bottom, 0px));
+  overflow-x: hidden;
   color: #321c12;
   background: #fff7ea;
-  font-family: "STKaiti", "KaiTi", "Songti SC", "STSong", serif;
+  font-family: "MingWenKai", "STKaiti", "KaiTi", "Songti SC", "STSong", serif;
 }
 
 .mine-page-bg {
@@ -333,6 +333,19 @@
   color: #3a2013;
   font-size: 22rpx;
   text-align: center;
+}
+
+.favorite-empty {
+  grid-column: span 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 168rpx;
+  color: rgba(86, 53, 31, 0.68);
+  font-size: 24rpx;
+  border: 1rpx dashed rgba(199, 143, 75, 0.5);
+  border-radius: 18rpx;
+  background: rgba(255, 248, 232, 0.44);
 }
 
 .records-section {

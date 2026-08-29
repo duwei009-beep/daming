@@ -1,177 +1,100 @@
-<view class="detail-page">
-  <image class="detail-page-bg" src="{{pageImages.pageBg}}" mode="scaleToFill"></image>
+<view class="detail-page" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --nav-height: {{navHeight}}px; --safe-bottom: {{safeBottom}}px;">
+  <image wx:if="{{pageImages.pageBg}}" class="detail-page-bg" src="{{pageImages.pageBg}}" mode="aspectFill"></image>
 
-  <view
-    class="detail-nav"
-    style="height: {{navHeight}}px; padding-top: {{statusBarHeight}}px;"
-  >
+  <view class="detail-nav" style="height: {{navHeight}}px; padding-top: {{statusBarHeight}}px;">
     <view class="back-btn" bindtap="goBack" aria-label="返回"></view>
     <text class="nav-title">图鉴详情</text>
   </view>
 
-  <view class="detail-top-panel" style="height: {{panelLayout.top}}px;">
-    <image
-      class="detail-top-panel-bg"
-      src="{{pageImages.topPanelBg}}"
-      mode="scaleToFill"
-    ></image>
-    <image
-      wx:if="{{topSection.brandImage}}"
-      class="detail-brand-title"
-      src="{{topSection.brandImage}}"
-      mode="aspectFit"
-    ></image>
+  <scroll-view class="detail-scroll" scroll-y enhanced show-scrollbar="{{false}}">
+    <view class="detail-content">
+      <view class="hero-card soft-card">
+        <image wx:if="{{pageImages.topFrameBg}}" class="hero-card-bg" src="{{pageImages.topFrameBg}}" mode="scaleToFill"></image>
+        <view class="hero-image-wrap" data-image="{{heroImage}}" bindtap="previewImage">
+          <image wx:if="{{heroImage}}" class="hero-image" src="{{heroImage}}" mode="{{topSection.imageMode}}"></image>
+          <view wx:else class="hero-placeholder">服</view>
+        </view>
 
-    <view class="detail-copy" wx:if="{{topSection}}">
-      <text class="detail-costume-title">{{topSection.title}}</text>
-      <text class="detail-costume-subtitle">{{topSection.subtitle}}</text>
-      <view class="detail-tag-list">
-        <text
-          class="detail-tag"
-          wx:for="{{topSection.tags}}"
-          wx:key="*this"
-        >{{item}}</text>
-      </view>
-      <text class="detail-description">{{topSection.description}}</text>
-    </view>
-
-    <view class="detail-main-image-wrap">
-      <image
-        wx:if="{{activeImage}}"
-        class="detail-main-image"
-        src="{{activeImage}}"
-        mode="{{topSection.imageMode}}"
-      ></image>
-    </view>
-
-    <scroll-view
-      class="detail-gallery"
-      scroll-x
-      enable-flex
-      enhanced
-      show-scrollbar="{{false}}"
-      wx:if="{{topSection.images.length}}"
-    >
-      <view class="detail-gallery-list">
-        <view
-          class="detail-gallery-item {{activeImageIndex === index ? 'active' : ''}}"
-          wx:for="{{topSection.images}}"
-          wx:key="*this"
-          data-index="{{index}}"
-          bindtap="switchTopImage"
-        >
-          <image
-            class="detail-gallery-image"
-            src="{{item}}"
-            mode="{{topSection.imageMode}}"
-          ></image>
+        <view class="hero-title-panel">
+          <view class="hero-title-box">
+            <text class="hero-title-text">{{topSection.title}}</text>
+          </view>
+          <text wx:if="{{periodBadge}}" class="hero-period-badge">{{periodBadge}}</text>
+          <view class="hero-flower">✽</view>
         </view>
       </view>
-    </scroll-view>
-  </view>
 
-  <view class="detail-info-row" style="height: {{panelLayout.info}}px;">
-    <view class="detail-info-panel detail-info-panel-narrow">
-      <image
-        class="detail-info-panel-bg"
-        src="{{pageImages.panelNarrowBg}}"
-        mode="scaleToFill"
-      ></image>
-      <image
-        class="detail-section-icon"
-        src="{{pageImages.sectionIcon}}"
-        mode="aspectFit"
-      ></image>
-      <text class="detail-section-title">服饰档案</text>
-    </view>
-    <view class="detail-info-panel detail-info-panel-wide">
-      <image
-        class="detail-info-panel-bg"
-        src="{{pageImages.panelWideBg}}"
-        mode="scaleToFill"
-      ></image>
-      <image
-        class="detail-section-icon"
-        src="{{pageImages.sectionIcon}}"
-        mode="aspectFit"
-      ></image>
-      <text class="detail-section-title">结构细节</text>
-    </view>
-  </view>
-
-  <view
-    class="detail-lower-panel detail-culture-panel"
-    style="height: {{panelLayout.culture}}px;"
-  >
-    <image
-      class="detail-lower-panel-bg"
-      src="{{pageImages.culturePanelBg}}"
-      mode="scaleToFill"
-    ></image>
-    <image
-      class="detail-section-icon"
-      src="{{pageImages.sectionIcon}}"
-      mode="aspectFit"
-    ></image>
-    <text class="detail-section-title">文化解读</text>
-  </view>
-
-  <view
-    class="detail-lower-panel detail-outfit-panel"
-    style="height: {{panelLayout.outfit}}px;"
-  >
-    <image
-      class="detail-lower-panel-bg"
-      src="{{pageImages.outfitPanelBg}}"
-      mode="scaleToFill"
-    ></image>
-    <image
-      class="detail-section-icon"
-      src="{{pageImages.sectionIcon}}"
-      mode="aspectFit"
-    ></image>
-    <text class="detail-section-title">适合搭配</text>
-  </view>
-
-  <view
-    class="detail-lower-panel detail-related-panel"
-    style="height: {{panelLayout.related}}px;"
-  >
-    <image
-      class="detail-lower-panel-bg"
-      src="{{pageImages.relatedPanelBg}}"
-      mode="scaleToFill"
-    ></image>
-    <image
-      class="detail-section-icon"
-      src="{{pageImages.sectionIcon}}"
-      mode="aspectFit"
-    ></image>
-    <text class="detail-section-title">相关推荐</text>
-  </view>
-
-  <view
-    class="detail-menu-space"
-    style="height: {{panelLayout.menu}}px;"
-  ></view>
-
-  <view class="detail-bottom-actions">
-    <view class="detail-bottom-actions-inner">
-      <view class="detail-bottom-action action-wardrobe" bindtap="toggleWardrobe">
-        <image src="{{pageImages.actionWardrobe}}" mode="aspectFit"></image>
+      <view class="info-strip soft-card">
+        <view class="info-item" wx:for="{{detailInfoCards}}" wx:key="label">
+          <view class="info-icon">
+            <image wx:if="{{item.iconImage}}" class="info-icon-image" src="{{item.iconImage}}" mode="aspectFit"></image>
+            <text wx:else>{{item.icon}}</text>
+          </view>
+          <view class="info-body">
+            <text class="info-label">{{item.label}}</text>
+            <text class="info-value">{{item.value}}</text>
+          </view>
+        </view>
       </view>
 
-      <view class="detail-bottom-action action-favorite" bindtap="toggleFavorite">
-        <image src="{{pageImages.actionFavorite}}" mode="aspectFit"></image>
+      <view wx:if="{{structureParts.length}}" class="composition-panel soft-card">
+        <view class="section-heading">
+          <text class="heading-diamond">◆</text>
+          <text>组成</text>
+        </view>
+        <scroll-view class="composition-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+          <view class="composition-row">
+            <view class="composition-item" wx:for="{{structureParts}}" wx:key="name">
+              <view class="composition-image-wrap" data-image="{{item.image}}" bindtap="previewImage">
+                <image wx:if="{{item.image}}" class="composition-image" src="{{item.image}}" mode="aspectFit"></image>
+                <text wx:else class="composition-placeholder">{{item.icon}}</text>
+              </view>
+              <text class="composition-name">{{item.name}}</text>
+            </view>
+          </view>
+        </scroll-view>
       </view>
 
-      <button class="detail-bottom-action action-share" open-type="share">
-        <image src="{{pageImages.actionShare}}" mode="aspectFit"></image>
-      </button>
+      <view class="usage-grid">
+        <view class="usage-card soft-card">
+          <image wx:if="{{pageImages.wearerCardBg}}" class="usage-card-bg" src="{{pageImages.wearerCardBg}}" mode="scaleToFill"></image>
+          <view class="usage-heading">
+            <view class="usage-icon">
+              <image wx:if="{{pageImages.wearerIcon}}" class="usage-icon-image" src="{{pageImages.wearerIcon}}" mode="aspectFit"></image>
+              <text wx:else>人</text>
+            </view>
+            <text>谁穿</text>
+          </view>
+          <text class="usage-text">{{wearerText}}</text>
+          <text class="usage-watermark">{{wearerInitial}}</text>
+        </view>
 
-      <view class="detail-bottom-action action-related" bindtap="goRelated">
-        <image src="{{pageImages.actionRelated}}" mode="aspectFit"></image>
+        <view class="usage-card soft-card">
+          <image wx:if="{{pageImages.whenWearCardBg}}" class="usage-card-bg" src="{{pageImages.whenWearCardBg}}" mode="scaleToFill"></image>
+          <view class="usage-heading">
+            <view class="usage-icon">
+              <image wx:if="{{pageImages.whenWearIcon}}" class="usage-icon-image" src="{{pageImages.whenWearIcon}}" mode="aspectFit"></image>
+              <text wx:else>历</text>
+            </view>
+            <text>什么时候穿</text>
+          </view>
+          <text class="usage-text">{{sceneText}}</text>
+          <text class="usage-watermark scene">礼</text>
+        </view>
       </view>
     </view>
+  </scroll-view>
+
+  <view class="detail-actions">
+    <view class="bottom-action {{favorite ? 'active' : ''}}" bindtap="toggleFavorite">
+      <text class="bottom-action-icon">{{favorite ? '★' : '☆'}}</text>
+      <text class="bottom-action-text">{{favorite ? '已收藏' : secondaryActionText}}</text>
+    </view>
+    <view class="action-divider"></view>
+    <button class="bottom-action share-action" open-type="share">
+      <text class="bottom-action-icon">↗</text>
+      <text class="bottom-action-text">分享图鉴</text>
+    </button>
   </view>
 </view>
+<reward-claim-popup />

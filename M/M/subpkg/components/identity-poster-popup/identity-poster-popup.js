@@ -8,6 +8,7 @@ const QR_X = 500
 const QR_Y = 1065
 const QR_SIZE = 142
 const { assetUrl, withAssetUrls } = require('../../../utils/assets')
+const { getDeviceLayout } = require('../../../utils/layout')
 
 const DEFAULT_POSTER_DATA = {
   identityName: '',
@@ -15,6 +16,7 @@ const DEFAULT_POSTER_DATA = {
   tags: [],
   characterImage: '',
   identityImage: '',
+  rewardImage: '',
   bottomImage: assetUrl('/subpkg/assets/images/quiz/poster-qr-footer.png'),
   brandImage: assetUrl('/subpkg/assets/images/quiz/poster-brand-footer.png'),
   qrcode: '',
@@ -38,6 +40,10 @@ const promisify = (api, options = {}) => new Promise((resolve, reject) => {
     fail: reject
   })
 })
+
+const isCancelSaveError = error => /cancel|auth deny|authorize/i.test(
+  String((error && (error.errMsg || error.message)) || error || '')
+)
 
 Component({
   properties: {
@@ -77,6 +83,12 @@ Component({
     }
   },
 
+  pageLifetimes: {
+    resize() {
+      if (this.properties.show) this.refreshView()
+    }
+  },
+
   methods: {
     noop() {},
 
@@ -105,20 +117,14 @@ Component({
         identityNameClass = 'is-long'
       }
 
-      let windowWidth = 375
-      let windowHeight = 812
-
-      try {
-        const info = wx.getSystemInfoSync()
-        windowWidth = info.windowWidth || windowWidth
-        windowHeight = info.windowHeight || windowHeight
-      } catch (error) {
-        console.warn('读取海报弹窗尺寸失败，使用默认尺寸', error)
-      }
+      const layout = getDeviceLayout()
+      const windowWidth = layout.windowWidth
+      const windowHeight = layout.viewportHeight
 
       const baseWidth = windowWidth * 680 / 750
       const maxWidth = windowWidth - 32
-      const maxPosterHeight = Math.max(420, windowHeight - 118)
+      const availableHeight = windowHeight - layout.safeBottom - 48
+      const maxPosterHeight = Math.max(320, availableHeight)
       const previewWidth = Math.min(baseWidth, maxWidth, maxPosterHeight / POSTER_RATIO)
       const previewHeight = previewWidth * POSTER_RATIO
 
@@ -133,6 +139,12 @@ Component({
 
     closePopup() {
       if (this.data.saving) return
+      this.triggerEvent('close')
+    },
+
+    cancelSave() {
+      if (this.data.saving) return
+      this.triggerEvent('save-cancel', { source: 'poster-cancel-button' })
       this.triggerEvent('close')
     },
 
@@ -152,6 +164,17 @@ Component({
         this.triggerEvent('save', { tempFilePath })
       } catch (error) {
         console.error('保存身份海报失败', error)
+        if (isCancelSaveError(error)) {
+          this.triggerEvent('save-cancel', {
+            source: 'album-save-cancel',
+            message: (error && (error.errMsg || error.message)) || ''
+          })
+          wx.showToast({
+            title: '已取消保存',
+            icon: 'none'
+          })
+          return
+        }
         wx.showToast({
           title: '保存失败，请检查相册权限',
           icon: 'none',
@@ -224,6 +247,8 @@ Component({
         this.getRequiredCanvasImage(canvas, data.qrcode, '小程序二维码')
       ])
 
+      const rewardImage = await this.getCanvasImage(canvas, data.rewardImage).catch(() => null)
+
       ctx.clearRect(0, 0, POSTER_WIDTH, POSTER_HEIGHT)
       ctx.fillStyle = '#F7E8C8'
       ctx.fillRect(0, 0, POSTER_WIDTH, POSTER_HEIGHT)
@@ -236,6 +261,9 @@ Component({
         POSTER_WIDTH,
         BOTTOM_HEIGHT
       )
+      if (rewardImage) {
+        this.drawImageContain(ctx, rewardImage, 50, IDENTITY_HEIGHT + 18, 290, 200)
+      }
       ctx.drawImage(qrcode, QR_X, QR_Y, QR_SIZE, QR_SIZE)
       ctx.drawImage(
         brandImage,

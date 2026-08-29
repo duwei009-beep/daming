@@ -1,21 +1,150 @@
 const { landing, answerPage, questions, identityCards } = require('../../data/quiz')
-const { withAssetUrls } = require('../../utils/assets')
+const { assetUrl, withAssetUrls } = require('../../utils/assets')
 const { loadQuizConfig } = require('../../services/quiz-config')
 const { syncTestRecord } = require('../../services/test-record-sync')
 const { createEventId, trackEvent } = require('../../services/analytics')
+const { getHeaderMetrics } = require('../../utils/layout')
 
 const landingView = withAssetUrls(landing)
 const answerPageView = withAssetUrls(answerPage)
 const questionsView = withAssetUrls(questions)
 const identityCardsView = withAssetUrls(identityCards)
+const limitedRewardView = withAssetUrls({
+  enabled: true,
+  totalQuota: 200,
+  claimedCount: 0,
+  remainingCount: 200,
+  visible: true,
+  title: '限量周边 · 前200名专享',
+  heading: '邀请好友一起测试大明身份',
+  highlight: '前200名即可获得精美周边！',
+  footer: '传承明风文化 · 共探大明风华',
+  remainingLabel: '剩余数量',
+  unit: '份',
+  soldOutText: '送完即止',
+  sideText: '数量有限 先到先得',
+  backgroundImage: '/uploads/static/quiz/limited-reward-background.png',
+  rewardImage: ''
+})
+
+const QUIZ_AUTOSTART_KEY = 'ming_quiz_autostart'
 
 const pad = value => String(value).padStart(2, '0')
 
 const formatDateTime = (date = new Date()) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 
-const getMatchPercent = (finalType, answers) => {
+const DEFAULT_IDENTITY_TYPE = 'jiangnan_shizu_xiaojie'
+
+const normalizeScoreMap = value => {
+  if (!value) return {}
+  if (Array.isArray(value)) {
+    return value.reduce((result, item) => {
+      if (typeof item === 'string') {
+        result[item] = (result[item] || 0) + 1
+        return result
+      }
+      if (item && typeof item === 'object') {
+        const key = item.key || item.tag || item.name || item.type
+        if (key) result[key] = (result[key] || 0) + (Number(item.weight || item.score) || 1)
+      }
+      return result
+    }, {})
+  }
+  if (typeof value === 'object') {
+    return Object.keys(value).reduce((result, key) => {
+      const score = Number(value[key])
+      result[key] = Number.isFinite(score) ? score : 1
+      return result
+    }, {})
+  }
+  return {}
+}
+
+const addScoreMap = (target, source, multiplier = 1) => {
+  Object.keys(source || {}).forEach((key) => {
+    target[key] = (target[key] || 0) + source[key] * multiplier
+  })
+}
+
+const getAnswerOption = (answerType, question = {}) => {
+  const options = Array.isArray(question.options) ? question.options : []
+  return options.find(option => option && option.type === answerType) || null
+}
+
+const fallbackPickType = answers => {
+  const scores = (Array.isArray(answers) ? answers : []).reduce((all, type) => {
+    if (type) all[type] = (all[type] || 0) + 1
+    return all
+  }, {})
+  return Object.keys(scores).sort((a, b) => scores[b] - scores[a])[0] || DEFAULT_IDENTITY_TYPE
+}
+
+const calculateIdentityScores = (answers, questionsData = [], identities = []) => {
+  const safeAnswers = Array.isArray(answers) ? answers : []
+  const selectedOptions = safeAnswers
+    .map((answerType, index) => getAnswerOption(answerType, questionsData[index] || {}))
+    .filter(Boolean)
+  const tagScores = {}
+  const identityScores = {}
+  let hasAdvancedScores = false
+
+  selectedOptions.forEach((option) => {
+    const optionTags = normalizeScoreMap(option.scoreTags || option.tags)
+    const optionIdentityScores = normalizeScoreMap(option.identityScores || option.scoreTypes)
+
+    if (Object.keys(optionTags).length || Object.keys(optionIdentityScores).length) {
+      hasAdvancedScores = true
+    }
+
+    addScoreMap(tagScores, optionTags)
+    addScoreMap(identityScores, optionIdentityScores)
+    if (option.type) {
+      identityScores[option.type] = (identityScores[option.type] || 0) + 2
+    }
+  })
+
+  const ranked = (Array.isArray(identities) ? identities : [])
+    .filter(identity => identity && identity.type)
+    .map((identity, index) => {
+      const identityTagWeights = normalizeScoreMap(identity.scoreTags || identity.matchTags || identity.tags)
+      let score = identityScores[identity.type] || 0
+      Object.keys(identityTagWeights).forEach((tag) => {
+        score += (tagScores[tag] || 0) * identityTagWeights[tag]
+      })
+      if (
+        identity.collectionRarity === 'legendary'
+        && ((tagScores.legendary || 0) < 5 || (tagScores.royal || 0) < 6)
+      ) {
+        score -= 55
+      }
+      return {
+        type: identity.type,
+        score,
+        directScore: identityScores[identity.type] || 0,
+        order: Number(identity.order || index + 1) || index + 1
+      }
+    })
+    .sort((a, b) => (
+      b.score - a.score
+      || b.directScore - a.directScore
+      || a.order - b.order
+    ))
+
+  return { ranked, hasAdvancedScores }
+}
+
+const getMatchPercent = (finalType, answers, questionsData = questionsView, identities = identityCardsView) => {
   const safeAnswers = Array.isArray(answers) ? answers : []
   if (!safeAnswers.length) return 92
+  const { ranked, hasAdvancedScores } = calculateIdentityScores(safeAnswers, questionsData, identities)
+
+  if (hasAdvancedScores && ranked.length) {
+    const current = ranked.find(item => item.type === finalType) || ranked[0]
+    const second = ranked.find(item => item.type !== current.type)
+    const lead = current.score - (second ? second.score : 0)
+    return Math.min(96, Math.max(78, Math.round(82 + Math.min(10, current.score / 12) + Math.min(6, lead / 8))))
+  }
+
   const matchCount = safeAnswers.filter(type => type === finalType).length
   return Math.min(92, Math.max(42, Math.round(42 + (matchCount / safeAnswers.length) * 50)))
 }
@@ -36,6 +165,12 @@ const getQuestionView = (
     ? question.titleLines
     : [question.title || '']
   const prologue = question.prologue || answerPageData.prologueText || ''
+  const prologueLines = Array.isArray(question.prologueLines) && question.prologueLines.length
+    ? question.prologueLines
+    : String(prologue)
+      .split(/\r?\n/)
+      .map(item => item.trim())
+      .filter(Boolean)
   const tipTitle = question.tipTitle || answerPageData.tipTitle || ''
   const tipText = question.tipText || answerPageData.tipText || ''
   const options = (question.options || []).map((option, optionIndex) => ({
@@ -45,7 +180,7 @@ const getQuestionView = (
     selected: optionIndex === selectedOptionIndex
   }))
 
-  return Object.assign({}, question, { titleLines, prologue, tipTitle, tipText, options })
+  return Object.assign({}, question, { titleLines, prologue, prologueLines, tipTitle, tipText, options })
 }
 
 const getProgressView = (currentNumber, total, answerPageData = answerPageView) => {
@@ -91,8 +226,15 @@ Page({
   data: {
     statusBarHeight: 44,
     headerHeight: 132,
+    viewportHeight: 667,
+    safeBottom: 0,
     started: false,
+    showBetaBenefitFloat: true,
+    assets: {
+      betaBenefitFloat: assetUrl('/assets/images/beta-benefit-float.png')
+    },
     landing: landingView,
+    limitedReward: limitedRewardView,
     answerPage: answerPageView,
     identityCards: identityCardsView,
     questions: questionsView,
@@ -106,20 +248,23 @@ Page({
     answers: []
   },
 
-  onLoad() {
-    let statusBarHeight = 44
-    let headerHeight = 132
-    try {
-      const systemInfo = wx.getSystemInfoSync()
-      statusBarHeight = systemInfo.statusBarHeight || 44
-      const windowWidth = systemInfo.windowWidth || 375
-      headerHeight = statusBarHeight + (172 * windowWidth / 750)
-    } catch (error) {
-      console.warn('读取设备状态栏高度失败，使用默认高度', error)
-    }
+  onResize() {
+    const layout = getHeaderMetrics(172)
     this.setData({
-      statusBarHeight,
-      headerHeight
+      statusBarHeight: layout.statusBarHeight,
+      headerHeight: layout.headerHeight,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom
+    })
+  },
+
+  onLoad() {
+    const layout = getHeaderMetrics(172)
+    this.setData({
+      statusBarHeight: layout.statusBarHeight,
+      headerHeight: layout.headerHeight,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom
     })
     this.loadBackendConfig()
   },
@@ -135,10 +280,15 @@ Page({
       const nextIdentityCards = Array.isArray(config.identityCards) && config.identityCards.length
         ? config.identityCards
         : this.data.identityCards
+      const nextLimitedReward = {
+        ...this.data.limitedReward,
+        ...(config.limitedReward || {})
+      }
       const questionTotal = getQuestionTotal(nextAnswerPage, nextQuestions)
 
       this.setData({
         landing: nextLanding,
+        limitedReward: nextLimitedReward,
         answerPage: nextAnswerPage,
         identityCards: nextIdentityCards,
         questions: nextQuestions,
@@ -151,8 +301,9 @@ Page({
         ),
         ...getProgressView(this.data.currentNumber || 1, questionTotal, nextAnswerPage)
       })
+      this._hasLoadedConfig = true
     } catch (error) {
-      console.warn('璇诲彇娴嬭瘯椤靛悗鍙伴厤缃け璐ワ紝浣跨敤榛樿閰嶇疆', error)
+      console.warn('读取测试页后台配置失败，使用默认配置', error)
     }
   },
 
@@ -177,6 +328,11 @@ Page({
   },
 
   onShow() {
+    const shouldAutoStart = wx.getStorageSync(QUIZ_AUTOSTART_KEY) === true
+    if (shouldAutoStart) {
+      wx.setStorageSync(QUIZ_AUTOSTART_KEY, false)
+    }
+
     const tabBar = this.getTabBar && this.getTabBar()
     if (tabBar) {
       tabBar.setData({ selected: 0 })
@@ -199,6 +355,22 @@ Page({
     this.quizRunId = ''
     this.homeViewId = createEventId('home')
     trackEvent('home_view', { entityId: this.homeViewId })
+
+    if (this._hasLoadedConfig) {
+      this.loadBackendConfig()
+    }
+
+    if (shouldAutoStart) {
+      this.startQuiz()
+    }
+  },
+
+  openLimitedReward() {
+    wx.navigateTo({ url: '/subpkg/beta-benefit/beta-benefit' })
+  },
+
+  closeBetaBenefitFloat() {
+    this.setData({ showBetaBenefitFloat: false })
   },
 
   startQuiz() {
@@ -324,11 +496,15 @@ Page({
   },
 
   pickType(answers) {
-    const scores = answers.reduce((all, type) => {
-      all[type] = (all[type] || 0) + 1
-      return all
-    }, {})
-    return Object.keys(scores).sort((a, b) => scores[b] - scores[a])[0] || 'bright'
+    const { ranked, hasAdvancedScores } = calculateIdentityScores(
+      answers,
+      this.data.questions,
+      this.data.identityCards
+    )
+    if (hasAdvancedScores && ranked.length && ranked[0].score > 0) {
+      return ranked[0].type
+    }
+    return fallbackPickType(answers)
   },
 
   reportTestRecord(finalType, answers) {
@@ -337,7 +513,7 @@ Page({
     const profile = (identity && identity.result) || identity || {}
     const outfits = Array.isArray(profile.outfits) ? profile.outfits : []
     const primaryOutfit = outfits[0] || {}
-    const matchPercent = getMatchPercent(finalType, answers)
+    const matchPercent = getMatchPercent(finalType, answers, this.data.questions, this.data.identityCards)
     const answerDetails = answers.map((answerType, index) => {
       const question = this.data.questions[index] || {}
       const option = (question.options || []).find(item => item.type === answerType) || {}

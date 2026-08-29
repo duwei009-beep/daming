@@ -1,11 +1,13 @@
 .atlas-page {
   position: relative;
-  min-height: 100vh;
-  padding-bottom: calc(114rpx + env(safe-area-inset-bottom));
-  overflow: hidden;
+  min-height: var(--viewport-height, 100vh);
+  padding-bottom: calc(114rpx + var(--safe-bottom, 0px));
+  overflow-x: hidden;
   color: #2E2118;
-  background: #FFF8EC;
-  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  background:
+    repeating-linear-gradient(45deg, rgba(122, 30, 18, 0.026) 0, rgba(122, 30, 18, 0.026) 2rpx, transparent 2rpx, transparent 16rpx),
+    linear-gradient(135deg, #FFFCF4, #F8EEDC);
+  font-family: "MingWenKai", "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
 }
 
 .atlas-top-bg {
@@ -45,7 +47,7 @@
 
 .atlas-brand-title {
   color: #F9E5B8;
-  font-family: "汉仪尚巍手书", "华文行楷", "Kaiti SC", "STXingkai", "STKaiti", "FZShuTi", "KaiTi", serif;
+  font-family: "MingWenKai", "汉仪尚巍手书", "华文行楷", "Kaiti SC", "STXingkai", "STKaiti", "FZShuTi", "KaiTi", serif;
   font-size: 62rpx;
   font-weight: 900;
   line-height: 1.04;
@@ -62,7 +64,7 @@
   border: 2rpx solid #C64E32;
   border-radius: 7rpx;
   color: #F1C36A;
-  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-family: "MingWenKai", "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
   font-size: 16rpx;
   font-weight: 700;
   line-height: 1.05;
@@ -75,7 +77,7 @@
   gap: 14rpx;
   margin-top: 14rpx;
   color: #FFF3D3;
-  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-family: "MingWenKai", "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
   font-size: 27rpx;
   font-weight: 500;
 }
@@ -89,14 +91,15 @@
 .atlas-sheet {
   position: relative;
   z-index: 2;
-  min-height: 0;
+  box-sizing: border-box;
+  min-height: calc(var(--viewport-height, 100vh) - var(--header-height, 132px) + 34rpx);
   margin-top: -34rpx;
   padding: 30rpx 24rpx 132rpx;
   border-top-left-radius: 42rpx;
   border-top-right-radius: 42rpx;
   background:
-    linear-gradient(135deg, rgba(255, 252, 244, 0.94), rgba(248, 238, 220, 0.96)),
-    repeating-linear-gradient(45deg, rgba(122, 30, 18, 0.026) 0, rgba(122, 30, 18, 0.026) 2rpx, transparent 2rpx, transparent 16rpx);
+    repeating-linear-gradient(45deg, rgba(122, 30, 18, 0.026) 0, rgba(122, 30, 18, 0.026) 2rpx, transparent 2rpx, transparent 16rpx),
+    linear-gradient(135deg, #FFFCF4, #F8EEDC);
 }
 
 .atlas-title-wrap {
@@ -165,7 +168,7 @@
   min-width: 0;
   height: 62rpx;
   color: #5E4435;
-  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-family: "MingWenKai", "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
   font-size: 25rpx;
   font-weight: 400;
   line-height: 62rpx;
@@ -185,11 +188,18 @@
 }
 
 .mode-filter {
-  display: flex;
+  display: block;
+  width: calc(100% - 8rpx);
+  height: 62rpx;
+  margin: 0 4rpx 14rpx;
+  white-space: nowrap;
+}
+
+.filter-scroll-row {
+  display: inline-flex;
   align-items: center;
   gap: 8rpx;
-  height: 56rpx;
-  margin: 0 4rpx 14rpx;
+  min-width: 100%;
 }
 
 .mode-item {
@@ -197,47 +207,47 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: 1;
-  min-width: 0;
+  flex: 0 0 auto;
+  min-width: 118rpx;
   height: 54rpx;
+  padding: 0 24rpx;
+  box-sizing: border-box;
+  border: 2rpx solid #D8A65D;
+  border-radius: 999rpx;
+  background: #FFF7E8;
+  box-shadow: none;
 }
 
-.mode-item-image {
-  position: absolute;
-  z-index: 0;
-  left: 0;
-  top: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
+.mode-item.active {
+  border-color: #B51F13;
+  background: #B51F13;
+  box-shadow: none;
 }
 
 .mode-item-label {
   position: relative;
   z-index: 1;
-  color: #4B2918;
-  font-family: "Kaiti SC", "STKaiti", "KaiTi", "华文楷体", "Source Han Serif SC", "Noto Serif SC", serif;
+  color: #3A241A;
+  font-family: "MingWenKai", "Kaiti SC", "STKaiti", "KaiTi", "华文楷体", "Source Han Serif SC", "Noto Serif SC", serif;
   font-size: 22rpx;
   font-weight: 700;
   line-height: 1;
   letter-spacing: 1rpx;
   white-space: nowrap;
-  text-shadow: 0 1rpx 0 rgba(255, 255, 255, 0.9);
+  text-shadow: none;
 }
 
 .mode-item-label.active {
-  color: #FFF2D4;
-  text-shadow:
-    0 -1rpx 0 rgba(255, 255, 255, 0.5),
-    0 2rpx 2rpx rgba(84, 17, 8, 0.72);
+  color: #FFFFFF;
+  text-shadow: none;
 }
 
 .sub-filter {
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-  height: 56rpx;
+  display: block;
+  width: calc(100% - 8rpx);
+  height: 62rpx;
   margin: 0 4rpx 22rpx;
+  white-space: nowrap;
 }
 
 .sub-item {
@@ -245,39 +255,39 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: 1;
-  min-width: 0;
+  flex: 0 0 auto;
+  min-width: 124rpx;
   height: 54rpx;
+  padding: 0 24rpx;
+  box-sizing: border-box;
+  border: 2rpx solid #D8A65D;
+  border-radius: 999rpx;
+  background: #FFF7E8;
+  box-shadow: none;
 }
 
-.sub-item-image {
-  position: absolute;
-  z-index: 0;
-  left: 0;
-  top: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
+.sub-item.active {
+  border-color: #B51F13;
+  background: #B51F13;
+  box-shadow: none;
 }
 
 .sub-item-label {
   position: relative;
   z-index: 1;
-  color: #3A2A20;
-  font-family: "Kaiti SC", "STKaiti", "KaiTi", "华文楷体", "Source Han Serif SC", "Noto Serif SC", serif;
+  color: #3A241A;
+  font-family: "MingWenKai", "Kaiti SC", "STKaiti", "KaiTi", "华文楷体", "Source Han Serif SC", "Noto Serif SC", serif;
   font-size: 22rpx;
   font-weight: 700;
   line-height: 1;
   letter-spacing: 1rpx;
   white-space: nowrap;
-  text-shadow: 0 1rpx 0 rgba(255, 255, 255, 0.9);
+  text-shadow: none;
 }
 
 .sub-item-label.active {
-  color: #FFF2D4;
-  text-shadow:
-    0 -1rpx 0 rgba(255, 255, 255, 0.5),
-    0 2rpx 2rpx rgba(84, 17, 8, 0.72);
+  color: #FFFFFF;
+  text-shadow: none;
 }
 
 .info-card {
@@ -322,7 +332,7 @@
   display: block;
   min-width: 0;
   color: #4F3424;
-  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-family: "MingWenKai", "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
   font-size: 22rpx;
   font-weight: 400;
   line-height: 78rpx;
@@ -384,7 +394,7 @@
 .gender-count {
   display: block;
   color: #FFF1CA;
-  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-family: "MingWenKai", "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
 }
 
 .gender-title {
@@ -466,7 +476,7 @@
   border-radius: 999rpx;
   color: #2E2118;
   background: rgba(255, 248, 236, 0.86);
-  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-family: "MingWenKai", "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
   font-size: 20rpx;
   font-weight: 800;
 }
@@ -545,7 +555,9 @@
 .item-art {
   position: relative;
   z-index: 1;
-  height: 220rpx;
+  height: 226rpx;
+  overflow: hidden;
+  border-radius: 8rpx;
 }
 
 .atlas-visual {
@@ -559,7 +571,9 @@
 .item-img {
   display: block;
   width: 100%;
-  height: 220rpx;
+  height: 226rpx;
+  transform: scale(1.18);
+  transform-origin: center center;
 }
 
 .item-name {
@@ -569,7 +583,7 @@
   z-index: 1;
   display: block;
   color: #5E100A;
-  font-family: "Kaiti SC", "STKaiti", "KaiTi", "华文楷体", "Source Han Serif SC", "Noto Serif SC", serif;
+  font-family: "MingWenKai", "Kaiti SC", "STKaiti", "KaiTi", "华文楷体", "Source Han Serif SC", "Noto Serif SC", serif;
   font-size: 27rpx;
   font-weight: 700;
   line-height: 1;
@@ -578,7 +592,7 @@
 
 .item-count {
   color: #8C4F1D;
-  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-family: "MingWenKai", "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
   font-size: 18rpx;
   font-weight: 700;
   line-height: 30rpx;
@@ -593,19 +607,58 @@
 .gender-count,
 .chip,
 .item-count {
-  font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-family: "MingWenKai", "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
 }
 
 .atlas-brand-subtitle,
 .gender-title,
 .item-name {
-  font-family: "Kaiti SC", "STKaiti", "KaiTi", "华文楷体", "STKaiti", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  font-family: "MingWenKai", "Kaiti SC", "STKaiti", "KaiTi", "华文楷体", "STKaiti", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
 }
 
 .gender-title,
 .item-name {
   font-weight: 700;
   letter-spacing: 2rpx;
+}
+
+@media screen and (max-width: 340px) {
+  .atlas-head {
+    padding-right: 26rpx;
+    padding-left: 36rpx;
+  }
+
+  .atlas-sheet {
+    padding-right: 18rpx;
+    padding-left: 18rpx;
+  }
+
+  .atlas-title-image {
+    width: 520rpx;
+    height: 65rpx;
+  }
+
+  .mode-item,
+  .sub-item {
+    min-width: 110rpx;
+    padding-right: 20rpx;
+    padding-left: 20rpx;
+  }
+
+  .atlas-grid {
+    gap: 14rpx;
+  }
+
+  .atlas-item {
+    height: 332rpx;
+    padding-right: 12rpx;
+    padding-left: 12rpx;
+  }
+
+  .item-art,
+  .item-img {
+    height: 232rpx;
+  }
 }
 
 

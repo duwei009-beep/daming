@@ -42,6 +42,12 @@
           wx:if="{{viewData.bottomImage}}"
         />
         <image
+          class="poster-reward-image"
+          src="{{viewData.rewardImage}}"
+          mode="aspectFit"
+          wx:if="{{viewData.rewardImage}}"
+        />
+        <image
           class="poster-code-image"
           src="{{viewData.qrcode}}"
           mode="aspectFit"
@@ -61,7 +67,7 @@
         class="poster-action poster-action-cancel"
         aria-label="取消"
         disabled="{{saving}}"
-        bindtap="closePopup"
+        bindtap="cancelSave"
       >
         <image
           class="poster-action-image"

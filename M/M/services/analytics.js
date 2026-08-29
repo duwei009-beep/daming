@@ -55,10 +55,16 @@ const flushEvents = async () => {
   if (sending) return
   const queue = getQueue()
   if (!queue.length) return
+  const batch = queue.slice(0, 50)
   sending = true
   try {
-    await request(queue.slice(0, 50))
-    saveQueue(queue.slice(50))
+    await request(batch)
+    const sentIds = new Set(batch.map(item => item && item.id).filter(Boolean))
+    const latestQueue = getQueue()
+    saveQueue(latestQueue.filter((item, index) => {
+      if (item && item.id) return !sentIds.has(item.id)
+      return index >= batch.length
+    }))
     if (getQueue().length) setTimeout(flushEvents, 50)
   } catch (error) {
     console.warn('统计事件将在网络恢复后重试', error)
@@ -103,7 +109,7 @@ const beginSession = (options = {}) => {
     }
   })
 
-  if (options.inviteId && options.inviterId && options.inviterId !== getClientId()) {
+  if ((options.inviteId || options.inviterId) && (!options.inviterId || options.inviterId !== getClientId())) {
     trackEvent('invite_open', {
       inviteId: options.inviteId,
       inviterId: options.inviterId

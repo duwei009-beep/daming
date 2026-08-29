@@ -21,7 +21,9 @@ const getImageUrl = payload => {
 const fetchPosterQrcode = async ({
   apiUrl,
   type,
-  page = 'pages/quiz/quiz'
+  page = 'pages/quiz/quiz',
+  scene = '',
+  width = 430
 }) => {
   if (!apiUrl) return ''
 
@@ -29,9 +31,9 @@ const fetchPosterQrcode = async ({
     url: apiUrl,
     method: 'POST',
     data: {
-      scene: `type=${type}`,
+      scene: scene || `type=${type}`,
       page,
-      width: 430,
+      width,
       checkPath: false,
       envVersion: 'release'
     }

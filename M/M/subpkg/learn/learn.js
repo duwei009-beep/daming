@@ -1,18 +1,32 @@
 const { getCostumeById } = require('../../data/costumes')
+const { getDeviceLayout } = require('../../utils/layout')
 
 Page({
   data: {
     costume: null,
     current: 0,
-    cards: []
+    cards: [],
+    viewportHeight: 667,
+    safeBottom: 0
+  },
+
+  onResize() {
+    const layout = getDeviceLayout()
+    this.setData({
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom
+    })
   },
 
   onLoad(query) {
+    const layout = getDeviceLayout()
     const costume = getCostumeById(query.id)
     this.setData({
       costume,
       cards: costume.learnCards || [],
-      current: 0
+      current: 0,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom
     })
   },
 

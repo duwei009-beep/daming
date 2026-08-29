@@ -1,4 +1,4 @@
-<view class="feedback-page">
+<view class="feedback-page" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --safe-bottom: {{safeBottom}}px;">
   <image class="page-background" src="{{assets.pageBg}}" mode="scaleToFill"></image>
 
   <view class="feedback-nav" style="height: {{navHeight}}px; padding-top: {{statusBarHeight}}px;">
@@ -102,3 +102,4 @@
     </view>
   </scroll-view>
 </view>
+<reward-claim-popup />

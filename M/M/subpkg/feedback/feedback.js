@@ -1,6 +1,7 @@
 const { assetUrl } = require('../../utils/assets')
 const { loadMineConfig } = require('../../services/mine-config')
 const { submitFeedback, uploadFeedbackImage } = require('./feedback-service')
+const { getDeviceLayout } = require('../../utils/layout')
 
 const FEEDBACK_TYPES = ['功能异常', '体验建议', '内容纠错', '界面问题', '其他']
 
@@ -8,10 +9,12 @@ Page({
   data: {
     statusBarHeight: 44,
     navHeight: 132,
+    viewportHeight: 667,
+    safeBottom: 0,
     assets: {
       pageBg: assetUrl('/assets/images/mine/mine-page-bg.png'),
       sectionIcon: assetUrl('/assets/images/mine/mine-section-icon.png'),
-      submitButton: '/subpkg/feedback/assets/submit-feedback-button-transparent.png'
+      submitButton: assetUrl('/subpkg/feedback/assets/submit-feedback-button-transparent.png')
     },
     user: {
       id: 'local-miniapp-user',
@@ -29,17 +32,24 @@ Page({
     submitting: false
   },
 
+  onResize() {
+    const layout = getDeviceLayout()
+    this.setData({
+      statusBarHeight: layout.statusBarHeight,
+      navHeight: layout.navHeight,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom
+    })
+  },
+
   onLoad() {
-    let statusBarHeight = 44
-    let navHeight = 132
-    try {
-      const systemInfo = wx.getSystemInfoSync()
-      statusBarHeight = systemInfo.statusBarHeight || statusBarHeight
-      navHeight = statusBarHeight + 88
-    } catch (error) {
-      console.warn('读取设备信息失败，使用默认导航高度', error)
-    }
-    this.setData({ statusBarHeight, navHeight })
+    const layout = getDeviceLayout()
+    this.setData({
+      statusBarHeight: layout.statusBarHeight,
+      navHeight: layout.navHeight,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom
+    })
     this.loadBackendConfig()
   },
 

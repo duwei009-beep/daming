@@ -1,6 +1,7 @@
 const { assetUrl } = require('../../utils/assets')
 const { loadMineConfig } = require('../../services/mine-config')
-const { loadLegalConfig } = require('../../services/legal-config')
+const { loadLegalConfig } = require('../services/legal-config')
+const { getDeviceLayout } = require('../../utils/layout')
 
 const DEFAULT_ASSETS = {
   pageBg: assetUrl('/assets/images/mine/mine-page-bg.png'),
@@ -26,29 +27,40 @@ Page({
     statusBarHeight: 44,
     navHeight: 132,
     cardTop: 180,
+    viewportHeight: 667,
+    safeBottom: 0,
     title: '用户协议',
     updatedAt: '2025年06月28日',
     effectiveAt: '2025年06月28日',
     contentHtml: DEFAULT_CONTENT
   },
 
+  onResize() {
+    const layout = getDeviceLayout()
+    const cardTop = layout.navHeight
+      + Math.round((CARD_TOP_OFFSET_RPX * layout.windowWidth) / 750)
+
+    this.setData({
+      statusBarHeight: layout.statusBarHeight,
+      navHeight: layout.navHeight,
+      cardTop,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom
+    })
+  },
+
   onLoad() {
-    let statusBarHeight = 44
-    let navHeight = 132
-    let windowWidth = 375
+    const layout = getDeviceLayout()
+    const cardTop = layout.navHeight
+      + Math.round((CARD_TOP_OFFSET_RPX * layout.windowWidth) / 750)
 
-    try {
-      const systemInfo = wx.getSystemInfoSync()
-      statusBarHeight = systemInfo.statusBarHeight || 44
-      navHeight = statusBarHeight + 88
-      windowWidth = systemInfo.windowWidth || windowWidth
-    } catch (error) {
-      console.warn('读取设备信息失败，使用默认导航高度', error)
-    }
-
-    const cardTop = navHeight + Math.round((CARD_TOP_OFFSET_RPX * windowWidth) / 750)
-
-    this.setData({ statusBarHeight, navHeight, cardTop })
+    this.setData({
+      statusBarHeight: layout.statusBarHeight,
+      navHeight: layout.navHeight,
+      cardTop,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom
+    })
     this.loadBackendConfig()
     this.loadAgreement()
   },

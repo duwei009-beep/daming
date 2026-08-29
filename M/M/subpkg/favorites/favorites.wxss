@@ -5,14 +5,14 @@ page {
 
 .favorites-page {
   position: relative;
-  min-height: 100vh;
-  padding-bottom: 80rpx;
-  overflow: hidden;
+  min-height: var(--viewport-height, 100vh);
+  padding-bottom: calc(80rpx + var(--safe-bottom, 0px));
+  overflow-x: hidden;
   color: #321c12;
   background:
     radial-gradient(circle at 82% 4%, rgba(213, 168, 102, 0.1), transparent 25%),
     linear-gradient(180deg, #fff9ef, #fff5e6 62%, #fff7ec);
-  font-family: "STKaiti", "KaiTi", "Songti SC", "STSong", serif;
+  font-family: "MingWenKai", "STKaiti", "KaiTi", "Songti SC", "STSong", serif;
 }
 
 .favorites-page::before {
@@ -43,7 +43,7 @@ page {
 
 .nav-back {
   position: absolute;
-  left: 30rpx;
+  left: calc(30rpx + var(--safe-left, 0px));
   bottom: 24rpx;
   display: flex;
   align-items: center;
@@ -58,15 +58,6 @@ page {
   border-bottom: 4rpx solid #21150f;
   border-left: 4rpx solid #21150f;
   transform: rotate(45deg);
-}
-
-.manage-button {
-  position: absolute;
-  right: 34rpx;
-  bottom: 30rpx;
-  color: #2d1b12;
-  font-size: 28rpx;
-  letter-spacing: 3rpx;
 }
 
 .favorite-count {
@@ -94,41 +85,25 @@ page {
 
 .favorite-card {
   position: relative;
+  z-index: 0;
   min-width: 0;
   height: 506rpx;
   padding: 20rpx 22rpx 22rpx;
   overflow: hidden;
-  border: 1rpx solid rgba(205, 153, 87, 0.58);
-  border-radius: 5rpx;
-  background:
-    linear-gradient(145deg, rgba(255, 252, 244, 0.72), rgba(249, 236, 216, 0.62)),
-    rgba(255, 248, 236, 0.64);
-  box-shadow: inset 0 0 24rpx rgba(218, 174, 111, 0.06);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
-.favorite-card::before,
-.favorite-card::after {
-  content: "";
+.favorite-card-background {
   position: absolute;
-  width: 18rpx;
-  height: 18rpx;
+  z-index: 0;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-}
-
-.favorite-card::before {
-  left: 6rpx;
-  top: 6rpx;
-  border-left: 2rpx solid rgba(205, 153, 87, 0.65);
-  border-top: 2rpx solid rgba(205, 153, 87, 0.65);
-  border-radius: 7rpx 0 0;
-}
-
-.favorite-card::after {
-  right: 6rpx;
-  bottom: 6rpx;
-  border-right: 2rpx solid rgba(205, 153, 87, 0.65);
-  border-bottom: 2rpx solid rgba(205, 153, 87, 0.65);
-  border-radius: 0 0 7rpx;
 }
 
 .remove-button {
@@ -136,30 +111,27 @@ page {
   right: 13rpx;
   top: 13rpx;
   z-index: 3;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 38rpx;
-  height: 38rpx;
-  border-radius: 50%;
-  color: #6f4a24;
-  background: rgba(237, 211, 166, 0.92);
-  font-family: Arial, sans-serif;
-  font-size: 36rpx;
-  font-weight: 300;
-  line-height: 38rpx;
-  opacity: 0.88;
+  width: 42rpx;
+  height: 42rpx;
+  background: transparent;
+  opacity: 0.9;
   transform: scale(0.92);
 }
 
-.remove-button.managing {
-  color: #8f251a;
-  opacity: 1;
-  transform: scale(1);
+.remove-button-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.remove-button-hover {
+  opacity: 0.65;
+  transform: scale(0.88);
 }
 
 .garment-stage {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -198,6 +170,8 @@ page {
 }
 
 .favorite-name {
+  position: relative;
+  z-index: 1;
   display: block;
   color: #2e180f;
   font-size: 31rpx;
@@ -207,56 +181,71 @@ page {
 }
 
 .favorite-tags {
+  position: relative;
+  z-index: 1;
   display: flex;
-  gap: 10rpx;
-  min-height: 40rpx;
+  align-items: center;
+  gap: 9rpx;
+  height: 36rpx;
+  min-height: 36rpx;
   margin-top: 8rpx;
+  overflow: hidden;
 }
 
 .favorite-tags text {
-  display: inline-flex;
-  align-items: center;
-  height: 34rpx;
-  padding: 0 13rpx;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  display: block;
+  height: 36rpx;
+  padding: 0 12rpx;
   border-radius: 999rpx;
   color: #7c542d;
   background: rgba(238, 212, 169, 0.48);
-  font-size: 21rpx;
+  font-size: 20rpx;
+  line-height: 36rpx;
+  letter-spacing: 0;
+  text-align: center;
   white-space: nowrap;
 }
 
 .favorite-date {
+  position: relative;
+  z-index: 1;
   display: block;
-  margin-top: 12rpx;
+  margin-top: 10rpx;
   color: #755c49;
-  font-size: 21rpx;
+  font-size: 20rpx;
+  line-height: 32rpx;
   letter-spacing: 1rpx;
+  white-space: nowrap;
 }
 
 .match-button {
   position: absolute;
+  z-index: 2;
   left: 50%;
-  bottom: 21rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 174rpx;
+  bottom: 17rpx;
+  display: block;
+  width: 160rpx;
   height: 50rpx;
   margin: 0;
-  border: 1rpx solid rgba(194, 133, 57, 0.76);
-  border-radius: 999rpx;
-  color: #8c571f;
-  background: rgba(255, 248, 235, 0.8);
-  font-family: "STKaiti", "KaiTi", serif;
-  font-size: 23rpx;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  line-height: normal;
+  overflow: visible;
   transform: translateX(-50%);
 }
 
-.match-button image {
+.match-button-image {
   display: block;
-  width: 27rpx;
-  height: 27rpx;
-  margin-right: 8rpx;
+  width: 160rpx;
+  height: 50rpx;
+}
+
+.match-button-hover {
+  filter: brightness(0.94);
+  transform: translateX(-50%) translateY(1rpx) scale(0.98);
 }
 
 .favorites-footer {
@@ -316,4 +305,34 @@ page {
   height: 92rpx;
   margin-bottom: 28rpx;
   opacity: 0.56;
+}
+
+@media screen and (max-width: 340px) {
+  .favorites-grid {
+    gap: 18rpx 14rpx;
+    padding-right: 22rpx;
+    padding-left: 22rpx;
+  }
+
+  .favorite-card {
+    height: 530rpx;
+    padding-right: 18rpx;
+    padding-left: 18rpx;
+  }
+
+  .favorite-tags {
+    gap: 6rpx;
+  }
+
+  .favorite-tags text {
+    padding-right: 10rpx;
+    padding-left: 10rpx;
+    font-size: 18rpx;
+  }
+
+  .match-button,
+  .match-button-image {
+    width: 150rpx;
+    height: 47rpx;
+  }
 }

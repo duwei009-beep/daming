@@ -6,6 +6,24 @@ const {
 } = require('../data/quiz')
 const { withAssetUrls } = require('../utils/assets')
 
+const defaultLimitedReward = {
+  enabled: true,
+  totalQuota: 200,
+  claimedCount: 0,
+  remainingCount: 200,
+  visible: true,
+  title: '限量周边 · 前200名专享',
+  heading: '邀请好友一起测试大明身份',
+  highlight: '前200名即可获得精美周边！',
+  footer: '传承明风文化 · 共探大明风华',
+  remainingLabel: '剩余数量',
+  unit: '份',
+  soldOutText: '送完即止',
+  sideText: '数量有限 先到先得',
+  backgroundImage: '/uploads/static/quiz/limited-reward-background.png',
+  rewardImage: ''
+}
+
 const request = options => new Promise((resolve, reject) => {
   wx.request({
     ...options,
@@ -71,12 +89,14 @@ const mergeQuizConfig = (...configs) => configs.reduce((result, config) => {
   return {
     landing: mergeDeep(result.landing, source.landing || {}),
     answerPage: mergeDeep(result.answerPage, source.answerPage || {}),
+    limitedReward: mergeDeep(result.limitedReward, source.limitedReward || {}),
     questions: mergeQuestions(result.questions, source.questions),
     identityCards: mergeListByKey(result.identityCards, source.identityCards, 'type')
   }
 }, {
   landing: defaultLanding,
   answerPage: defaultAnswerPage,
+  limitedReward: defaultLimitedReward,
   questions: defaultQuestions,
   identityCards: defaultIdentityCards
 })
@@ -89,11 +109,15 @@ const loadQuizConfig = async () => {
   let remoteConfig = {}
 
   if (apiUrl) {
-    const response = await request({
-      url: apiUrl,
-      method: 'GET'
-    })
-    remoteConfig = getPayload(response)
+    try {
+      const response = await request({
+        url: apiUrl,
+        method: 'GET'
+      })
+      remoteConfig = getPayload(response)
+    } catch (error) {
+      console.warn('读取线上测试页配置失败，已使用本地默认测试配置', error)
+    }
   }
 
   return withAssetUrls(mergeQuizConfig(inlineConfig, remoteConfig))

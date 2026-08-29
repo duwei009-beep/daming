@@ -1,7 +1,8 @@
-<view class="quiz-page {{started ? 'is-flow' : 'is-landing'}}">
-  <view wx:if="{{!started}}" class="quiz-landing">
-    <image class="quiz-landing-bg" src="{{landing.backgroundImage}}" mode="aspectFill"></image>
-    <view class="quiz-paper-layer">
+<view class="quiz-page {{started ? 'is-flow' : 'is-landing'}}" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --safe-bottom: {{safeBottom}}px;">
+  <scroll-view wx:if="{{!started}}" class="quiz-landing" scroll-y enhanced show-scrollbar="{{false}}">
+    <view class="quiz-landing-stage">
+      <image class="quiz-landing-bg" src="{{landing.backgroundImage}}" mode="aspectFill"></image>
+      <view class="quiz-paper-layer">
       <image class="quiz-paper-bg" src="{{landing.paperBackgroundImage}}" mode="scaleToFill"></image>
       <view class="quiz-paper-text">
         <view class="quiz-title-group">
@@ -33,13 +34,47 @@
           </view>
         </view>
       </view>
+      </view>
+      <view class="quiz-v2-hero"></view>
+      <view class="quiz-v2-intro"></view>
+      <view
+        wx:if="{{showBetaBenefitFloat && limitedReward.visible}}"
+        class="beta-benefit-float"
+        bindtap="openLimitedReward"
+        hover-class="beta-benefit-float-hover"
+        hover-stay-time="80"
+        aria-role="button"
+        aria-label="进入内测福利页"
+      >
+        <image
+          class="beta-benefit-float-image"
+          src="{{assets.betaBenefitFloat}}"
+          mode="widthFix"
+        ></image>
+        <view
+          class="beta-benefit-float-close"
+          catchtap="closeBetaBenefitFloat"
+          aria-role="button"
+          aria-label="关闭内测福利悬浮窗"
+        ></view>
+      </view>
     </view>
-    <view class="quiz-v2-hero"></view>
-    <view class="quiz-v2-intro"></view>
-  </view>
+
+  </scroll-view>
 
   <view wx:else class="quiz-flow">
     <image class="quiz-answer-bg" src="{{answerPage.backgroundImage}}" mode="aspectFill"></image>
+    <view
+      class="quiz-flow-back"
+      style="top: {{statusBarHeight}}px;"
+      bindtap="returnQuizHome"
+      hover-class="quiz-flow-back-hover"
+      hover-stay-time="80"
+      aria-role="button"
+      aria-label="返回测试首页"
+    >
+      <view class="quiz-flow-back-arrow"></view>
+    </view>
     <view class="answer-count">
       <text class="answer-count-prefix">第</text>
       <text class="answer-count-current">{{currentNumber}}</text>
@@ -73,9 +108,7 @@
       </view>
     </view>
     <view class="answer-prologue" style="top: {{answerPage.prologueStyle.top}}rpx; left: {{answerPage.prologueStyle.left}}rpx; width: {{answerPage.prologueStyle.width}}rpx; height: {{answerPage.prologueStyle.height}}rpx; color: {{answerPage.prologueStyle.color}}; font-size: {{answerPage.prologueStyle.fontSize}}rpx; line-height: {{answerPage.prologueStyle.lineHeight}}rpx; letter-spacing: {{answerPage.prologueStyle.letterSpacing}}rpx;">
-      <view class="answer-prologue-ornament is-left" style="color: {{answerPage.prologueStyle.ornamentColor}};"></view>
-      <text class="answer-prologue-text">{{currentQuestion.prologue}}</text>
-      <view class="answer-prologue-ornament is-right" style="color: {{answerPage.prologueStyle.ornamentColor}};"></view>
+      <text class="answer-prologue-text" wx:for="{{currentQuestion.prologueLines}}" wx:key="*this">{{item}}</text>
     </view>
     <image class="answer-intro-frame" src="{{answerPage.introFrameImage}}" mode="aspectFit" style="top: {{answerPage.introFrameStyle.top}}rpx; left: {{answerPage.introFrameStyle.left}}rpx; width: {{answerPage.introFrameStyle.width}}rpx; height: {{answerPage.introFrameStyle.height}}rpx;"></image>
     <view class="answer-question-title" style="top: {{answerPage.questionTitleStyle.top}}rpx; left: {{answerPage.questionTitleStyle.left}}rpx; width: {{answerPage.questionTitleStyle.width}}rpx; color: {{answerPage.questionTitleStyle.color}}; font-size: {{answerPage.questionTitleStyle.fontSize}}rpx; line-height: {{answerPage.questionTitleStyle.lineHeight}}rpx; letter-spacing: {{answerPage.questionTitleStyle.letterSpacing}}rpx;">
@@ -197,3 +230,4 @@
     </view>
   </view>
 </view>
+<reward-claim-popup />

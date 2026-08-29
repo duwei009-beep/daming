@@ -6,6 +6,12 @@ const { URL } = require('url')
 const { ConfigStore, clone } = require('./store')
 const { createPosterQrcode } = require('./wechat-qrcode')
 const { AnalyticsStore } = require('./analytics-store')
+const { Database, applySchemaFile } = require('./db')
+const { BusinessStore } = require('./business-store')
+const { createCosStorage } = require('./cos-storage')
+const { loadServerEnv } = require('./env')
+
+loadServerEnv()
 
 const PORT = Number(process.env.PORT || 3000)
 const HOST = process.env.HOST || '127.0.0.1'
@@ -26,15 +32,19 @@ const ANALYTICS_FILE = process.env.ANALYTICS_DATA_FILE
 const SESSION_TTL_MS = Number(process.env.ADMIN_SESSION_TTL_MS || 12 * 60 * 60 * 1000)
 const DEFAULT_ADMIN_PASSWORD = process.env.ADMIN_DEFAULT_PASSWORD || 'Admin@123456'
 const DEFAULT_CONTENT_PASSWORD = process.env.ADMIN_CONTENT_PASSWORD || 'Content@123456'
+const KEEP_LOCAL_UPLOADS = process.env.COS_KEEP_LOCAL_BACKUP !== 'false'
 
 const adminSessions = new Map()
 const loginFailures = new Map()
+const cosStorage = createCosStorage(process.env)
 
 const store = new ConfigStore({
   dataFile: DATA_FILE,
   publicBaseUrl: PUBLIC_BASE_URL
 })
-const analyticsStore = new AnalyticsStore({ dataFile: ANALYTICS_FILE })
+const database = new Database()
+const businessStore = new BusinessStore({ database })
+const analyticsStore = new AnalyticsStore({ dataFile: ANALYTICS_FILE, database })
 
 const mimeTypes = {
   '.html': 'text/html; charset=utf-8',
@@ -46,7 +56,75 @@ const mimeTypes = {
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
   '.gif': 'image/gif',
-  '.svg': 'image/svg+xml'
+  '.svg': 'image/svg+xml',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.otf': 'font/otf'
+}
+
+const contentTypeForFile = filename => mimeTypes[path.extname(filename || '').toLowerCase()]
+  || 'application/octet-stream'
+
+const saveUploadFile = async ({ folder, filename, bytes }) => {
+  const uploadPath = `/uploads/${folder}/${filename}`
+  const localFolder = path.join(UPLOAD_ROOT, folder)
+
+  if (KEEP_LOCAL_UPLOADS || !cosStorage.enabled) {
+    await fs.mkdir(localFolder, { recursive: true })
+    await fs.writeFile(path.join(localFolder, filename), bytes)
+  }
+
+  const cosUrl = await cosStorage.uploadBuffer({
+    uploadPath,
+    body: bytes,
+    contentType: contentTypeForFile(filename)
+  })
+
+  return {
+    url: cosUrl || `${PUBLIC_BASE_URL}${uploadPath}`,
+    path: uploadPath
+  }
+}
+
+const copyStaticDirectory = async (source, target) => {
+  try {
+    const stat = await fs.stat(source)
+    if (!stat.isDirectory()) return
+    await fs.mkdir(path.dirname(target), { recursive: true })
+    await fs.cp(source, target, { recursive: true, force: true })
+  } catch (error) {
+    if (error && error.code === 'ENOENT') return
+    console.warn(`静态资源同步失败：${source} -> ${target}`, error.message)
+  }
+}
+
+const syncStaticAssets = async () => {
+  await copyStaticDirectory(STATIC_FALLBACK_ROOT, STATIC_ASSET_ROOT)
+  await copyStaticDirectory(
+    path.join(PROJECT_ROOT, 'assets'),
+    path.join(STATIC_ASSET_ROOT, 'assets')
+  )
+  await copyStaticDirectory(
+    path.join(PROJECT_ROOT, 'subpkg', 'assets'),
+    path.join(STATIC_ASSET_ROOT, 'subpkg', 'assets')
+  )
+
+  let subpackages = []
+  try {
+    subpackages = await fs.readdir(path.join(PROJECT_ROOT, 'subpkg'), { withFileTypes: true })
+  } catch (error) {
+    if (!error || error.code !== 'ENOENT') throw error
+  }
+
+  await Promise.all(
+    subpackages
+      .filter((entry) => entry.isDirectory() && entry.name !== 'assets')
+      .map((entry) => copyStaticDirectory(
+        path.join(PROJECT_ROOT, 'subpkg', entry.name, 'assets'),
+        path.join(STATIC_ASSET_ROOT, 'subpkg', entry.name, 'assets')
+      ))
+  )
 }
 
 const send = (response, statusCode, body, headers = {}) => {
@@ -65,17 +143,44 @@ const sendJson = (response, payload, statusCode = 200) => {
   })
 }
 
-const readBody = request => new Promise((resolve, reject) => {
+class HttpError extends Error {
+  constructor(statusCode, message) {
+    super(message)
+    this.statusCode = statusCode
+  }
+}
+
+const readBody = (request, maxBytes = 2 * 1024 * 1024) => new Promise((resolve, reject) => {
   const chunks = []
-  request.on('data', chunk => chunks.push(chunk))
-  request.on('end', () => resolve(Buffer.concat(chunks)))
+  let totalBytes = 0
+  let tooLarge = false
+  request.on('data', (chunk) => {
+    totalBytes += chunk.length
+    if (totalBytes > maxBytes) {
+      tooLarge = true
+      chunks.length = 0
+      return
+    }
+    if (!tooLarge) chunks.push(chunk)
+  })
+  request.on('end', () => {
+    if (tooLarge) {
+      reject(new HttpError(413, `请求内容不能超过 ${Math.ceil(maxBytes / 1024 / 1024)}MB`))
+      return
+    }
+    resolve(Buffer.concat(chunks))
+  })
   request.on('error', reject)
 })
 
 const readJson = async request => {
   const body = await readBody(request)
   if (!body.length) return {}
-  return JSON.parse(body.toString('utf8'))
+  try {
+    return JSON.parse(body.toString('utf8'))
+  } catch (error) {
+    throw new HttpError(400, '请求 JSON 格式错误')
+  }
 }
 
 const pad = value => String(value).padStart(2, '0')
@@ -149,7 +254,7 @@ const hasPermission = (auth, labels) => {
 }
 
 const ADMIN_PERMISSION_OPTIONS = [
-  '首页', '用户管理', '意见反馈', '测试记录', '题目管理', '答题身份',
+  '首页', '用户管理', '意见反馈', '测试记录', '周边领取记录', '题目管理', '答题身份',
   '图鉴管理', '系统配置', '统计分析', '权限和账号分配', '操作日志'
 ]
 
@@ -175,6 +280,7 @@ const adminModuleForPath = (pathname) => {
   if (pathname.includes('/analytics')) return '统计分析'
   if (pathname.includes('/feedbacks')) return '意见反馈'
   if (pathname.includes('/test-records')) return '测试记录'
+  if (pathname.includes('/reward-claims')) return '周边领取记录'
   if (pathname.includes('/management')) return '后台管理'
   if (pathname.includes('/atlas') || pathname.includes('/details')) return '图鉴管理'
   if (pathname.includes('/quiz')) return '题目与身份管理'
@@ -229,19 +335,74 @@ const ensureAdminCredentials = async () => store.update((draft) => {
   return draft
 })
 
-const safeSegment = value => String(value || '')
-  .replace(/[\\/]/g, '-')
-  .replace(/[^a-zA-Z0-9._-]/g, '-')
-  .replace(/-+/g, '-')
-  .replace(/^-|-$/g, '') || 'file'
+const safeSegment = (value) => {
+  const segment = String(value || '')
+    .replace(/[\\/]/g, '-')
+    .replace(/[^a-zA-Z0-9._-]/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '') || 'file'
+  return segment === '.' || segment === '..' ? 'file' : segment
+}
+
+const safeUploadNameParts = (value) => {
+  const originalName = String(value || 'asset')
+  const ext = path.extname(originalName).toLowerCase()
+  const baseName = safeSegment(path.basename(originalName, ext))
+  return { baseName, ext }
+}
+
+const imageExtensions = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif'])
+
+const detectImageType = (bytes) => {
+  if (
+    bytes.length >= 8
+    && bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+  ) return 'png'
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'jpeg'
+  if (
+    bytes.length >= 6
+    && ['GIF87a', 'GIF89a'].includes(bytes.subarray(0, 6).toString('ascii'))
+  ) return 'gif'
+  if (
+    bytes.length >= 12
+    && bytes.subarray(0, 4).toString('ascii') === 'RIFF'
+    && bytes.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) return 'webp'
+  return ''
+}
+
+const validateImageUpload = ({ bytes, extension }) => {
+  if (!bytes.length) throw new HttpError(400, '未读取到图片内容')
+  const normalizedExtension = String(extension || '').toLowerCase()
+  if (!imageExtensions.has(normalizedExtension)) {
+    throw new HttpError(400, '仅支持 PNG、JPG、WEBP 或 GIF 图片')
+  }
+  const detectedType = detectImageType(bytes)
+  if (!detectedType) throw new HttpError(400, '文件内容不是有效的图片格式')
+  const extensionType = normalizedExtension === '.jpg' ? 'jpeg' : normalizedExtension.slice(1)
+  if (extensionType !== detectedType) {
+    throw new HttpError(400, '图片扩展名与文件内容不一致')
+  }
+}
 
 const feedbackTypes = ['功能异常', '体验建议', '内容纠错', '界面问题', '其他']
 const feedbackStatuses = ['待处理', '处理中', '已处理', '已关闭']
 
 const tryServeFile = async (response, root, requestPath) => {
-  const relative = decodeURIComponent(requestPath).replace(/^\/+/, '')
-  const filePath = path.resolve(root, relative || 'index.html')
-  if (!filePath.startsWith(root)) {
+  let relative
+  try {
+    relative = decodeURIComponent(requestPath).replace(/^\/+/, '')
+  } catch (error) {
+    throw new HttpError(400, '请求路径编码错误')
+  }
+  const resolvedRoot = path.resolve(root)
+  const filePath = path.resolve(resolvedRoot, relative || 'index.html')
+  const relativePath = path.relative(resolvedRoot, filePath)
+  if (
+    path.isAbsolute(relativePath)
+    || relativePath === '..'
+    || relativePath.startsWith(`..${path.sep}`)
+  ) {
     sendJson(response, { code: 403, message: 'Forbidden' }, 403)
     return true
   }
@@ -284,6 +445,295 @@ const withQrcodeApi = resultPage => ({
   }
 })
 
+const INVALID_REWARD_RECORD_STATUSES = new Set(['无效', '已删除', '取消'])
+const REWARD_CLAIM_STATUSES = ['待发放', '已发放', '无法发放']
+
+const rewardParticipantKey = (item = {}) => {
+  if (item.participantKey) return String(item.participantKey)
+  if (item.userId) return `user:${item.userId}`
+  if (item.openid) return `openid:${item.openid}`
+  if (item.boundPhone || item.phone) return `phone:${item.boundPhone || item.phone}`
+  const fallback = item.testRecordId || item.recordId || item.id
+  return fallback ? `record:${fallback}` : ''
+}
+
+const buildRewardClaims = (config = {}) => {
+  const settings = (((config || {}).quiz || {}).limitedReward) || {}
+  const rawTotal = Number(settings.totalQuota)
+  const totalQuota = Number.isFinite(rawTotal) && rawTotal >= 0
+    ? Math.floor(rawTotal)
+    : 200
+  const management = (config || {}).adminManagement || {}
+  const users = Array.isArray(management.users) ? management.users : []
+  const existing = Array.isArray(management.rewardClaims) ? management.rewardClaims : []
+  const claims = []
+  const claimedKeys = new Set()
+
+  existing.forEach((item) => {
+    const participantKey = rewardParticipantKey(item)
+    if (!participantKey || claimedKeys.has(participantKey)) return
+    claimedKeys.add(participantKey)
+    claims.push({
+      ...item,
+      participantKey,
+      status: REWARD_CLAIM_STATUSES.includes(item.status) ? item.status : '待发放'
+    })
+  })
+
+  const records = (Array.isArray(management.testRecords) ? management.testRecords : [])
+    .filter(item => item && !INVALID_REWARD_RECORD_STATUSES.has(String(item.status || '').trim()))
+    .sort((a, b) => String(a.createdAt || a.finishedAt || a.time || '')
+      .localeCompare(String(b.createdAt || b.finishedAt || b.time || '')))
+
+  records.forEach((record) => {
+    if (claims.length >= totalQuota) return
+    const participantKey = rewardParticipantKey(record)
+    if (!participantKey || claimedKeys.has(participantKey)) return
+    const recordPhone = record.boundPhone || record.phone || ''
+    const user = users.find(candidate => (
+      (record.userId && candidate.id === record.userId)
+      || (record.openid && candidate.openid === record.openid)
+      || (recordPhone && (candidate.boundPhone === recordPhone || candidate.phone === recordPhone))
+    )) || {}
+    const result = record.result && typeof record.result === 'object' ? record.result : {}
+    const rawMatch = Number(
+      record.matchPercent ?? record.match ?? result.matchPercent ?? result.match
+      ?? result.score ?? record.score ?? 0
+    )
+    claimedKeys.add(participantKey)
+    claims.push({
+      id: `claim-${record.id || record.recordId || Date.now()}`,
+      participantKey,
+      testRecordId: record.id || record.recordId || '',
+      userId: record.userId || user.id || '',
+      openid: record.openid || user.openid || '',
+      nickname: record.nickname || user.nickname || '小程序用户',
+      phone: recordPhone || user.boundPhone || user.phone || '',
+      identityName: record.identityName || record.identity || result.title || result.name || user.identity || '-',
+      matchPercent: Number.isFinite(rawMatch) ? Math.max(0, Math.min(100, rawMatch)) : 0,
+      claimedAt: record.createdAt || record.finishedAt || record.time || formatDateTime(),
+      rewardName: settings.rewardName || settings.title || '大明限定周边',
+      status: '待发放',
+      handler: '',
+      remark: '',
+      processedAt: ''
+    })
+  })
+
+  return claims
+}
+
+const syncRewardClaimsDraft = (draft) => {
+  const management = draft.adminManagement || {}
+  draft.adminManagement = { ...management, rewardClaims: buildRewardClaims(draft) }
+  return draft
+}
+
+const getLimitedRewardState = (config = {}) => {
+  const settings = (((config || {}).quiz || {}).limitedReward) || {}
+  const rawTotal = Number(settings.totalQuota)
+  const totalQuota = Number.isFinite(rawTotal) && rawTotal >= 0
+    ? Math.floor(rawTotal)
+    : 200
+  const claimedCount = Math.min(totalQuota, buildRewardClaims(config).length)
+  const remainingCount = Math.max(0, totalQuota - claimedCount)
+
+  return {
+    ...settings,
+    totalQuota,
+    claimedCount,
+    remainingCount,
+    visible: settings.enabled !== false && remainingCount > 0
+  }
+}
+
+const getLimitedRewardStateForResponse = async (config = {}) => {
+  const fallback = getLimitedRewardState(config)
+  if (!businessStore.isAvailable) return fallback
+  const summary = await businessStore.rewardSummary(config)
+  return {
+    ...fallback,
+    ...summary,
+    visible: (((config.quiz || {}).limitedReward || {}).enabled !== false) && summary.remainingCount > 0
+  }
+}
+
+const inviteRewardParticipantKey = clientId => `invite-reward:${clientId}`
+
+const inviteRewardClaimId = clientId => {
+  const hash = crypto.createHash('sha1').update(String(clientId || '')).digest('hex').slice(0, 16)
+  return `claim-invite-${hash}`
+}
+
+const firstCompletedInvite = records => (Array.isArray(records) ? records : [])
+  .find(item => item && item.completed && item.source !== 'poster-save-test')
+
+const ensureInviteRewardClaim = async clientId => {
+  const ownerId = String(clientId || '').trim()
+  if (!ownerId) return { config: await store.read(), claim: null }
+
+  const completedInvite = firstCompletedInvite(await analyticsStore.inviteRecords(ownerId))
+  if (!completedInvite) return { config: await store.read(), claim: null }
+
+  const participantKey = inviteRewardParticipantKey(ownerId)
+  const claimId = inviteRewardClaimId(ownerId)
+  const saved = await store.update((draft) => {
+    syncRewardClaimsDraft(draft)
+    const settings = (((draft || {}).quiz || {}).limitedReward) || {}
+    if (settings.enabled === false) return draft
+
+    const rawTotal = Number(settings.totalQuota)
+    const totalQuota = Number.isFinite(rawTotal) && rawTotal >= 0
+      ? Math.floor(rawTotal)
+      : 200
+    const management = draft.adminManagement || {}
+    const claims = Array.isArray(management.rewardClaims)
+      ? management.rewardClaims.slice()
+      : []
+    const existingIndex = claims.findIndex(item => item.participantKey === participantKey)
+
+    if (existingIndex >= 0) {
+      claims[existingIndex] = {
+        ...claims[existingIndex],
+        source: claims[existingIndex].source || 'invite-completion',
+        inviteId: claims[existingIndex].inviteId || completedInvite.inviteId || '',
+        friendClientId: claims[existingIndex].friendClientId || completedInvite.clientId || '',
+        friendNickname: claims[existingIndex].friendNickname || completedInvite.nickname || '微信好友',
+        friendAvatar: claims[existingIndex].friendAvatar || completedInvite.avatar || '',
+        friendCompletedAt: claims[existingIndex].friendCompletedAt || completedInvite.invitedAt || ''
+      }
+    } else if (claims.length < totalQuota) {
+      claims.unshift({
+        id: claimId,
+        participantKey,
+        testRecordId: '',
+        userId: ownerId,
+        openid: '',
+        nickname: '邀请用户',
+        phone: '',
+        identityName: '邀请好友完成测试',
+        matchPercent: 0,
+        claimedAt: formatDateTime(),
+        rewardName: settings.rewardName || settings.title || '大明限定周边',
+        status: '待发放',
+        handler: '',
+        remark: '好友完成身份测试后自动获得限量周边领取资格',
+        processedAt: '',
+        source: 'invite-completion',
+        inviteId: completedInvite.inviteId || '',
+        friendClientId: completedInvite.clientId || '',
+        friendNickname: completedInvite.nickname || '微信好友',
+        friendAvatar: completedInvite.avatar || '',
+        friendCompletedAt: completedInvite.invitedAt || '',
+        popupStatus: 'pending',
+        popupCreatedAt: formatDateTime(),
+        popupClaimedAt: ''
+      })
+    }
+
+    draft.adminManagement = { ...management, rewardClaims: claims }
+    return draft
+  })
+
+  const claim = (((saved.adminManagement || {}).rewardClaims) || [])
+    .find(item => item.participantKey === participantKey) || null
+  return { config: saved, claim }
+}
+
+const getRewardPopupPayload = (config = {}, claim = null, benefitOverride = null) => {
+  if (!claim || claim.popupClaimedAt || claim.popupStatus === 'claimed') {
+    return { visible: false }
+  }
+  const benefit = benefitOverride || getLimitedRewardState(config)
+  return {
+    visible: true,
+    claim: {
+      id: claim.id,
+      title: '恭喜你！',
+      subtitle: '你邀请的好友已完成身份测试',
+      friendNickname: claim.friendNickname || '微信好友',
+      friendAvatar: claim.friendAvatar || '',
+      friendDesc: '刚刚完成了大明身份测试',
+      rewardLead: '你获得了',
+      rewardTitle: '限量周边领取资格',
+      rewardName: claim.rewardName || benefit.title || '大明限定周边',
+      rewardImage: benefit.rewardImage || '',
+      remainingText: benefit.remainingCount > 0
+        ? `剩余 ${benefit.remainingCount} ${benefit.unit || '份'}`
+        : (benefit.soldOutText || '数量有限，先到先得'),
+      buttonText: '立即领取周边',
+      laterText: '稍后再说'
+    }
+  }
+}
+
+const publicAtlasItems = (details = {}) => Object.values(details || {})
+  .filter(item => item && !item.deleted)
+  .map(item => {
+    const topSection = item.topSection || {}
+    const tags = Array.isArray(topSection.tags) ? topSection.tags : []
+    const images = Array.isArray(topSection.images) ? topSection.images : []
+    const categoryKey = item.categoryKey || item.group || ''
+    return {
+      id: item.id,
+      displayName: item.name || topSection.title || item.id,
+      typeLabel: topSection.subtitle || tags[0] || '',
+      ribbon: tags[0] || '',
+      modeKey: item.modeKey || '',
+      categoryKey,
+      group: categoryKey,
+      image: images[0] || '',
+      visualClass: item.visualClass || ''
+    }
+  })
+
+const publicAtlasConfig = (atlas = {}, details = {}) => ({
+  ...clone(atlas || {}),
+  modeFilters: (Array.isArray(atlas.modeFilters) ? atlas.modeFilters : [])
+    .filter(item => item && item.key)
+    .map(item => ({
+      key: item.key,
+      label: item.label || item.key,
+      range: item.range || ''
+    })),
+  categoryFilters: (Array.isArray(atlas.categoryFilters) ? atlas.categoryFilters : [])
+    .filter(item => item && item.key)
+    .map(item => ({
+      key: item.key,
+      label: item.label || item.key,
+      ...(item.parentKey ? { parentKey: item.parentKey } : {})
+    })),
+  items: publicAtlasItems(details)
+})
+
+const firstLegacyDetailPageImages = (details = {}) => (
+  Object.values(details || {})
+    .map(item => (
+      item
+      && item.pageImages
+      && typeof item.pageImages === 'object'
+      && !Array.isArray(item.pageImages)
+        ? item.pageImages
+        : {}
+    ))
+    .find(pageImages => Object.keys(pageImages).length) || {}
+)
+
+const globalDetailPageImages = (config = {}) => {
+  const configured = (
+    config.atlas
+    && config.atlas.detailPageImages
+    && typeof config.atlas.detailPageImages === 'object'
+    && !Array.isArray(config.atlas.detailPageImages)
+  )
+    ? config.atlas.detailPageImages
+    : {}
+
+  return Object.keys(configured).length
+    ? configured
+    : firstLegacyDetailPageImages(config.details)
+}
+
 const handleMiniappApi = async ({ request, response, url }) => {
   const config = await store.read()
 
@@ -297,30 +747,133 @@ const handleMiniappApi = async ({ request, response, url }) => {
     return true
   }
 
-  if (request.method === 'POST' && url.pathname === '/api/miniapp/feedback-upload') {
-    const originalName = safeSegment(url.searchParams.get('filename') || 'feedback.jpg')
-    const originalExt = path.extname(originalName).toLowerCase()
-    const ext = ['.png', '.jpg', '.jpeg', '.webp'].includes(originalExt) ? originalExt : '.jpg'
-    const bytes = await readBody(request)
-
-    if (!bytes.length) {
-      sendJson(response, { code: 400, message: '未读取到图片内容' }, 400)
+  if (request.method === 'GET' && url.pathname === '/api/miniapp/reward-popup') {
+    const clientId = String(url.searchParams.get('clientId') || '').trim()
+    if (!clientId) {
+      sendJson(response, { code: 400, message: '缺少用户标识' }, 400)
       return true
     }
-    if (bytes.length > 8 * 1024 * 1024) {
-      sendJson(response, { code: 413, message: '单张图片不能超过 8MB' }, 413)
+    if (businessStore.isAvailable) {
+      const completedInvite = firstCompletedInvite(await analyticsStore.inviteRecords(clientId))
+      const claim = completedInvite
+        ? await businessStore.ensureInviteRewardClaim(clientId, completedInvite, config)
+        : null
+      const summary = await businessStore.rewardSummary(config)
+      const benefit = {
+        ...getLimitedRewardState(config),
+        ...summary,
+        visible: (((config.quiz || {}).limitedReward || {}).enabled !== false) && summary.remainingCount > 0
+      }
+      sendJson(response, { code: 0, data: getRewardPopupPayload(config, claim, benefit) })
       return true
     }
+    const { config: savedConfig, claim } = await ensureInviteRewardClaim(clientId)
+    sendJson(response, { code: 0, data: getRewardPopupPayload(savedConfig, claim) })
+    return true
+  }
 
-    const filename = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}${ext}`
-    const targetFolder = path.join(UPLOAD_ROOT, 'feedback')
-    await fs.mkdir(targetFolder, { recursive: true })
-    await fs.writeFile(path.join(targetFolder, filename), bytes)
+  const rewardPopupClaimMatch = url.pathname.match(/^\/api\/miniapp\/reward-popup\/([^/]+)\/claim$/)
+  if (rewardPopupClaimMatch && request.method === 'POST') {
+    const id = decodeURIComponent(rewardPopupClaimMatch[1])
+    const payload = await readJson(request)
+    if (businessStore.isAvailable) {
+      const claim = await businessStore.claimRewardPopup(id, payload)
+      if (!claim) {
+        sendJson(response, { code: 404, message: '领取记录不存在' }, 404)
+        return true
+      }
+      sendJson(response, { code: 0, data: { claim } })
+      return true
+    }
+    const clientId = String(payload.clientId || '').trim()
+    const submittedAt = formatDateTime()
+    const regionArray = Array.isArray(payload.regionArray)
+      ? payload.regionArray.map(item => String(item || '').trim()).filter(Boolean).slice(0, 3)
+      : []
+    const shippingInfo = {
+      recipientName: String(payload.recipientName || payload.receiver || '').trim().slice(0, 80),
+      phone: String(payload.phone || '').trim().slice(0, 30),
+      region: String(payload.region || regionArray.join(' ')).trim().slice(0, 120),
+      regionArray,
+      address: String(payload.address || payload.detailAddress || '').trim().slice(0, 240),
+      remark: String(payload.remark || '').trim().slice(0, 300)
+    }
+    const hasShippingInfo = Boolean(
+      shippingInfo.recipientName
+      || shippingInfo.phone
+      || shippingInfo.region
+      || shippingInfo.address
+      || shippingInfo.remark
+    )
+    const saved = await store.update((draft) => {
+      const management = draft.adminManagement || {}
+      const claims = Array.isArray(management.rewardClaims)
+        ? management.rewardClaims.slice()
+        : []
+      const index = claims.findIndex(item => (
+        item.id === id
+        && (!clientId || item.participantKey === inviteRewardParticipantKey(clientId))
+      ))
+      if (index >= 0) {
+        const nextShippingInfo = hasShippingInfo
+          ? {
+              ...((claims[index] || {}).shippingInfo || {}),
+              ...shippingInfo,
+              submittedAt
+            }
+          : ((claims[index] || {}).shippingInfo || {})
+        claims[index] = {
+          ...claims[index],
+          recipientName: shippingInfo.recipientName || claims[index].recipientName || '',
+          phone: shippingInfo.phone || claims[index].phone || '',
+          shippingRegion: shippingInfo.region || claims[index].shippingRegion || '',
+          shippingAddress: shippingInfo.address || claims[index].shippingAddress || '',
+          shippingRemark: shippingInfo.remark || claims[index].shippingRemark || '',
+          shippingInfo: nextShippingInfo,
+          popupStatus: 'claimed',
+          popupClaimedAt: claims[index].popupClaimedAt || submittedAt,
+          claimedAt: claims[index].claimedAt || submittedAt
+        }
+      }
+      draft.adminManagement = { ...management, rewardClaims: claims }
+      return draft
+    })
+    const claim = (((saved.adminManagement || {}).rewardClaims) || []).find(item => item.id === id)
+    if (!claim) {
+      sendJson(response, { code: 404, message: '领取记录不存在' }, 404)
+      return true
+    }
+    sendJson(response, { code: 0, data: { claim: claim || null } })
+    return true
+  }
+
+  if (request.method === 'GET' && url.pathname === '/api/miniapp/invite-records') {
+    const inviterId = String(url.searchParams.get('inviterId') || '').trim()
+    if (!inviterId) {
+      sendJson(response, { code: 400, message: '缺少邀请人标识' }, 400)
+      return true
+    }
     sendJson(response, {
       code: 0,
       data: {
-        url: `${PUBLIC_BASE_URL}/uploads/feedback/${filename}`,
-        path: `/uploads/feedback/${filename}`,
+        records: await analyticsStore.inviteRecords(inviterId)
+      }
+    })
+    return true
+  }
+
+  if (request.method === 'POST' && url.pathname === '/api/miniapp/feedback-upload') {
+    const { baseName, ext } = safeUploadNameParts(url.searchParams.get('filename') || 'feedback.jpg')
+    const bytes = await readBody(request, 8 * 1024 * 1024)
+    validateImageUpload({ bytes, extension: ext })
+
+    const filename = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}-${baseName}${ext}`
+    const upload = await saveUploadFile({ folder: 'feedback', filename, bytes })
+    sendJson(response, {
+      code: 0,
+      data: {
+        url: upload.url,
+        path: upload.path,
         size: bytes.length
       }
     })
@@ -356,6 +909,12 @@ const handleMiniappApi = async ({ request, response, url }) => {
       ip: request.socket.remoteAddress || ''
     }
 
+    if (businessStore.isAvailable) {
+      const savedRecord = await businessStore.createFeedback(payload, request.socket.remoteAddress || '')
+      sendJson(response, { code: 0, data: savedRecord || record })
+      return true
+    }
+
     const saved = await store.update((draft) => {
       const management = draft.adminManagement || {}
       const feedbacks = Array.isArray(management.feedbacks) ? management.feedbacks : []
@@ -373,6 +932,11 @@ const handleMiniappApi = async ({ request, response, url }) => {
 
   if (request.method === 'POST' && url.pathname === '/api/miniapp/users/login') {
     const payload = await readJson(request)
+    if (businessStore.isAvailable) {
+      const syncedUser = await businessStore.upsertUser(payload)
+      sendJson(response, { code: 0, data: syncedUser || {} })
+      return true
+    }
     const payloadPhone = payload.boundPhone || payload.phone || ''
     const payloadOpenid = payload.openid || payload.unionid || ''
     const userId = payload.id || payloadOpenid || payloadPhone || `u-${Date.now()}`
@@ -401,6 +965,7 @@ const handleMiniappApi = async ({ request, response, url }) => {
         identity: payload.identity || current.identity || '',
         role: current.role || payload.role || '普通用户',
         avatar: payload.avatar || current.avatar || '',
+        signature: payload.signature || current.signature || '',
         source: payload.source || current.source || 'miniapp',
         remark: payload.remark || current.remark || ''
       }
@@ -433,6 +998,11 @@ const handleMiniappApi = async ({ request, response, url }) => {
 
   if (request.method === 'POST' && url.pathname === '/api/miniapp/test-records') {
     const payload = await readJson(request)
+    if (businessStore.isAvailable) {
+      const syncedRecord = await businessStore.saveTestRecord(payload, config)
+      sendJson(response, { code: 0, data: syncedRecord || {} })
+      return true
+    }
     const payloadPhone = payload.boundPhone || payload.phone || ''
     const payloadOpenid = payload.openid || payload.unionid || ''
     const userId = payload.userId || payload.id || payloadOpenid || payloadPhone || `u-${Date.now()}`
@@ -506,6 +1076,7 @@ const handleMiniappApi = async ({ request, response, url }) => {
         identity: identityName || current.identity || '',
         role: current.role || payload.role || '普通用户',
         avatar: payload.avatar || current.avatar || '',
+        signature: payload.signature || current.signature || '',
         source: payload.source || current.source || 'miniapp',
         remark: payload.remark || current.remark || ''
       }
@@ -526,7 +1097,7 @@ const handleMiniappApi = async ({ request, response, url }) => {
           quizCompletions: records.length
         }
       }
-      return draft
+      return syncRewardClaimsDraft(draft)
     })
 
     const syncedRecord = (saved.adminManagement.testRecords || []).find(record => record.id === recordId)
@@ -538,8 +1109,16 @@ const handleMiniappApi = async ({ request, response, url }) => {
     const userId = url.searchParams.get('userId') || ''
     const openid = url.searchParams.get('openid') || ''
     const phone = url.searchParams.get('phone') || ''
+    if (!userId && !openid && !phone) {
+      sendJson(response, { code: 400, message: '缺少用户标识' }, 400)
+      return true
+    }
+    if (businessStore.isAvailable) {
+      const records = await businessStore.listTestRecords({ userId, openid, phone })
+      sendJson(response, { code: 0, data: records })
+      return true
+    }
     const records = ((config.adminManagement || {}).testRecords || []).filter(item => {
-      if (!userId && !openid && !phone) return true
       return (
         (userId && item.userId === userId)
         || (openid && item.openid === openid)
@@ -560,6 +1139,12 @@ const handleMiniappApi = async ({ request, response, url }) => {
       return true
     }
 
+    if (businessStore.isAvailable) {
+      const records = await businessStore.deleteTestRecords({ userId, openid, phone })
+      sendJson(response, { code: 0, data: { records } })
+      return true
+    }
+
     const saved = await store.update((draft) => {
       const management = draft.adminManagement || {}
       const records = Array.isArray(management.testRecords) ? management.testRecords : []
@@ -576,7 +1161,7 @@ const handleMiniappApi = async ({ request, response, url }) => {
           quizCompletions: nextRecords.length
         }
       }
-      return draft
+      return syncRewardClaimsDraft(draft)
     })
 
     sendJson(response, {
@@ -589,12 +1174,18 @@ const handleMiniappApi = async ({ request, response, url }) => {
   }
 
   if (request.method === 'GET' && url.pathname === '/api/miniapp/atlas-config') {
-    sendJson(response, { code: 0, data: config.atlas })
+    sendJson(response, { code: 0, data: publicAtlasConfig(config.atlas, config.details) })
     return true
   }
 
   if (request.method === 'GET' && url.pathname === '/api/miniapp/quiz-config') {
-    sendJson(response, { code: 0, data: config.quiz || {} })
+    sendJson(response, {
+      code: 0,
+      data: {
+        ...(config.quiz || {}),
+        limitedReward: await getLimitedRewardStateForResponse(config)
+      }
+    })
     return true
   }
 
@@ -615,7 +1206,13 @@ const handleMiniappApi = async ({ request, response, url }) => {
     const detail = (config.details[id] && !config.details[id].deleted)
       ? config.details[id]
       : { id, topSection: {}, pageImages: {} }
-    sendJson(response, { code: 0, data: detail })
+    sendJson(response, {
+      code: 0,
+      data: {
+        ...detail,
+        pageImages: globalDetailPageImages(config)
+      }
+    })
     return true
   }
 
@@ -640,7 +1237,8 @@ const handleMiniappApi = async ({ request, response, url }) => {
       config: config.qrcode || {},
       requestPayload: payload,
       uploadRoot: UPLOAD_ROOT,
-      publicBaseUrl: PUBLIC_BASE_URL
+      publicBaseUrl: PUBLIC_BASE_URL,
+      saveUploadFile
     })
     sendJson(response, { code: 0, data: { qrcode } })
     return true
@@ -754,11 +1352,36 @@ const sanitizeManagement = (management, auth) => {
     users: hasPermission(auth, '用户管理') ? clone(source.users || []) : [],
     feedbacks: hasPermission(auth, '意见反馈') ? clone(source.feedbacks || []) : [],
     testRecords: hasPermission(auth, '测试记录') ? clone(source.testRecords || []) : [],
+    rewardClaims: hasPermission(auth, '周边领取记录') ? clone(source.rewardClaims || []) : [],
     roles: hasPermission(auth, '权限和账号分配') ? clone(source.roles || []) : [],
     accounts: hasPermission(auth, '权限和账号分配')
       ? (source.accounts || []).map(safeAdminAccount)
       : [],
     logs: hasPermission(auth, ['首页', '操作日志']) ? clone(source.logs || []) : []
+  }
+  return result
+}
+
+const sanitizeConfig = (config, auth) => {
+  if (hasPermission(auth, '系统配置')) {
+    const result = clone(config)
+    delete result.adminManagement
+    return result
+  }
+
+  const result = {}
+  if (hasPermission(auth, '图鉴管理')) {
+    result.atlas = clone(config.atlas || {})
+    result.details = clone(config.details || {})
+  }
+  if (hasPermission(auth, ['题目管理', '答题身份'])) {
+    result.quiz = clone(config.quiz || {})
+  }
+  if (hasPermission(auth, '答题身份')) {
+    result.results = {
+      resultPage: {},
+      profiles: clone(((config.results || {}).profiles) || {})
+    }
   }
   return result
 }
@@ -827,7 +1450,7 @@ const handleAdminApi = async ({ request, response, url, auth }) => {
 
   if (request.method === 'GET' && url.pathname === '/api/admin/config') {
     if (!requirePermission(response, auth, ['系统配置', '图鉴管理', '题目管理', '答题身份'])) return true
-    sendJson(response, { code: 0, data: await store.read() })
+    sendJson(response, { code: 0, data: sanitizeConfig(await store.read(), auth) })
     return true
   }
 
@@ -841,19 +1464,97 @@ const handleAdminApi = async ({ request, response, url, auth }) => {
   if (request.method === 'PUT' && url.pathname === '/api/admin/config') {
     if (!requirePermission(response, auth, '系统配置')) return true
     const payload = await readJson(request)
-    sendJson(response, { code: 0, data: await store.write(payload) })
+    const saved = await store.update((config) => ({
+      ...config,
+      ...(payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {}),
+      adminManagement: config.adminManagement
+    }))
+    sendJson(response, { code: 0, data: sanitizeConfig(saved, auth) })
     return true
   }
 
   if (request.method === 'GET' && url.pathname === '/api/admin/test-records') {
     if (!requirePermission(response, auth, '测试记录')) return true
     const config = await store.read()
+    if (businessStore.isAvailable) {
+      sendJson(response, { code: 0, data: await businessStore.listAllTestRecords() })
+      return true
+    }
     sendJson(response, { code: 0, data: (config.adminManagement || {}).testRecords || [] })
+    return true
+  }
+
+  if (request.method === 'GET' && url.pathname === '/api/admin/reward-claims') {
+    if (!requirePermission(response, auth, '周边领取记录')) return true
+    if (businessStore.isAvailable) {
+      const config = await store.read()
+      const items = await businessStore.listRewardClaims(config)
+      const summary = await businessStore.rewardSummary(config)
+      sendJson(response, { code: 0, data: { items, summary } })
+      return true
+    }
+    const saved = await store.update(draft => syncRewardClaimsDraft(draft))
+    const limitedReward = getLimitedRewardState(saved)
+    sendJson(response, {
+      code: 0,
+      data: {
+        items: (saved.adminManagement || {}).rewardClaims || [],
+        summary: {
+          totalQuota: limitedReward.totalQuota,
+          claimedCount: limitedReward.claimedCount,
+          remainingCount: limitedReward.remainingCount
+        }
+      }
+    })
+    return true
+  }
+
+  const rewardClaimMatch = url.pathname.match(/^\/api\/admin\/reward-claims\/([^/]+)$/)
+  if (rewardClaimMatch && request.method === 'PUT') {
+    if (!requirePermission(response, auth, '周边领取记录')) return true
+    const id = decodeURIComponent(rewardClaimMatch[1])
+    const payload = await readJson(request)
+    if (businessStore.isAvailable) {
+      const item = await businessStore.updateRewardClaim(id, payload)
+      if (!item) {
+        sendJson(response, { code: 404, message: '领取记录不存在' }, 404)
+        return true
+      }
+      sendJson(response, { code: 0, data: item })
+      return true
+    }
+    const saved = await store.update((draft) => {
+      syncRewardClaimsDraft(draft)
+      const management = draft.adminManagement || {}
+      const claims = Array.isArray(management.rewardClaims) ? management.rewardClaims : []
+      const index = claims.findIndex(item => item.id === id)
+      if (index < 0) return draft
+      const status = REWARD_CLAIM_STATUSES.includes(payload.status) ? payload.status : claims[index].status
+      claims[index] = {
+        ...claims[index],
+        status,
+        handler: String(payload.handler || '').slice(0, 80),
+        remark: String(payload.remark || '').slice(0, 500),
+        processedAt: status === '待发放' ? '' : (claims[index].processedAt || formatDateTime())
+      }
+      draft.adminManagement = { ...management, rewardClaims: claims }
+      return draft
+    })
+    const item = ((saved.adminManagement || {}).rewardClaims || []).find(claim => claim.id === id)
+    if (!item) {
+      sendJson(response, { code: 404, message: '领取记录不存在' }, 404)
+      return true
+    }
+    sendJson(response, { code: 0, data: item })
     return true
   }
 
   if (request.method === 'GET' && url.pathname === '/api/admin/feedbacks') {
     if (!requirePermission(response, auth, '意见反馈')) return true
+    if (businessStore.isAvailable) {
+      sendJson(response, { code: 0, data: await businessStore.listFeedbacks() })
+      return true
+    }
     const config = await store.read()
     sendJson(response, { code: 0, data: (config.adminManagement || {}).feedbacks || [] })
     return true
@@ -864,6 +1565,15 @@ const handleAdminApi = async ({ request, response, url, auth }) => {
     if (!requirePermission(response, auth, '意见反馈')) return true
     const id = decodeURIComponent(feedbackMatch[1])
     const payload = await readJson(request)
+    if (businessStore.isAvailable) {
+      const item = await businessStore.updateFeedback(id, payload)
+      if (!item) {
+        sendJson(response, { code: 404, message: '反馈记录不存在' }, 404)
+        return true
+      }
+      sendJson(response, { code: 0, data: item })
+      return true
+    }
     const saved = await store.update((draft) => {
       const management = draft.adminManagement || {}
       const feedbacks = Array.isArray(management.feedbacks) ? management.feedbacks : []
@@ -895,7 +1605,14 @@ const handleAdminApi = async ({ request, response, url, auth }) => {
   if (url.pathname === '/api/admin/management') {
     if (request.method === 'GET') {
       const config = await store.read()
-      sendJson(response, { code: 0, data: sanitizeManagement(config.adminManagement || {}, auth) })
+      const data = sanitizeManagement(config.adminManagement || {}, auth)
+      if (businessStore.isAvailable) {
+        if (hasPermission(auth, '用户管理')) data.users = await businessStore.listUsers()
+        if (hasPermission(auth, '测试记录')) data.testRecords = await businessStore.listAllTestRecords()
+        if (hasPermission(auth, '意见反馈')) data.feedbacks = await businessStore.listFeedbacks()
+        if (hasPermission(auth, '周边领取记录')) data.rewardClaims = await businessStore.listRewardClaims(config)
+      }
+      sendJson(response, { code: 0, data })
       return true
     }
     if (request.method === 'PUT') {
@@ -1014,13 +1731,32 @@ const handleAdminApi = async ({ request, response, url, auth }) => {
     if (!requirePermission(response, auth, ['题目管理', '答题身份', '系统配置'])) return true
     if (request.method === 'GET') {
       const config = await store.read()
-      sendJson(response, { code: 0, data: config.quiz || {} })
+      sendJson(response, {
+        code: 0,
+        data: {
+          ...(config.quiz || {}),
+          limitedReward: await getLimitedRewardStateForResponse(config)
+        }
+      })
       return true
     }
     if (request.method === 'PUT') {
       const payload = await readJson(request)
       const saved = await store.update(config => {
-        config.quiz = payload
+        const currentQuiz = config.quiz || {}
+        if (hasPermission(auth, '系统配置')) {
+          config.quiz = payload
+          return config
+        }
+
+        const nextQuiz = { ...currentQuiz }
+        if (hasPermission(auth, '题目管理') && Array.isArray(payload.questions)) {
+          nextQuiz.questions = clone(payload.questions)
+        }
+        if (hasPermission(auth, '答题身份') && Array.isArray(payload.identityCards)) {
+          nextQuiz.identityCards = clone(payload.identityCards)
+        }
+        config.quiz = nextQuiz
         return config
       })
       sendJson(response, { code: 0, data: saved.quiz })
@@ -1103,7 +1839,7 @@ const handleAdminApi = async ({ request, response, url, auth }) => {
 
   const resultMatch = url.pathname.match(/^\/api\/admin\/results\/([^/]+)$/)
   if (resultMatch) {
-    if (!requirePermission(response, auth, '系统配置')) return true
+    if (!requirePermission(response, auth, ['系统配置', '答题身份'])) return true
     const type = decodeURIComponent(resultMatch[1])
     if (request.method === 'GET') {
       const config = await store.read()
@@ -1179,25 +1915,22 @@ const handleAdminApi = async ({ request, response, url, auth }) => {
   }
 
   if (request.method === 'POST' && url.pathname === '/api/admin/upload') {
-    if (!requirePermission(response, auth, ['系统配置', '图鉴管理', '答题身份'])) return true
+    if (!requirePermission(response, auth, ['系统配置', '图鉴管理', '题目管理', '答题身份'])) return true
     const folder = safeSegment(url.searchParams.get('folder') || 'common')
-    const originalName = safeSegment(
+    const { baseName, ext } = safeUploadNameParts(
       url.searchParams.get('filename')
       || request.headers['x-file-name']
       || 'asset'
     )
-    const ext = path.extname(originalName) || '.bin'
-    const baseName = path.basename(originalName, ext)
-    const bytes = await readBody(request)
+    const bytes = await readBody(request, 20 * 1024 * 1024)
+    validateImageUpload({ bytes, extension: ext })
     const filename = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}-${baseName}${ext}`
-    const targetFolder = path.join(UPLOAD_ROOT, folder)
-    await fs.mkdir(targetFolder, { recursive: true })
-    await fs.writeFile(path.join(targetFolder, filename), bytes)
+    const upload = await saveUploadFile({ folder, filename, bytes })
     sendJson(response, {
       code: 0,
       data: {
-        url: `${PUBLIC_BASE_URL}/uploads/${folder}/${filename}`,
-        path: `/uploads/${folder}/${filename}`,
+        url: upload.url,
+        path: upload.path,
         size: bytes.length
       }
     })
@@ -1222,7 +1955,18 @@ const server = http.createServer(async (request, response) => {
     }
 
     if (url.pathname === '/api/health') {
-      sendJson(response, { code: 0, data: { ok: true, publicBaseUrl: PUBLIC_BASE_URL } })
+      sendJson(response, {
+        code: 0,
+        data: {
+          ok: true,
+          publicBaseUrl: PUBLIC_BASE_URL,
+          database: database.status(),
+          storage: {
+            cosEnabled: cosStorage.enabled,
+            cdnPublicUrlEnabled: cosStorage.usesCdnPublicUrl
+          }
+        }
+      })
       return
     }
 
@@ -1259,6 +2003,9 @@ const server = http.createServer(async (request, response) => {
       const staticPath = url.pathname.replace(/^\/uploads\/static\/?/, '')
       if (await tryServeFile(response, STATIC_ASSET_ROOT, staticPath)) return
       if (await tryServeFile(response, STATIC_FALLBACK_ROOT, staticPath)) return
+      if (staticPath.startsWith('assets/') || staticPath.startsWith('subpkg/')) {
+        if (await tryServeFile(response, PROJECT_ROOT, staticPath)) return
+      }
       await serveFile(response, STATIC_ASSET_ROOT, staticPath)
       return
     }
@@ -1270,12 +2017,26 @@ const server = http.createServer(async (request, response) => {
 
     sendJson(response, { code: 404, message: 'Not found' }, 404)
   } catch (error) {
-    console.error(error)
-    sendJson(response, { code: 500, message: error.message || 'Server error' }, 500)
+    const statusCode = Number(error && error.statusCode) || 500
+    if (statusCode >= 500) console.error(error)
+    sendJson(response, {
+      code: statusCode,
+      message: error.message || (statusCode >= 500 ? 'Server error' : '请求失败')
+    }, statusCode)
   }
 })
 
-Promise.all([store.ensure(), analyticsStore.ensure()]).then(ensureAdminCredentials).then(() => {
+Promise.resolve()
+  .then(() => database.ensure())
+  .then(async () => {
+    if (database.isAvailable && process.env.DB_AUTO_SCHEMA !== 'false') {
+      await applySchemaFile(database)
+    }
+  })
+  .then(() => Promise.all([store.ensure(), analyticsStore.ensure()]))
+  .then(ensureAdminCredentials)
+  .then(syncStaticAssets)
+  .then(() => {
   server.listen(PORT, HOST, () => {
     console.log(`Admin backend: ${PUBLIC_BASE_URL}`)
     console.log(`Vue admin: ${PUBLIC_BASE_URL}/admin/`)

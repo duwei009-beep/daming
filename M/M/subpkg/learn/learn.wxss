@@ -1,9 +1,25 @@
 .learn-page {
-  min-height: 100vh;
-  padding: 66rpx 28rpx 44rpx;
+  box-sizing: border-box;
+  min-height: var(--viewport-height, 100vh);
+  padding: 66rpx 28rpx calc(44rpx + var(--safe-bottom, 0px));
   background:
     radial-gradient(circle at 18% 0%, rgba(217, 180, 106, .16), transparent 32%),
     linear-gradient(180deg, #7A1E12 0, #7A1E12 280rpx, #FFF8EC 281rpx);
+}
+
+@media (max-width: 340px), (max-height: 620px) {
+  .learn-page {
+    padding-top: 36rpx;
+  }
+
+  .learn-title {
+    font-size: 40rpx;
+  }
+
+  .learn-card {
+    min-height: 560rpx;
+    margin-top: 22rpx;
+  }
 }
 
 .learn-head {

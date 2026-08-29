@@ -1,6 +1,7 @@
-<view class="reveal-page">
+<view class="reveal-page {{stageClass}}" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --safe-bottom: {{safeBottom}}px;">
   <image class="reveal-background" src="{{assets.revealBg}}" mode="aspectFill"></image>
   <view class="reveal-wash"></view>
+  <view class="reveal-flash-layer"></view>
 
   <view class="reveal-navigation" style="padding-top: {{statusBarHeight}}px; height: {{statusBarHeight + navigationHeight}}px;">
     <view class="reveal-back" bindtap="goBack" hover-class="reveal-back-hover" aria-role="button" aria-label="返回">
@@ -10,53 +11,55 @@
   </view>
 
   <view class="reveal-content" style="padding-top: {{statusBarHeight + navigationHeight}}px;">
-    <view class="reveal-status">
-      <view class="reveal-status-spinner"></view>
-      <text>身份生成中</text>
+    <view class="reveal-copy">
+      <text class="reveal-main-title">{{mainTitle}}</text>
+      <text class="reveal-main-subtitle">{{mainSubtitle}}</text>
+      <text class="reveal-support-copy">{{supportText}}</text>
     </view>
 
-    <view class="reveal-poem">
-      <text>一卷风华载，你的心迹已成章</text>
-      <text>山河为证，静待身份初现</text>
-    </view>
-    <view class="reveal-ornament"><view></view><text>◇</text><view></view></view>
-
-    <view class="reveal-hero-space">
-      <view class="reveal-hero-glow"></view>
+    <view class="reveal-astrolabe {{stageClass}}" aria-hidden="true">
+      <view class="reveal-gold-field"></view>
+      <view class="reveal-light-ring reveal-light-ring-1"></view>
+      <view class="reveal-light-ring reveal-light-ring-2"></view>
+      <view class="reveal-orbit reveal-orbit-1"></view>
+      <view class="reveal-orbit reveal-orbit-2"></view>
+      <view class="reveal-disk-halo"></view>
+      <view class="reveal-disk-sweep"></view>
+      <view class="reveal-disk">
+        <image class="reveal-disk-image" src="{{assets.astrolabeDisk}}" mode="aspectFit"></image>
+      </view>
+      <view class="reveal-disk-sparkles">
+        <view class="reveal-sparkle s-1"></view>
+        <view class="reveal-sparkle s-2"></view>
+        <view class="reveal-sparkle s-3"></view>
+        <view class="reveal-sparkle s-4"></view>
+        <view class="reveal-sparkle s-5"></view>
+        <view class="reveal-sparkle s-6"></view>
+      </view>
       <view class="reveal-cloud is-left"></view>
       <view class="reveal-cloud is-right"></view>
-    </view>
-
-    <view class="reveal-heading">
-      <text class="reveal-heading-title">正在揭晓你的大明身份</text>
-      <view class="reveal-heading-divider"><view></view><text>◇</text><view></view></view>
-      <text class="reveal-heading-copy">八道心迹已入卷，</text>
-      <text class="reveal-heading-copy">属于你的身份、气质与风华，正在缓缓显现……</text>
     </view>
 
     <view class="reveal-steps">
       <view class="reveal-step is-complete">
         <view class="reveal-step-state">✓</view>
-        <view class="reveal-step-copy">
-          <text class="reveal-step-title">校准气质</text>
-          <text class="reveal-step-desc">已完成</text>
-        </view>
+        <text class="reveal-step-title">完成测试</text>
       </view>
-      <view class="reveal-step-link"><text>·</text><view></view><text>·</text></view>
-      <view class="reveal-step is-complete">
-        <view class="reveal-step-state">✓</view>
-        <view class="reveal-step-copy">
-          <text class="reveal-step-title">匹配风华</text>
-          <text class="reveal-step-desc">已完成</text>
+      <view class="reveal-step-link"></view>
+      <view class="reveal-step {{isComplete ? 'is-complete' : 'is-active'}}">
+        <view class="reveal-step-state">
+          <text wx:if="{{isComplete}}">✓</text>
+          <text wx:else>✤</text>
         </view>
+        <text class="reveal-step-title">身份匹配</text>
       </view>
-      <view class="reveal-step-link"><text>·</text><view></view><text>·</text></view>
-      <view class="reveal-step is-active">
-        <view class="reveal-step-state"><view class="reveal-step-spinner"></view></view>
-        <view class="reveal-step-copy">
-          <text class="reveal-step-title">生成身份卡</text>
-          <text class="reveal-step-desc">进行中</text>
+      <view class="reveal-step-link {{isComplete ? 'is-complete' : ''}}"></view>
+      <view class="reveal-step {{isComplete ? 'is-complete' : 'is-locked'}}">
+        <view class="reveal-step-state">
+          <text wx:if="{{isComplete}}">✓</text>
+          <view wx:else class="reveal-step-lock"></view>
         </view>
+        <text class="reveal-step-title">生成完成</text>
       </view>
     </view>
 
@@ -64,13 +67,21 @@
       <image class="reveal-tip-frame" src="{{assets.tipFrame}}" mode="scaleToFill"></image>
       <view class="reveal-tip-copy">
         <view class="reveal-tip-heading"><text class="reveal-tip-icon">❁</text><text>小贴士</text></view>
-        <text class="reveal-tip-text">你的选择已写入大明身份卷，稍候将生成专属身份卡。</text>
+        <text class="reveal-tip-text">{{tipText}}</text>
       </view>
     </view>
 
-    <view class="reveal-disabled-button">
-      <view class="reveal-button-spinner"></view>
-      <text>身份揭晓中…</text>
+    <view
+      class="reveal-action {{actionClass}}"
+      bindtap="revealNow"
+      hover-class="reveal-action-hover"
+      hover-stay-time="80"
+      aria-role="button"
+      aria-label="{{actionText}}"
+    >
+      <view wx:if="{{!isComplete}}" class="reveal-button-spinner"></view>
+      <text>{{actionText}}</text>
     </view>
   </view>
 </view>
+<reward-claim-popup />

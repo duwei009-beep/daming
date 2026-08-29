@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>大明衣冠局后台</title>
-  <link rel="stylesheet" href="/admin/styles.css?v=20260716-image-guides">
+  <link rel="stylesheet" href="/admin/styles.css?v=20260812-detail-config">
 </head>
 <body>
   <div id="app" v-cloak>
@@ -115,38 +115,6 @@
           </article>
         </div>
 
-        <div class="grid two">
-          <section class="panel">
-            <div class="panel-head">
-              <h3>配置待办</h3>
-              <button class="text-button" @click="activeMenu = 'settings'">查看全部</button>
-            </div>
-            <div class="data-table">
-              <div class="data-row head"><span>事项</span><span>负责人</span><span>状态</span></div>
-              <div v-for="item in management.dashboard.notices" :key="item.id" class="data-row">
-                <span>{{ item.title }}</span>
-                <span>{{ item.owner }}</span>
-                <span><em class="pill green">{{ item.status }}</em></span>
-              </div>
-            </div>
-          </section>
-
-          <section class="panel">
-            <div class="panel-head">
-              <h3>最近操作</h3>
-              <button class="text-button" @click="activeMenu = 'logs'">操作日志</button>
-            </div>
-            <div class="timeline">
-              <div v-for="log in recentLogs" :key="log.id" class="timeline-item">
-                <span></span>
-                <div>
-                  <strong>{{ log.module }} · {{ log.action }}</strong>
-                  <small>{{ log.operator }} / {{ log.time }}</small>
-                </div>
-              </div>
-            </div>
-          </section>
-        </div>
       </section>
 
       <section v-if="activeMenu === 'users'" class="page">
@@ -513,6 +481,120 @@
         </div>
       </section>
 
+      <section v-if="activeMenu === 'rewardClaims'" class="page">
+        <section class="reward-summary-grid">
+          <article><span>活动总名额</span><strong>{{ rewardClaimSummary.totalQuota }}</strong><small>首批限量周边</small></article>
+          <article><span>已领取资格</span><strong>{{ rewardClaimSummary.claimedCount }}</strong><small>按用户去重统计</small></article>
+          <article><span>剩余名额</span><strong>{{ rewardClaimSummary.remainingCount }}</strong><small>为 0 时前端活动板块隐藏</small></article>
+          <article><span>待发放</span><strong>{{ pendingRewardClaimCount }}</strong><small>需要运营跟进</small></article>
+        </section>
+
+        <section class="filter-panel">
+          <div class="filter-grid reward-claim-filter-grid">
+            <label>用户：<input v-model="rewardClaimFilters.user" placeholder="昵称或用户 ID"></label>
+            <label>绑定手机号：<input v-model="rewardClaimFilters.phone" placeholder="请输入手机号"></label>
+            <label>身份结果：<input v-model="rewardClaimFilters.identity" placeholder="如：江南士族小姐"></label>
+            <label>
+              发放状态：
+              <select v-model="rewardClaimFilters.status">
+                <option value="">全部</option>
+                <option v-for="status in rewardClaimStatusOptions" :key="status">{{ status }}</option>
+              </select>
+            </label>
+            <label>领取开始：<input type="date" v-model="rewardClaimFilters.dateFrom"></label>
+            <label>领取结束：<input type="date" v-model="rewardClaimFilters.dateTo"></label>
+            <div class="filter-actions">
+              <button @click="searchRewardClaims">查询</button>
+              <button class="secondary" @click="resetRewardClaimFilters">重置</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="table-panel">
+          <div class="table-summary">
+            <strong>用户周边领取记录</strong>
+            <span>共 {{ filteredRewardClaims.length }} 条记录，当前第 {{ rewardClaimPage }} / {{ totalRewardClaimPages }} 页</span>
+          </div>
+          <div class="management-table reward-claim-table">
+            <div class="management-row head">
+              <span>序号</span>
+              <span>用户</span>
+              <span>绑定手机号</span>
+              <span>测试身份</span>
+              <span>领取时间</span>
+              <span>周边</span>
+              <span>状态</span>
+              <span>处理人</span>
+              <span>操作</span>
+            </div>
+            <div v-for="(claim, index) in pagedRewardClaims" :key="claim.id" class="management-row">
+              <span>{{ (rewardClaimPage - 1) * rewardClaimPageSize + index + 1 }}</span>
+              <span><strong>{{ claim.nickname }}</strong><small>{{ claim.userId || '-' }}</small></span>
+              <span>{{ claim.phone || '-' }}</span>
+              <span>{{ claim.identityName || '-' }}</span>
+              <span>{{ claim.claimedAt || '-' }}</span>
+              <span>{{ claim.rewardName }}</span>
+              <span><em :class="['status-dot', claim.status === '待发放' ? 'orange-dot' : claim.status === '已发放' ? 'green' : 'red']">{{ claim.status }}</em></span>
+              <span>{{ claim.handler || '-' }}</span>
+              <span><button class="text-button" @click="viewRewardClaim(claim)">查看处理</button></span>
+            </div>
+            <div v-if="!pagedRewardClaims.length" class="table-empty">暂无符合条件的领取记录</div>
+          </div>
+          <div class="pagination">
+            <button class="secondary" :disabled="rewardClaimPage <= 1" @click="changeRewardClaimPage(rewardClaimPage - 1)">‹</button>
+            <button
+              v-for="page in visibleRewardClaimPages"
+              :key="page"
+              :class="{ active: rewardClaimPage === page }"
+              @click="changeRewardClaimPage(page)"
+            >{{ page }}</button>
+            <button class="secondary" :disabled="rewardClaimPage >= totalRewardClaimPages" @click="changeRewardClaimPage(rewardClaimPage + 1)">›</button>
+            <select v-model.number="rewardClaimPageSize" @change="changeRewardClaimPage(1)">
+              <option :value="10">10条/页</option>
+              <option :value="20">20条/页</option>
+              <option :value="50">50条/页</option>
+            </select>
+          </div>
+        </section>
+
+        <div v-if="activeRewardClaim" class="modal-mask" @click.self="closeRewardClaimDetail">
+          <section class="user-detail-modal reward-claim-detail-modal">
+            <div class="panel-head">
+              <div>
+                <h3>周边领取详情</h3>
+                <p class="muted">资格由用户首次完成有效身份测试自动生成。</p>
+              </div>
+              <button class="secondary" @click="closeRewardClaimDetail">关闭</button>
+            </div>
+            <div class="detail-grid">
+              <label>领取记录 ID<input :value="activeRewardClaim.id" readonly></label>
+              <label>测试记录 ID<input :value="activeRewardClaim.testRecordId || '-'" readonly></label>
+              <label>用户昵称<input :value="activeRewardClaim.nickname || '-'" readonly></label>
+              <label>绑定手机号<input :value="activeRewardClaim.phone || '-'" readonly></label>
+              <label>收件人<input :value="activeRewardClaim.recipientName || '-'" readonly></label>
+              <label>收货地区<input :value="activeRewardClaim.shippingRegion || (activeRewardClaim.shippingInfo && activeRewardClaim.shippingInfo.region) || '-'" readonly></label>
+              <label class="wide">详细地址<input :value="activeRewardClaim.shippingAddress || (activeRewardClaim.shippingInfo && activeRewardClaim.shippingInfo.address) || '-'" readonly></label>
+              <label>身份结果<input :value="activeRewardClaim.identityName || '-'" readonly></label>
+              <label>匹配度<input :value="activeRewardClaim.matchPercent ? activeRewardClaim.matchPercent + '%' : '-'" readonly></label>
+              <label>领取时间<input :value="activeRewardClaim.claimedAt || '-'" readonly></label>
+              <label>处理时间<input :value="activeRewardClaim.processedAt || '-'" readonly></label>
+              <label>
+                发放状态
+                <select v-model="activeRewardClaim.status">
+                  <option v-for="status in rewardClaimStatusOptions" :key="status">{{ status }}</option>
+                </select>
+              </label>
+              <label>处理人<input v-model="activeRewardClaim.handler" placeholder="请输入处理账号或姓名"></label>
+              <label class="wide">处理备注<textarea v-model="activeRewardClaim.remark" placeholder="填写寄送、联系或异常说明"></textarea></label>
+            </div>
+            <div class="modal-actions">
+              <button class="secondary" @click="closeRewardClaimDetail">取消</button>
+              <button @click="saveRewardClaim">保存处理结果</button>
+            </div>
+          </section>
+        </div>
+      </section>
+
       <section v-if="activeMenu === 'questions'" class="page">
         <section class="filter-panel">
           <div class="filter-grid quiz-management-filter-grid">
@@ -561,7 +643,7 @@
               </span>
               <span class="strong question-title-cell">{{ question.title }}</span>
               <span>{{ question.options.length }}</span>
-              <span class="tag-cell">{{ Array.from(new Set(question.options.map(option => option.type))).filter(Boolean).join('、') || '-' }}</span>
+              <span class="tag-cell">{{ questionIdentitySummary(question) }}</span>
               <span class="text-ellipsis">{{ question.tipText || '-' }}</span>
               <span class="row-actions">
                 <button class="text-button" @click="editQuestion(question)">编辑</button>
@@ -573,45 +655,91 @@
 
         <div v-if="activeQuestionDraft" class="modal-mask" @click.self="closeQuestionEditor">
           <section class="user-detail-modal quiz-editor-modal">
-            <div class="panel-head">
+            <div class="panel-head quiz-editor-head">
               <div>
                 <h3>{{ activeQuestionIndex >= 0 ? '编辑题目' : '新增题目' }}</h3>
-                <p class="muted">每个选项必须关联一个身份类型，前端会按选择次数计算最终身份。</p>
+                <p class="muted">每个选项保留一个主关联身份；如配置了权重标签，前端会按标签累计匹配最终身份。</p>
               </div>
-              <button class="secondary" @click="closeQuestionEditor">关闭</button>
-            </div>
-            <div class="detail-grid quiz-editor-grid">
-              <label>题目 ID<input v-model="activeQuestionDraft.id" placeholder="如：question-1"></label>
-              <label>提示标题<input v-model="activeQuestionDraft.tipTitle" placeholder="小贴士"></label>
-              <label class="wide">题目内容<textarea v-model="activeQuestionDraft.title" placeholder="填写完整题干"></textarea></label>
-              <label class="wide">题目分行<textarea v-model="activeQuestionDraft.titleLinesText" placeholder="每行一段；留空则自动使用完整题干"></textarea></label>
-              <label class="wide">答题引导语<input v-model="activeQuestionDraft.prologue" placeholder="留空则使用答题页通用引导语"></label>
-              <label class="wide">提示内容<textarea v-model="activeQuestionDraft.tipText" placeholder="填写本题小贴士"></textarea></label>
-            </div>
-            <div class="editor-subhead">
-              <h4>题目选项</h4>
-              <button class="secondary" @click="addQuestionOption">新增选项</button>
-            </div>
-            <div class="question-option-list">
-              <div v-for="(option, optionIndex) in activeQuestionDraft.options" :key="optionIndex" class="question-option-editor">
-                <label>序号<input v-model="option.label" placeholder="A"></label>
-                <label>选项文案<input v-model="option.text" placeholder="填写选项内容"></label>
-                <label>对应身份
-                  <select v-model="option.type">
-                    <option value="">请选择</option>
-                    <option v-for="identity in identityRows" :key="identity.type" :value="identity.type">{{ identity.title }}（{{ identity.type }}）</option>
-                  </select>
-                </label>
-                <image-upload-field
-                  v-model="option.image"
-                  label="选项图片（可留空）"
-                  folder="quiz/questions"
-                  :upload-handler="uploadAdminFile"
-                ></image-upload-field>
-                <button class="text-button danger" @click="removeQuestionOption(optionIndex)">删除</button>
+              <div class="quiz-editor-head-actions">
+                <button class="secondary" @click="closeQuestionEditor">取消</button>
+                <button @click="saveQuestionDraft">保存并同步</button>
               </div>
             </div>
-            <div class="modal-actions">
+            <div class="quiz-editor-body">
+              <section class="quiz-editor-section quiz-editor-basic">
+                <div class="section-title">
+                  <strong>基础文案</strong>
+                  <span>题干、分行和引导语会直接显示在答题页</span>
+                </div>
+                <div class="detail-grid quiz-editor-grid">
+                  <label>题目 ID<input v-model="activeQuestionDraft.id" placeholder="如：question-1"></label>
+                  <label>提示标题<input v-model="activeQuestionDraft.tipTitle" placeholder="小贴士"></label>
+                  <label class="wide">题目内容<textarea class="textarea-title" v-model="activeQuestionDraft.title" placeholder="填写完整题干"></textarea></label>
+                  <label class="wide">题目分行<textarea v-model="activeQuestionDraft.titleLinesText" placeholder="每行一段；留空则自动使用完整题干"></textarea></label>
+                  <label class="wide">答题引导语<textarea v-model="activeQuestionDraft.prologue" placeholder="可输入 1-2 行剧情旁白；留空则使用答题页通用引导语"></textarea></label>
+                  <label class="wide">提示内容<textarea v-model="activeQuestionDraft.tipText" placeholder="填写本题小贴士"></textarea></label>
+                </div>
+              </section>
+              <section class="quiz-editor-section quiz-editor-options">
+                <div class="editor-subhead">
+                  <div class="section-title">
+                    <strong>题目选项</strong>
+                    <span>建议保持 4 个选项；每个选项可配置多个身份权重</span>
+                  </div>
+                  <button class="secondary" @click="addQuestionOption">新增选项</button>
+                </div>
+                <div class="question-option-list">
+                  <div v-for="(option, optionIndex) in activeQuestionDraft.options" :key="optionIndex" class="question-option-editor">
+                    <div class="question-option-main">
+                      <div class="option-letter">
+                        <input v-model="option.label" placeholder="A">
+                      </div>
+                      <label class="option-text-field">选项文案<input v-model="option.text" placeholder="填写选项内容"></label>
+                      <label class="option-identity-field">主身份
+                        <select v-model="option.type" @change="syncPrimaryIdentityScore(option)">
+                          <option value="">请选择</option>
+                          <option v-for="identity in identityRows" :key="identity.type" :value="identity.type">{{ identity.title }}（{{ identity.type }}）</option>
+                        </select>
+                      </label>
+                      <image-upload-field
+                        compact
+                        v-model="option.image"
+                        label="选项图片"
+                        folder="quiz/questions"
+                        :upload-handler="uploadAdminFile"
+                      ></image-upload-field>
+                      <button class="text-button danger option-delete-button" @click="removeQuestionOption(optionIndex)">删除</button>
+                    </div>
+                    <div class="identity-score-editor">
+                      <div class="identity-score-head">
+                        <div>
+                          <strong>身份权重分</strong>
+                          <small>分数越高越容易命中；保存时“主身份”会自动同步为最高分身份。</small>
+                        </div>
+                        <button class="secondary compact-add" type="button" @click="addOptionIdentityScore(option)">添加权重身份</button>
+                      </div>
+                      <div v-if="option.identityScoreRows && option.identityScoreRows.length" class="identity-score-table">
+                        <div class="identity-score-row identity-score-row-head">
+                          <span>身份</span>
+                          <span>分数</span>
+                          <span>操作</span>
+                        </div>
+                        <div v-for="(scoreRow, scoreIndex) in option.identityScoreRows" :key="scoreIndex" class="identity-score-row">
+                          <select v-model="scoreRow.type">
+                            <option value="">请选择身份</option>
+                            <option v-for="identity in identityRows" :key="identity.type" :value="identity.type">{{ identity.title }}（{{ identity.type }}）</option>
+                          </select>
+                          <input type="number" min="-100" max="100" step="1" v-model.number="scoreRow.score">
+                          <button class="text-button danger" type="button" @click="removeOptionIdentityScore(option, scoreIndex)">移除</button>
+                        </div>
+                      </div>
+                      <p v-else class="muted identity-score-empty">未单独配置时，保存会自动给“主身份”生成默认权重分。</p>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </div>
+            <div class="modal-actions quiz-editor-footer">
               <button class="secondary" @click="closeQuestionEditor">取消</button>
               <button @click="saveQuestionDraft">保存并同步前端</button>
             </div>
@@ -641,6 +769,7 @@
           <div class="batch-actions">
             <button @click="addIdentity">新增答题身份</button>
             <button class="secondary" @click="activeMenu = 'questions'">管理题目</button>
+            <button class="secondary" @click="activeMenu = 'settings'; settingsPanel = 'reveal'">维护身份揭晓页</button>
             <button class="secondary" @click="activeMenu = 'settings'; settingsPanel = 'result'">维护结果页通用背景</button>
           </div>
         </section>
@@ -648,7 +777,7 @@
         <section class="table-panel">
           <div class="table-summary">
             <strong>答题身份列表</strong>
-            <span>共 {{ filteredIdentityRows.length }} 个身份；题目选项通过身份类型与这里关联</span>
+            <span>共 {{ filteredIdentityRows.length }} 个身份；题目选项可通过主身份与权重标签匹配这里的身份</span>
           </div>
           <div class="management-table identity-table">
             <div class="management-row head">
@@ -694,10 +823,20 @@
               <label>身份类型<input v-model="activeIdentityDraft.type" :readonly="!!activeIdentityOriginalType" placeholder="如：elegant"></label>
               <label>身份名称<input v-model="activeIdentityDraft.title" placeholder="如：江南士族小姐"></label>
               <label>卡片主题<input v-model="activeIdentityDraft.theme" placeholder="ivory / gold / ink"></label>
+              <label>身份图鉴分组<input v-model="activeIdentityDraft.collectionGroup" placeholder="如：士庶民生"></label>
+              <label>身份图鉴稀有度
+                <select v-model="activeIdentityDraft.collectionRarity">
+                  <option value="common">常规</option>
+                  <option value="rare">稀有</option>
+                  <option value="legendary">传奇</option>
+                </select>
+              </label>
               <label>身份关键词<input v-model="activeIdentityDraft.keywordsText" placeholder="用逗号分隔"></label>
               <label>典型服饰<input v-model="activeIdentityDraft.costume" placeholder="如：马面裙 + 比甲"></label>
-              <image-upload-field v-model="activeIdentityDraft.image" label="身份卡图片" folder="quiz/identities" :upload-handler="uploadAdminFile"></image-upload-field>
+              <image-upload-field v-model="activeIdentityDraft.image" label="身份缩略图（记录/头像）" folder="quiz/identities" :upload-handler="uploadAdminFile"></image-upload-field>
+              <image-upload-field v-model="activeIdentityDraft.revealImage" label="身份揭晓人物图（中间卡片）" folder="quiz/identities/reveal" :upload-handler="uploadAdminFile"></image-upload-field>
               <label class="wide">结果副标题<input v-model="activeIdentityDraft.subtitle" placeholder="如：春水初生，花影入帘。"></label>
+              <label class="wide">身份解读<textarea v-model="activeIdentityDraft.interpretationText" placeholder="填写结果页身份解读；可换行分段"></textarea></label>
               <label class="wide">分享文案<textarea v-model="activeIdentityDraft.resultCopy" placeholder="填写身份分享说明"></textarea></label>
               <image-upload-field v-model="activeIdentityDraft.heroImage" label="结果场景图" folder="quiz/identities" :upload-handler="uploadAdminFile"></image-upload-field>
               <image-upload-field v-model="activeIdentityDraft.characterImage" label="结果人物图" folder="quiz/identities" :upload-handler="uploadAdminFile"></image-upload-field>
@@ -727,6 +866,20 @@
               条目 ID：
               <input v-model="atlasFilters.id" placeholder="如：mamian">
             </label>
+            <label>
+              一级分类：
+              <select v-model="atlasFilters.modeKey">
+                <option value="">全部一级</option>
+                <option v-for="mode in atlasModeFilterRows" :key="mode.key" :value="mode.key">{{ mode.label }}</option>
+              </select>
+            </label>
+            <label>
+              二级分类：
+              <select v-model="atlasFilters.categoryKey">
+                <option value="">全部二级</option>
+                <option v-for="category in atlasItemCategoryOptions" :key="category.key" :value="category.key">{{ category.label }}</option>
+              </select>
+            </label>
             <div class="filter-actions">
               <button @click="searchAtlas">查询</button>
               <button class="secondary" @click="resetAtlasFilters">重置</button>
@@ -750,9 +903,9 @@
               <span>预览</span>
               <span>条目 ID</span>
               <span>名称</span>
+              <span>分类</span>
               <span>副标题</span>
               <span>标签</span>
-              <span>描述</span>
               <span>操作</span>
             </div>
             <div v-for="item in pagedAtlasRows" :key="item.id" class="management-row">
@@ -760,9 +913,9 @@
               <span><img class="table-thumb" :src="firstImage(item)" alt=""></span>
               <span class="strong">{{ item.id }}</span>
               <span>{{ item.name || item.topSection.title || '-' }}</span>
+              <span>{{ item.modeLabel }} / {{ item.categoryLabel }}</span>
               <span>{{ item.topSection.subtitle || '-' }}</span>
               <span class="tag-cell">{{ atlasTagText(item) || '-' }}</span>
-              <span class="text-ellipsis">{{ item.topSection.description || '-' }}</span>
               <span class="row-actions">
                 <button class="text-button" @click="editAtlasRow(item)">编辑</button>
                 <button class="text-button danger" @click="deleteAtlasRow(item)">删除</button>
@@ -791,24 +944,149 @@
             <div class="panel-head">
               <div>
                 <h3>{{ activeAtlasOriginalId ? '编辑图鉴' : '新增图鉴' }}</h3>
-                <p class="muted">这里只维护条目文案和展示图，背景框、页面底图等通用资源请在系统配置里统一维护。</p>
+                <p class="muted">这里按小程序「服饰图鉴详情」页面顺序配置；后台标题和前端板块一一对应。</p>
               </div>
               <button class="secondary" @click="closeAtlasEditor">关闭</button>
             </div>
+            <h4>图鉴列表信息</h4>
             <div class="detail-grid atlas-editor-grid">
               <label>条目 ID<input v-model="activeAtlasDraft.id" placeholder="如：mamian"></label>
-              <label>图鉴名称<input v-model="activeAtlasDraft.name" placeholder="如：马面裙"></label>
-              <label>详情标题<input v-model="activeAtlasDraft.topSection.title" placeholder="如：马面裙"></label>
-              <label>副标题<input v-model="activeAtlasDraft.topSection.subtitle" placeholder="如：明代女子常服"></label>
-              <label>标签文案<input v-model="activeAtlasDraft.tagText" placeholder="用逗号分隔，如：女子裙装，端庄大方"></label>
-              <label>主图显示模式<input v-model="activeAtlasDraft.topSection.imageMode" placeholder="aspectFill / aspectFit"></label>
-              <label class="wide">简介文案<textarea v-model="activeAtlasDraft.topSection.description" placeholder="填写详情页顶部简介"></textarea></label>
-              <image-upload-field v-model="activeAtlasDraft.topSection.images[0]" label="卡片/详情主图" folder="atlas/items" :upload-handler="uploadAdminFile"></image-upload-field>
-              <image-upload-field v-model="activeAtlasDraft.topSection.images[1]" label="备用展示图" folder="atlas/items" :upload-handler="uploadAdminFile"></image-upload-field>
+              <label>图鉴名称<input v-model="activeAtlasDraft.name" placeholder="图鉴列表和详情页默认名称"></label>
+              <label>
+                所属一级
+                <select v-model="activeAtlasDraft.modeKey" @change="handleAtlasDraftModeChange">
+                  <option v-for="mode in atlasModeFilterRows" :key="mode.key" :value="mode.key">{{ mode.label }}</option>
+                </select>
+              </label>
+              <label>
+                所属二级
+                <select v-model="activeAtlasDraft.categoryKey">
+                  <option value="">请选择二级分类</option>
+                  <option v-for="category in atlasItemCategoryOptionsForDraft" :key="category.key" :value="category.key">{{ category.label }}</option>
+                </select>
+              </label>
+              <label>列表标签<input v-model="activeAtlasDraft.tagText" placeholder="用于图鉴列表角标，逗号分隔"></label>
+              <image-upload-field v-model="activeAtlasDraft.topSection.images[0]" label="图鉴列表封面图" folder="atlas/items" :upload-handler="uploadAdminFile"></image-upload-field>
             </div>
+
+            <h4>详情页固定模块 1：顶部主视觉</h4>
+            <p class="muted">对应详情页首屏左侧服饰主图、右侧竖排标题和时期红标；左侧主图由后台上传，建议按 900 × 1350 px 竖版制作。</p>
+            <div class="detail-grid atlas-editor-grid">
+              <label>竖排标题<input v-model="activeAtlasDraft.topSection.title" placeholder="如：明初皇后翟衣"></label>
+              <label>主图显示模式<input v-model="activeAtlasDraft.topSection.imageMode" placeholder="aspectFill / aspectFit"></label>
+              <image-upload-field v-model="activeAtlasDraft.heroImage" label="左侧服饰主图（详情顶部）" folder="detail/hero" :upload-handler="uploadAdminFile"></image-upload-field>
+            </div>
+
+            <h4>详情页固定模块 2：基础信息（基本信息）</h4>
+            <p class="muted">对应详情页三栏信息，模块固定为“时期、身份、场景”；图标由系统配置统一控制，这里只填写页面文字。</p>
+            <div class="detail-config-list">
+              <div v-for="(item, index) in activeAtlasDraft.basicInfo" :key="'atlas-info-' + item.label" class="detail-config-row info-config-row fixed-info-row">
+                <span class="fixed-info-index">{{ index + 1 }}</span>
+                <strong>{{ item.label }}</strong>
+                <input v-model="item.value" :placeholder="'填写详情页「' + item.label + '」显示内容'">
+              </div>
+            </div>
+
+            <h4>详情页固定模块 3：组成</h4>
+            <p class="muted">对应详情页“组成”横向部件列表；每个部件配置名称和图片，前端会自动套用统一圆形展示样式。</p>
+            <div class="detail-config-cards">
+              <div v-for="(item, index) in activeAtlasDraft.structureParts" :key="'atlas-part-' + index" class="detail-config-card">
+                <div class="detail-config-card-head"><strong>组成 {{ index + 1 }}</strong><button class="text-button danger" @click="removeAtlasStructurePart(index)">删除</button></div>
+                <image-upload-field v-model="item.image" :label="'组成图片 ' + (index + 1)" folder="detail/parts" :upload-handler="uploadAdminFile"></image-upload-field>
+                <label>部件名称<input v-model="item.name" placeholder="如：翟冠"></label>
+                <label>无图备用字<input v-model="item.icon" placeholder="没有图片时显示，如：冠"></label>
+              </div>
+              <button class="secondary compact-add" @click="addAtlasStructurePart">新增组成部件</button>
+            </div>
+
+            <h4>详情页固定模块 4：谁穿？</h4>
+            <div class="detail-grid atlas-editor-grid">
+              <label class="wide">说明文字<textarea v-model="activeAtlasDraft.wearerText" placeholder="填写“谁穿？”板块下方说明"></textarea></label>
+            </div>
+
+            <h4>详情页固定模块 5：什么时候穿？</h4>
+            <div class="detail-grid atlas-editor-grid">
+              <label class="wide">说明文字<textarea v-model="activeAtlasDraft.sceneText" placeholder="填写“什么时候穿”板块下方说明"></textarea></label>
+            </div>
+
             <div class="modal-actions">
               <button @click="saveAtlasDraft">保存图鉴</button>
               <button class="secondary" @click="closeAtlasEditor">取消</button>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section v-if="activeMenu === 'atlasCategories'" class="page">
+        <section class="panel table-panel">
+          <div class="panel-head">
+            <div>
+              <h3>图鉴分类管理</h3>
+              <p class="muted">一级分类控制图鉴页顶部筛选，二级分类控制服饰分类按钮；后台只维护分类名称和顺序，前端自动套用统一选中/未选中样式。</p>
+            </div>
+            <button @click="openAtlasFilterEditor(atlasFilterTab)">新增分类</button>
+          </div>
+
+          <div class="settings-tabs atlas-category-tabs">
+            <button :class="{ active: atlasFilterTab === 'mode' }" @click="atlasFilterTab = 'mode'">一级分类</button>
+            <button :class="{ active: atlasFilterTab === 'category' }" @click="atlasFilterTab = 'category'">二级分类</button>
+          </div>
+
+          <div class="table-summary">
+            <span>共 {{ currentAtlasFilterRows.length }} 个{{ atlasFilterTab === 'mode' ? '一级分类' : '二级分类' }}</span>
+            <span class="muted">系统 ID 自动生成，用于前端筛选匹配；日常只需要维护分类名称。</span>
+          </div>
+
+          <div class="management-table atlas-category-table">
+            <div class="management-row head">
+              <span>排序</span>
+              <span>名称</span>
+              <span>所属一级</span>
+              <span>系统 ID</span>
+              <span>操作</span>
+            </div>
+            <div v-for="item in currentAtlasFilterRows" :key="item.key || item.sourceIndex" class="management-row">
+              <span class="order-actions">
+                <button class="text-button" :disabled="item.sourceIndex <= 0" @click="moveAtlasFilter(atlasFilterTab, item.sourceIndex, -1)">上移</button>
+                <button class="text-button" :disabled="item.sourceIndex >= currentAtlasFilterRows.length - 1" @click="moveAtlasFilter(atlasFilterTab, item.sourceIndex, 1)">下移</button>
+              </span>
+              <span class="strong">{{ item.label || '-' }}</span>
+              <span>{{ atlasFilterTab === 'category' ? item.parentLabel : '-' }}</span>
+              <span class="muted text-ellipsis">{{ item.key || '-' }}</span>
+              <span class="row-actions">
+                <button class="text-button" @click="openAtlasFilterEditor(atlasFilterTab, item)">编辑</button>
+                <button class="text-button danger" @click="deleteAtlasFilter(atlasFilterTab, item)">删除</button>
+              </span>
+            </div>
+            <div v-if="!currentAtlasFilterRows.length" class="table-empty">暂无分类，请点击右上角新增。</div>
+          </div>
+        </section>
+
+        <div v-if="activeAtlasFilterDraft" class="modal-mask" @click.self="closeAtlasFilterEditor">
+          <section class="user-detail-modal atlas-filter-editor-modal">
+            <div class="panel-head">
+              <div>
+                <h3>{{ activeAtlasFilterOriginalKey ? '编辑分类' : '新增分类' }}</h3>
+                <p class="muted">{{ activeAtlasFilterType === 'mode' ? '一级分类会显示在图鉴页顶部筛选区。' : '二级分类会显示为服饰分类按钮。' }}</p>
+              </div>
+              <button class="secondary" @click="closeAtlasFilterEditor">关闭</button>
+            </div>
+
+            <div class="detail-grid atlas-filter-editor-grid">
+              <label class="wide">分类名称<input v-model="activeAtlasFilterDraft.label" placeholder="如：皇室服饰"></label>
+              <label v-if="activeAtlasFilterType === 'category' && activeAtlasFilterDraft.key !== 'all'" class="wide">
+                所属一级
+                <select v-model="activeAtlasFilterDraft.parentKey">
+                  <option value="">请选择所属一级分类</option>
+                  <option v-for="mode in atlasModeFilterRows" :key="mode.key" :value="mode.key">{{ mode.label }}</option>
+                </select>
+              </label>
+              <label v-if="activeAtlasFilterOriginalKey" class="wide">系统 ID<input :value="activeAtlasFilterOriginalKey" readonly></label>
+            </div>
+
+            <div class="modal-actions">
+              <button @click="saveAtlasFilterDraft">保存分类</button>
+              <button class="secondary" @click="closeAtlasFilterEditor">取消</button>
             </div>
           </section>
         </div>
@@ -841,56 +1119,64 @@
               <image-upload-field v-for="field in quizOptionImageFields" :key="'option-' + field.key" v-model="config.quiz.answerPage.optionGridStyle[field.key]" :label="field.label" folder="quiz/options" :upload-handler="uploadAdminFile"></image-upload-field>
               <image-upload-field v-for="field in quizActionImageFields" :key="'action-' + field.key" v-model="config.quiz.answerPage.actionStyle[field.key]" :label="field.label" folder="quiz/actions" :upload-handler="uploadAdminFile"></image-upload-field>
             </div>
+            <h4>限量周边板块</h4>
+            <p class="muted">每条有效身份测试记录占用一个名额，达到总名额后小程序自动隐藏该板块。</p>
+            <div class="form-grid">
+              <label class="settings-checkbox">
+                <span>展示状态</span>
+                <span class="settings-checkbox-control">
+                  <input type="checkbox" v-model="config.quiz.limitedReward.enabled">
+                  启用限量周边板块
+                </span>
+              </label>
+              <label><span>总名额</span><input type="number" min="0" step="1" v-model.number="config.quiz.limitedReward.totalQuota"></label>
+              <label><span>板块标题</span><input v-model="config.quiz.limitedReward.title"></label>
+              <label><span>主标题</span><input v-model="config.quiz.limitedReward.heading"></label>
+              <label><span>强调文案</span><input v-model="config.quiz.limitedReward.highlight"></label>
+              <label><span>底部文案</span><input v-model="config.quiz.limitedReward.footer"></label>
+              <label><span>数量标题</span><input v-model="config.quiz.limitedReward.remainingLabel"></label>
+              <label><span>数量单位</span><input v-model="config.quiz.limitedReward.unit"></label>
+              <label><span>结束文案</span><input v-model="config.quiz.limitedReward.soldOutText"></label>
+              <label><span>侧边文案</span><input v-model="config.quiz.limitedReward.sideText"></label>
+              <label><span>已领取（真实测试记录）</span><input :value="config.quiz.limitedReward.claimedCount || 0" readonly></label>
+              <label><span>剩余名额</span><input :value="config.quiz.limitedReward.remainingCount === undefined ? config.quiz.limitedReward.totalQuota : config.quiz.limitedReward.remainingCount" readonly></label>
+              <image-upload-field v-model="config.quiz.limitedReward.backgroundImage" label="限量名额板块背景图" folder="quiz/limited-background" :upload-handler="uploadAdminFile"></image-upload-field>
+              <image-upload-field v-model="config.quiz.limitedReward.rewardImage" label="限量周边奖品图" folder="quiz/limited-reward" :upload-handler="uploadAdminFile"></image-upload-field>
+            </div>
           </div>
 
           <div v-if="settingsPanel === 'atlas'" class="settings-body">
-            <h4>图鉴页图片与分类配置</h4>
+            <h4>图鉴页图片配置</h4>
             <div class="form-grid">
               <image-upload-field v-for="field in atlasPageImageFields" :key="field.key" v-model="config.atlas.pageImages[field.key]" :label="field.label" folder="atlas/page" :upload-handler="uploadAdminFile"></image-upload-field>
             </div>
-            <h4>一级分类</h4>
-            <div class="data-table">
-              <div class="data-row head filter-row"><span>Key</span><span>名称</span><span>说明</span><span>未选中图</span><span>选中图</span></div>
-              <div v-for="item in config.atlas.modeFilters" :key="item.key" class="data-row filter-row">
-                <input v-model="item.key">
-                <input v-model="item.label">
-                <input v-model="item.range">
-                <image-upload-field compact v-model="item.image" :label="item.label + '未选中图'" folder="atlas/filters" :upload-handler="uploadAdminFile"></image-upload-field>
-                <image-upload-field compact v-model="item.activeImage" :label="item.label + '选中图'" folder="atlas/filters" :upload-handler="uploadAdminFile"></image-upload-field>
-              </div>
-            </div>
-            <h4>二级分类</h4>
-            <div class="data-table">
-              <div class="data-row head category-row"><span>Key</span><span>名称</span><span>未选中图</span><span>选中图</span></div>
-              <div v-for="item in config.atlas.categoryFilters" :key="item.key" class="data-row category-row">
-                <input v-model="item.key">
-                <input v-model="item.label">
-                <image-upload-field compact v-model="item.image" :label="item.label + '未选中图'" folder="atlas/categories" :upload-handler="uploadAdminFile"></image-upload-field>
-                <image-upload-field compact v-model="item.activeImage" :label="item.label + '选中图'" folder="atlas/categories" :upload-handler="uploadAdminFile"></image-upload-field>
-              </div>
+            <p class="muted">一级分类和二级分类已单独移到「图鉴分类」子菜单维护。</p>
+            <button class="secondary" @click="activeMenu = 'atlasCategories'">前往图鉴分类管理</button>
+
+            <h4>图鉴详情页通用视觉配置</h4>
+            <p class="muted">对应所有服饰详情页的通用背景、顶部主视觉背景框、详情通用图标，以及底部“谁穿/什么时候穿”卡片背景。页面标题和底部按钮已由前端统一样式渲染，不需要每个图鉴重复上传。</p>
+            <div class="form-grid">
+              <image-upload-field v-for="field in detailPageImageFields" :key="'global-detail-' + field.key" v-model="config.atlas.detailPageImages[field.key]" :label="field.label" folder="detail/page" :upload-handler="uploadAdminFile"></image-upload-field>
             </div>
           </div>
 
-          <div v-if="settingsPanel === 'detail'" class="settings-body">
-            <div class="inline-fields">
-              <label>
-                图鉴条目
-                <select v-model="activeDetailId" @change="syncDetailDraft">
-                  <option v-for="item in detailOptions" :key="item.id" :value="item.id">{{ item.name || item.id }}</option>
-                </select>
-              </label>
-              <button class="secondary" @click="addDetail">新增详情</button>
-            </div>
+          <div v-if="settingsPanel === 'reveal'" class="settings-body">
+            <h4>身份揭晓页配置</h4>
+            <p class="muted">身份人物图请在“答题身份”中按身份配置；这里的默认图仅在身份未配置专属图片时使用。</p>
             <div class="form-grid">
-              <label>名称<input v-model="detailDraft.name"></label>
-              <label>标题<input v-model="detailDraft.topSection.title"></label>
-              <label>副标题<input v-model="detailDraft.topSection.subtitle"></label>
-              <label>主图模式<input v-model="detailDraft.topSection.imageMode"></label>
-              <image-upload-field v-for="field in detailPageImageFields" :key="field.key" v-model="detailDraft.pageImages[field.key]" :label="field.label" folder="detail/page" :upload-handler="uploadAdminFile"></image-upload-field>
-            </div>
-            <h4>顶部图切换</h4>
-            <div class="mini-list">
-              <image-upload-field v-for="(image, index) in detailDraft.topSection.images" :key="index" v-model="detailDraft.topSection.images[index]" :label="'图 ' + (index + 1)" folder="detail/gallery" :upload-handler="uploadAdminFile"></image-upload-field>
+              <image-upload-field v-model="config.results.resultPage.revealComplete.statusImage" label="顶部状态标签" folder="result/reveal-complete" :upload-handler="uploadAdminFile"></image-upload-field>
+              <image-upload-field v-model="config.results.resultPage.revealComplete.portraitImage" label="默认身份揭晓人物图（兜底）" folder="result/reveal-complete" :upload-handler="uploadAdminFile"></image-upload-field>
+              <image-upload-field v-model="config.results.resultPage.revealComplete.tipImage" label="小贴士背景图" folder="result/reveal-complete" :upload-handler="uploadAdminFile"></image-upload-field>
+              <image-upload-field v-model="config.results.resultPage.revealComplete.viewButtonImage" label="查看身份卡按钮图" folder="result/reveal-complete" :upload-handler="uploadAdminFile"></image-upload-field>
+              <label><span>人物图裁切模式</span><input v-model="config.results.resultPage.revealComplete.portraitMode" placeholder="aspectFill / aspectFit"></label>
+              <label><span>卡片样式类</span><input v-model="config.results.resultPage.revealComplete.cardVariant" placeholder="is-portrait-card"></label>
+              <label class="wide"><span>顶部主文案（换行分段）</span><textarea v-model="config.results.resultPage.revealComplete.poemText" placeholder="每行一段文案"></textarea></label>
+              <label class="wide"><span>左侧竖文（换行分组）</span><textarea v-model="config.results.resultPage.revealComplete.leftVerseText" placeholder="如：人生如梦&#10;风华自现"></textarea></label>
+              <label class="wide"><span>右侧竖文（换行分组）</span><textarea v-model="config.results.resultPage.revealComplete.rightVerseText" placeholder="如：命由己书&#10;心向明朝"></textarea></label>
+              <label><span>左侧印章字</span><input v-model="config.results.resultPage.revealComplete.leftSeal"></label>
+              <label><span>右侧印章字</span><input v-model="config.results.resultPage.revealComplete.rightSeal"></label>
+              <label><span>主标题</span><input v-model="config.results.resultPage.revealComplete.headingTitle"></label>
+              <label><span>副标题</span><input v-model="config.results.resultPage.revealComplete.headingSubtitle"></label>
             </div>
           </div>
 
@@ -923,6 +1209,18 @@
             <div class="form-grid">
               <image-upload-field v-for="field in minePageImageFields" :key="field.key" v-model="config.mine.pageImages[field.key]" :label="field.label" folder="mine/page" :upload-handler="uploadAdminFile"></image-upload-field>
               <image-upload-field v-model="config.mine.user.avatar" label="默认头像" folder="mine/avatar" :upload-handler="uploadAdminFile"></image-upload-field>
+            </div>
+            <h4>设置页面图标</h4>
+            <p class="muted">四张图统一上传 256 × 256 px 透明 PNG；图形需居中并保留少量透明边距，页面会在 58rpx 方形区域内等比完整显示。</p>
+            <div class="form-grid">
+              <image-upload-field v-for="field in settingsPageIconFields" :key="field.key" v-model="config.mine.pageImages[field.key]" :label="field.label" folder="mine/settings" :upload-handler="uploadAdminFile"></image-upload-field>
+            </div>
+            <h4>邀请好友页面</h4>
+            <p class="muted">顶部横幅和两个操作按钮均按原图比例等比显示；按钮图片仅替换视觉，分享和保存功能保持不变。</p>
+            <div class="form-grid">
+              <image-upload-field v-model="config.mine.invite.heroPosterImage" label="邀请页顶部横幅" folder="mine/invite" :upload-handler="uploadAdminFile"></image-upload-field>
+              <image-upload-field v-model="config.mine.invite.shareButtonImage" label="邀请页立即邀请按钮" folder="mine/invite" :upload-handler="uploadAdminFile"></image-upload-field>
+              <image-upload-field v-model="config.mine.invite.saveButtonImage" label="邀请页保存海报按钮" folder="mine/invite" :upload-handler="uploadAdminFile"></image-upload-field>
             </div>
             <h4>个人中心功能图标</h4>
             <div class="data-table">
@@ -1013,7 +1311,11 @@
         </section>
       </section>
 
-      <section v-if="activeMenu === 'analytics'" class="page">
+      <section
+        v-if="activeMenu === 'analytics' || activeMenu === 'dashboard'"
+        class="page"
+        :class="{ 'dashboard-analytics-page': activeMenu === 'dashboard' }"
+      >
         <section class="panel">
           <div class="panel-head">
             <div>
@@ -1399,7 +1701,7 @@
   </div>
 
   <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
-  <script src="/admin/image-upload-guides.js?v=20260716-image-guides"></script>
-  <script src="/admin/app.js?v=20260716-image-guides"></script>
+  <script src="/admin/image-upload-guides.js?v=20260820-upload-guides"></script>
+  <script src="/admin/app.js?v=20260814-identity-gallery"></script>
 </body>
 </html>

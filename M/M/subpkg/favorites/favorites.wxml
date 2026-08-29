@@ -1,15 +1,12 @@
-<view class="favorites-page">
+<view class="favorites-page" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --safe-bottom: {{safeBottom}}px;">
   <view
     class="favorites-nav"
     style="height: {{navHeight}}px; padding-top: {{statusBarHeight}}px;"
-  >
+    >
     <view class="nav-back" bindtap="goBack">
       <view class="nav-back-arrow"></view>
     </view>
     <text class="nav-title">我的收藏</text>
-    <text class="manage-button" bindtap="toggleManage">
-      {{managing ? '完成' : '管理'}}
-    </text>
   </view>
 
   <block wx:if="{{true}}">
@@ -27,11 +24,26 @@
         data-id="{{item.id}}"
         bindtap="goDetail"
       >
+        <image
+          class="favorite-card-background"
+          src="{{assets.cardFrame}}"
+          mode="scaleToFill"
+        ></image>
         <view
-          class="remove-button {{managing ? 'managing' : ''}}"
+          class="remove-button"
           data-id="{{item.id}}"
           catchtap="removeFavorite"
-        >×</view>
+          hover-class="remove-button-hover"
+          hover-stay-time="80"
+          aria-role="button"
+          aria-label="取消收藏"
+        >
+          <image
+            class="remove-button-image"
+            src="{{assets.removeButton}}"
+            mode="aspectFit"
+          ></image>
+        </view>
 
         <view class="garment-stage">
           <view class="garment-halo"></view>
@@ -44,23 +56,25 @@
 
         <text class="favorite-name">{{item.name}}</text>
         <view class="favorite-tags">
-          <text wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this">
-            {{tag}}
-          </text>
+          <text wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this">{{tag}}</text>
         </view>
         <text class="favorite-date">收藏时间：{{item.date}}</text>
 
-        <button
+        <view
           class="match-button"
+          style="width: 160rpx; height: 50rpx;"
           data-id="{{item.id}}"
           catchtap="goDetail"
+          hover-class="match-button-hover"
+          hover-stay-time="80"
         >
           <image
-            src="{{assets.favoriteSummaryIcon}}"
+            class="match-button-image"
+            style="width: 160rpx; height: 50rpx;"
+            src="{{assets.matchButton}}"
             mode="aspectFit"
           ></image>
-          <text>查看搭配</text>
-        </button>
+        </view>
       </view>
     </view>
 
@@ -91,3 +105,4 @@
     <text class="placeholder-desc">浏览过的服饰图鉴会显示在这里</text>
   </view>
 </view>
+<reward-claim-popup />

@@ -25,12 +25,17 @@ const loadLegalConfig = async (type = 'agreement') => {
 
   if (!apiBase) return {}
 
-  const response = await request({
-    url: `${apiBase}/legal-config?type=${encodeURIComponent(type)}`,
-    method: 'GET'
-  })
+  try {
+    const response = await request({
+      url: `${apiBase}/legal-config?type=${encodeURIComponent(type)}`,
+      method: 'GET'
+    })
 
-  return getPayload(response)
+    return getPayload(response)
+  } catch (error) {
+    console.warn('读取线上协议配置失败，已使用本地默认协议配置', error)
+    return {}
+  }
 }
 
 module.exports = {

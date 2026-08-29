@@ -28,11 +28,15 @@ const loadMineConfig = async () => {
   let remoteConfig = {}
 
   if (apiUrl) {
-    const response = await request({
-      url: apiUrl,
-      method: 'GET'
-    })
-    remoteConfig = getPayload(response)
+    try {
+      const response = await request({
+        url: apiUrl,
+        method: 'GET'
+      })
+      remoteConfig = getPayload(response)
+    } catch (error) {
+      console.warn('读取线上个人中心配置失败，已使用本地默认个人中心配置', error)
+    }
   }
 
   return withAssetUrls({

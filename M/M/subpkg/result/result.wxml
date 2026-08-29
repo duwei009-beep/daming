@@ -1,9 +1,20 @@
-<view class="result-page">
+<view class="result-page" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --safe-bottom: {{safeBottom}}px;">
   <image
     class="result-background"
     src="{{backgroundImage}}"
     mode="scaleToFill"
   />
+  <view
+    class="result-back"
+    style="top: {{statusBarHeight}}px; height: {{navigationHeight}}px;"
+    bindtap="goBack"
+    hover-class="result-back-hover"
+    hover-stay-time="80"
+    aria-role="button"
+    aria-label="返回上一页"
+  >
+    <view class="result-back-arrow"></view>
+  </view>
 
   <view
     class="result-heading"
@@ -23,30 +34,31 @@
         <text class="result-identity-seal">荣熙</text>
       </view>
       <text class="result-identity-copy">{{identity.copy}}</text>
-      <view class="result-tag-images" wx:if="{{identity.tagImages.length}}">
-        <image
-          class="result-tag-image"
-          wx:for="{{identity.tagImages}}"
+      <view class="result-tag-list" wx:if="{{identity.tags.length}}">
+        <text
+          class="result-tag-chip"
+          wx:for="{{identity.tags}}"
           wx:key="*this"
-          src="{{item}}"
-          mode="aspectFit"
-        />
+        >{{item}}</text>
       </view>
       <view
         class="result-hero"
         wx:if="{{identity.heroImage || identity.characterImage}}"
       >
-        <image
-          class="result-hero-content"
-          src="{{identity.heroImage}}"
-          mode="aspectFill"
-          wx:if="{{identity.heroImage}}"
-        />
-        <image
-          class="result-hero-frame"
-          src="{{heroFrameImage}}"
-          mode="scaleToFill"
-        />
+        <view class="result-hero-scene">
+          <view class="result-hero-content-clip" wx:if="{{identity.heroImage}}">
+            <image
+              class="result-hero-content"
+              src="{{identity.heroImage}}"
+              mode="aspectFill"
+            />
+          </view>
+          <image
+            class="result-hero-frame"
+            src="{{heroFrameImage}}"
+            mode="scaleToFill"
+          />
+        </view>
         <image
           class="result-hero-character"
           src="{{identity.characterImage}}"
@@ -54,11 +66,24 @@
           wx:if="{{identity.characterImage}}"
         />
       </view>
-      <image
-        class="result-interpretation-background"
-        src="{{interpretationBackgroundImage}}"
-        mode="scaleToFill"
-      />
+      <view
+        class="result-interpretation"
+        wx:if="{{interpretationBackgroundImage || identity.interpretation.length}}"
+      >
+        <view class="result-interpretation-title">
+          <text>身份解读</text>
+        </view>
+        <view
+          class="result-interpretation-copy"
+          wx:if="{{identity.interpretation.length}}"
+        >
+          <text
+            class="result-interpretation-line"
+            wx:for="{{identity.interpretation}}"
+            wx:key="*this"
+          >{{item}}</text>
+        </view>
+      </view>
       <image
         class="result-outfit-title"
         src="{{outfitTitleImage}}"
@@ -88,6 +113,14 @@
         mode="scaleToFill"
         wx:if="{{shareHeadingImage}}"
       />
+      <view class="result-invite-reward-tip" wx:if="{{inviteRewardTip.visible}}">
+        <view class="result-invite-reward-icon">礼</view>
+        <view class="result-invite-reward-copy">
+          <text class="result-invite-reward-title">{{inviteRewardTip.title}}</text>
+          <text class="result-invite-reward-text">{{inviteRewardTip.text}}</text>
+        </view>
+        <text class="result-invite-reward-note">{{inviteRewardTip.note}}</text>
+      </view>
       <view class="result-bottom-actions">
         <button
           class="result-action-button result-retest-button"
@@ -96,7 +129,7 @@
           <image
             class="result-retest-button-image"
             src="{{retestButtonImage}}"
-            mode="scaleToFill"
+            mode="aspectFit"
           />
         </button>
         <button
@@ -106,7 +139,7 @@
           <image
             class="result-share-button-image"
             src="{{shareButtonImage}}"
-            mode="scaleToFill"
+            mode="aspectFit"
           />
         </button>
       </view>
@@ -119,5 +152,7 @@
   show="{{showPosterPopup}}"
   posterData="{{posterData}}"
   bind:close="closePosterPopup"
+  bind:save-cancel="cancelPosterSave"
   bind:save="savePoster"
 />
+<reward-claim-popup id="rewardClaimPopup" />

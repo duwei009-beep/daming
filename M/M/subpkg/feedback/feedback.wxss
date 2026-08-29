@@ -6,10 +6,10 @@ page {
 
 .feedback-page {
   position: relative;
-  height: 100vh;
+  height: var(--viewport-height, 100vh);
   overflow: hidden;
   color: #3d2719;
-  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-family: "MingWenKai", "Songti SC", "STSong", "SimSun", serif;
 }
 
 .page-background {
@@ -23,14 +23,17 @@ page {
 .feedback-nav {
   position: fixed;
   top: 0;
-  right: 0;
-  left: 0;
+  right: auto;
+  left: 50%;
   z-index: 5;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
+  max-width: var(--page-max-width, 100%);
   padding-right: 34rpx;
   padding-left: 34rpx;
+  transform: translateX(-50%);
 }
 
 .nav-title {
@@ -42,7 +45,7 @@ page {
 .nav-back {
   position: absolute;
   bottom: 22rpx;
-  left: 34rpx;
+  left: calc(34rpx + var(--safe-left, 0px));
   width: 64rpx;
   height: 64rpx;
 }
@@ -58,10 +61,13 @@ page {
 
 .feedback-scroll {
   position: fixed;
-  right: 0;
+  right: auto;
   bottom: 0;
-  left: 0;
+  left: 50%;
   z-index: 1;
+  width: 100%;
+  max-width: var(--page-max-width, 100%);
+  transform: translateX(-50%);
 }
 
 .feedback-scroll::-webkit-scrollbar {
@@ -71,7 +77,7 @@ page {
 }
 
 .feedback-content {
-  padding: 18rpx 32rpx calc(54rpx + env(safe-area-inset-bottom));
+  padding: 18rpx 32rpx calc(54rpx + var(--safe-bottom, 0px));
 }
 
 .feedback-card {
@@ -196,7 +202,7 @@ page {
   border-radius: 50%;
   color: #fff;
   background: #bd3025;
-  font-family: sans-serif;
+  font-family: "MingWenKai", sans-serif;
   font-size: 20rpx;
   font-weight: 700;
 }
@@ -265,7 +271,7 @@ page {
   border-radius: 50%;
   color: #fff;
   background: rgba(126, 47, 30, 0.82);
-  font-family: sans-serif;
+  font-family: "MingWenKai", sans-serif;
   font-size: 24rpx;
 }
 

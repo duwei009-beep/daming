@@ -1,19 +1,27 @@
 const { assetUrl } = require('../../utils/assets')
 const { getBrowseHistoryCount } = require('../../utils/browse-history')
-const { getTestRecordCount } = require('../../utils/test-records')
+const { readFavorites, getFavoriteCount } = require('../../utils/favorites')
+const { getTestRecordCount, readTestRecords } = require('../../utils/test-records')
 const { loadMineConfig } = require('../../services/mine-config')
 const { syncUserLogin } = require('../../services/user-sync')
+const { getDeviceLayout } = require('../../utils/layout')
+
+const PROFILE_STORAGE_KEY = 'daming_user_profile'
 
 const RECORD_ROUTES = {
+  identity: { url: '/subpkg/identity-gallery/identity-gallery', title: '身份图鉴' },
   history: { url: '/subpkg/history/history', title: '浏览历史' },
   quiz: { url: '/subpkg/test-records/test-records', title: '身份测试记录' }
 }
 
 const FEATURE_ROUTES = {
+  invite: { url: '/subpkg/invite/invite', title: '邀请好友' },
   agreement: { url: '/subpkg/legal/agreement', title: '用户协议' },
   privacy: { url: '/subpkg/legal/privacy', title: '隐私政策' },
   about: { url: '/subpkg/legal/about', title: '关于我们' },
-  feedback: { url: '/subpkg/feedback/feedback', title: '意见反馈' }
+  feedback: { url: '/subpkg/feedback/feedback', title: '意见反馈' },
+  service: { url: '/subpkg/feedback/feedback', title: '联系客服' },
+  settings: { url: '/subpkg/settings/settings', title: '设置' }
 }
 
 const pageAssets = {
@@ -44,30 +52,25 @@ Page({
     assets: pageAssets,
     statusBarHeight: 44,
     navHeight: 132,
+    viewportHeight: 667,
+    safeBottom: 0,
     user: {
       name: '江南小荷',
       avatar: assetUrl('/assets/images/mine/mine-avatar.png'),
       identity: '江南士族小姐',
-      favoriteCount: 3
+      favoriteCount: 0
     },
-    favorites: [
-      {
-        id: 'mamian',
-        name: '马面裙',
-        image: assetUrl('/assets/images/quiz/result-outfit-mamian.png')
-      },
-      {
-        id: 'bijia',
-        name: '比甲',
-        image: assetUrl('/assets/images/quiz/result-outfit-bijia.png')
-      },
-      {
-        id: 'yuanling',
-        name: '圆领袍',
-        image: assetUrl('/assets/images/mine/mine-favorite-yuanling.png')
-      }
-    ],
+    favorites: [],
     records: [
+      {
+        title: '身份图鉴',
+        desc: '已解锁 0 个身份',
+        icon: 'identity',
+        iconImage: assetUrl('/assets/images/mine/mine-identity-pill-icon.png'),
+        bgClass: 'identity-bg',
+        background: assetUrl('/assets/images/mine/mine-record-card-bg.png'),
+        action: 'identity'
+      },
       {
         title: '浏览历史',
         desc: '最近浏览 12 条',
@@ -98,21 +101,23 @@ Page({
     ]
   },
 
-  onLoad() {
-    let statusBarHeight = 44
-    let navHeight = 132
-
-    try {
-      const systemInfo = wx.getSystemInfoSync()
-      statusBarHeight = systemInfo.statusBarHeight || 44
-      navHeight = statusBarHeight + 88
-    } catch (error) {
-      console.warn('读取设备信息失败，使用默认导航高度', error)
-    }
-
+  onResize() {
+    const layout = getDeviceLayout()
     this.setData({
-      statusBarHeight,
-      navHeight
+      statusBarHeight: layout.statusBarHeight,
+      navHeight: layout.navHeight,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom
+    })
+  },
+
+  onLoad() {
+    const layout = getDeviceLayout()
+    this.setData({
+      statusBarHeight: layout.statusBarHeight,
+      navHeight: layout.navHeight,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom
     })
     this.loadBackendConfig()
   },
@@ -129,17 +134,21 @@ Page({
           ...this.data.user,
           ...(config.user || {})
         },
-        favorites: mergeListByKey(this.data.favorites, config.favorites, 'id'),
         records: mergeListByKey(this.data.records, config.records, 'action'),
         features: mergeListByKey(this.data.features, config.features, 'action')
       })
+      this.applyStoredProfile()
+      this.syncFavorites()
       this.updateHistoryCount()
       this.updateTestRecordCount()
+      this.updateIdentityCollectionCount()
       this.syncCurrentUser()
     } catch (error) {
       console.warn('读取个人中心后台配置失败，使用默认配置', error)
+      this.syncFavorites()
       this.updateHistoryCount()
       this.updateTestRecordCount()
+      this.updateIdentityCollectionCount()
       this.syncCurrentUser()
     }
   },
@@ -167,8 +176,38 @@ Page({
     if (tabBar) {
       tabBar.setData({ selected: 2 })
     }
+    this.applyStoredProfile()
+    this.syncFavorites()
     this.updateHistoryCount()
     this.updateTestRecordCount()
+    this.updateIdentityCollectionCount()
+  },
+
+  syncFavorites() {
+    const favorites = readFavorites()
+    this.setData({
+      favorites: favorites.slice(0, 3),
+      user: {
+        ...this.data.user,
+        favoriteCount: getFavoriteCount()
+      }
+    })
+  },
+
+  applyStoredProfile() {
+    try {
+      const storedProfile = wx.getStorageSync(PROFILE_STORAGE_KEY)
+      if (!storedProfile || typeof storedProfile !== 'object') return
+
+      this.setData({
+        user: {
+          ...this.data.user,
+          ...storedProfile
+        }
+      })
+    } catch (error) {
+      console.warn('读取本地个人资料失败', error)
+    }
   },
 
   updateHistoryCount() {
@@ -191,8 +230,25 @@ Page({
     this.setData({ records })
   },
 
+  updateIdentityCollectionCount() {
+    const unlocked = new Set(
+      readTestRecords()
+        .filter(item => item && item.status !== '无效' && item.status !== '已删除')
+        .map(item => item.identityType || item.type || (item.result || {}).type)
+        .filter(Boolean)
+    )
+    const currentType = wx.getStorageSync('ming_profile_type')
+    if (currentType) unlocked.add(currentType)
+    const records = (this.data.records || []).map(item => (
+      item.action === 'identity'
+        ? { ...item, desc: `已解锁 ${unlocked.size} 个身份` }
+        : item
+    ))
+    this.setData({ records })
+  },
+
   editProfile() {
-    wx.showToast({ title: '个人资料功能建设中', icon: 'none' })
+    this.navigateToPage(FEATURE_ROUTES.settings)
   },
 
   navigateToPage(route) {

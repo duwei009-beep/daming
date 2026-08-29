@@ -11,10 +11,15 @@
         "favorites/favorites",
         "history/history",
         "test-records/test-records",
+        "identity-gallery/identity-gallery",
         "legal/agreement",
         "legal/privacy",
         "legal/about",
         "feedback/feedback",
+        "invite/invite",
+        "beta-benefit/beta-benefit",
+        "reward-claim/reward-claim",
+        "settings/settings",
         "detail/detail",
         "learn/learn",
         "reveal/reveal",
@@ -29,6 +34,9 @@
     "navigationBarTextStyle": "white",
     "backgroundColor": "#FFF8EC",
     "backgroundTextStyle": "dark"
+  },
+  "usingComponents": {
+    "reward-claim-popup": "/components/reward-claim-popup/reward-claim-popup"
   },
   "tabBar": {
     "custom": true,

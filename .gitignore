@@ -2,6 +2,10 @@
 **/node_modules/
 **/dist/
 **/.cache/
+**/__pycache__/
+**/*.pyc
+**/tmp/
+**/.codex_probe.js
 
 # Local environment and credentials
 **/.env
@@ -17,7 +21,11 @@ M/admin_uploads/
 M/M/admin/server.log
 M/M/admin/server.err.log
 M/M/admin/server.out.log
+M/M/admin/local-backend.err.log
+M/M/admin/local-backend.out.log
 M/M/admin/logs/
+M/M/output/deploy/
+M/M/output/tmp/
 
 # WeChat DevTools local settings
 project.private.config.json

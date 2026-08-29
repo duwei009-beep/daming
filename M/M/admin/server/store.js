@@ -54,6 +54,7 @@ const mergeQuestions = (baseList = [], overrideList) => {
 const mergeQuizConfig = (baseQuiz = {}, overrideQuiz = {}) => ({
   landing: mergeDeep((baseQuiz || {}).landing || {}, (overrideQuiz || {}).landing || {}),
   answerPage: mergeDeep((baseQuiz || {}).answerPage || {}, (overrideQuiz || {}).answerPage || {}),
+  limitedReward: mergeDeep((baseQuiz || {}).limitedReward || {}, (overrideQuiz || {}).limitedReward || {}),
   questions: mergeQuestions((baseQuiz || {}).questions || [], (overrideQuiz || {}).questions),
   identityCards: Array.isArray((overrideQuiz || {}).identityCards)
     ? overrideQuiz.identityCards.map(item => ({
@@ -132,6 +133,10 @@ const mergeConfig = (base, override = {}) => ({
     resultPage: {
       ...base.results.resultPage,
       ...((override.results || {}).resultPage || {}),
+      revealComplete: mergeDeep(
+        ((base.results.resultPage || {}).revealComplete || {}),
+        (((override.results || {}).resultPage || {}).revealComplete || {})
+      ),
       poster: {
         ...((base.results.resultPage || {}).poster || {}),
         ...(((override.results || {}).resultPage || {}).poster || {})
@@ -153,6 +158,7 @@ const mergeConfig = (base, override = {}) => ({
       ...((base.mine || {}).user || {}),
       ...((override.mine || {}).user || {})
     },
+    invite: mergeDeep((base.mine || {}).invite || {}, (override.mine || {}).invite || {}),
     favorites: mergeListByKey((base.mine || {}).favorites || [], (override.mine || {}).favorites, 'id'),
     records: mergeListByKey((base.mine || {}).records || [], (override.mine || {}).records, 'action'),
     features: mergeListByKey((base.mine || {}).features || [], (override.mine || {}).features, 'action')
@@ -169,35 +175,57 @@ class ConfigStore {
   constructor({ dataFile, publicBaseUrl }) {
     this.dataFile = dataFile
     this.publicBaseUrl = publicBaseUrl
+    this.writeQueue = Promise.resolve()
   }
 
-  async ensure() {
+  async ensureNow() {
     await fs.mkdir(path.dirname(this.dataFile), { recursive: true })
     try {
       await fs.access(this.dataFile)
     } catch (error) {
-      await this.write(createDefaultConfig(this.publicBaseUrl))
+      if (error.code !== 'ENOENT') throw error
+      await this.writeNow(createDefaultConfig(this.publicBaseUrl))
     }
   }
 
-  async read() {
-    await this.ensure()
+  async ensure() {
+    await this.writeQueue
+    return this.ensureNow()
+  }
+
+  async readNow() {
+    await this.ensureNow()
     const raw = await fs.readFile(this.dataFile, 'utf8')
     const parsed = raw.trim() ? JSON.parse(raw) : {}
     return mergeConfig(createDefaultConfig(this.publicBaseUrl), parsed)
   }
 
-  async write(config) {
+  async read() {
+    await this.writeQueue
+    return this.readNow()
+  }
+
+  async writeNow(config) {
     const normalized = mergeConfig(createDefaultConfig(this.publicBaseUrl), config)
     await fs.mkdir(path.dirname(this.dataFile), { recursive: true })
     await fs.writeFile(this.dataFile, `${JSON.stringify(normalized, null, 2)}\n`, 'utf8')
     return clone(normalized)
   }
 
+  async write(config) {
+    const operation = this.writeQueue.then(() => this.writeNow(config))
+    this.writeQueue = operation.catch(() => {})
+    return operation
+  }
+
   async update(updater) {
-    const config = await this.read()
-    const next = await updater(clone(config))
-    return this.write(next || config)
+    const operation = this.writeQueue.then(async () => {
+      const config = await this.readNow()
+      const next = await updater(clone(config))
+      return this.writeNow(next || config)
+    })
+    this.writeQueue = operation.catch(() => {})
+    return operation
   }
 }
 

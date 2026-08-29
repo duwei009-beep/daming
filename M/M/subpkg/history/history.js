@@ -1,5 +1,6 @@
 const { assetUrl } = require('../../utils/assets')
 const { loadMineConfig } = require('../../services/mine-config')
+const { getDeviceLayout } = require('../../utils/layout')
 const {
   clearBrowseHistory,
   getBrowseHistoryCount,
@@ -21,6 +22,8 @@ Page({
     assets: DEFAULT_ASSETS,
     statusBarHeight: 44,
     navHeight: 132,
+    viewportHeight: 667,
+    safeBottom: 0,
     total: 0,
     groups: [],
     tabItems: [
@@ -30,19 +33,24 @@ Page({
     ]
   },
 
+  onResize() {
+    const layout = getDeviceLayout()
+    this.setData({
+      statusBarHeight: layout.statusBarHeight,
+      navHeight: layout.navHeight,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom
+    })
+  },
+
   onLoad() {
-    let statusBarHeight = 44
-    let navHeight = 132
-
-    try {
-      const systemInfo = wx.getSystemInfoSync()
-      statusBarHeight = systemInfo.statusBarHeight || 44
-      navHeight = statusBarHeight + 88
-    } catch (error) {
-      console.warn('读取设备信息失败，使用默认导航高度', error)
-    }
-
-    this.setData({ statusBarHeight, navHeight })
+    const layout = getDeviceLayout()
+    this.setData({
+      statusBarHeight: layout.statusBarHeight,
+      navHeight: layout.navHeight,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom
+    })
     this.loadBackendConfig()
   },
 

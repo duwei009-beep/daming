@@ -1,0 +1,323 @@
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const test = require('node:test')
+
+const projectRoot = path.resolve(__dirname, '..', '..')
+const storage = new Map()
+const navigations = []
+const toasts = []
+let pageDefinition = null
+let componentDefinition = null
+let appDefinition = null
+
+const defaultGlobalData = {
+  apiBase: 'http://127.0.0.1:3000/api/miniapp',
+  staticAssetBase: 'http://127.0.0.1:3000/uploads/static',
+  quizConfigApi: '',
+  atlasConfigApi: '',
+  mineConfigApi: ''
+}
+
+global.getApp = () => ({ globalData: defaultGlobalData })
+global.getCurrentPages = () => [{}]
+global.Page = definition => { pageDefinition = definition }
+global.Component = definition => { componentDefinition = definition }
+global.App = definition => { appDefinition = definition }
+global.wx = {
+  getAccountInfoSync: () => ({ miniProgram: { envVersion: 'develop' } }),
+  getDeviceInfo: () => ({ platform: 'devtools' }),
+  getStorageSync: key => storage.get(key),
+  setStorageSync: (key, value) => storage.set(key, value),
+  getWindowInfo: () => ({
+    windowWidth: 375,
+    windowHeight: 812,
+    screenHeight: 812,
+    statusBarHeight: 44,
+    safeArea: { bottom: 778 }
+  }),
+  getMenuButtonBoundingClientRect: () => ({ top: 50, height: 32 }),
+  request: options => options.success && options.success({
+    statusCode: 200,
+    data: { code: 0, data: {} }
+  }),
+  navigateTo: options => navigations.push({ type: 'navigateTo', ...options }),
+  switchTab: options => navigations.push({ type: 'switchTab', ...options }),
+  navigateBack: options => {
+    navigations.push({ type: 'navigateBack', ...options })
+    if (options && options.success) options.success()
+  },
+  showToast: options => toasts.push(options),
+  showModal: options => options.success && options.success({ confirm: false }),
+  setClipboardData: options => options.success && options.success(),
+  getImageInfo: options => options.success && options.success({ path: options.src, width: 100, height: 100 }),
+  getSetting: options => options.success && options.success({ authSetting: {} }),
+  authorize: options => options.success && options.success(),
+  openSetting: options => options.success && options.success({ authSetting: {} })
+}
+
+const requireFresh = file => {
+  const resolved = require.resolve(file)
+  delete require.cache[resolved]
+  return require(resolved)
+}
+
+const makePageInstance = (definition) => {
+  const instance = {
+    ...definition,
+    data: JSON.parse(JSON.stringify(definition.data || {})),
+    setData(patch, callback) {
+      Object.assign(this.data, patch || {})
+      if (callback) callback()
+    },
+    getTabBar() {
+      return null
+    }
+  }
+  return instance
+}
+
+test.beforeEach(() => {
+  storage.clear()
+  navigations.length = 0
+  toasts.length = 0
+  pageDefinition = null
+  componentDefinition = null
+  appDefinition = null
+})
+
+test('app and every registered page/component module initialize without runtime errors', () => {
+  requireFresh(path.join(projectRoot, 'app.js'))
+  assert.ok(appDefinition)
+  assert.equal(appDefinition.globalData.apiBase, 'http://127.0.0.1:3000/api/miniapp')
+
+  const appConfig = JSON.parse(fs.readFileSync(path.join(projectRoot, 'app.json'), 'utf8'))
+  const pages = [
+    ...(appConfig.pages || []),
+    ...(appConfig.subPackages || []).flatMap(pkg => (
+      (pkg.pages || []).map(page => `${pkg.root}/${page}`)
+    ))
+  ]
+  for (const pagePath of pages) {
+    pageDefinition = null
+    requireFresh(path.join(projectRoot, `${pagePath}.js`))
+    assert.ok(pageDefinition, `${pagePath}.js did not call Page()`)
+    assert.ok(pageDefinition.data && typeof pageDefinition.data === 'object', pagePath)
+  }
+
+  const componentFiles = [
+    path.join(projectRoot, 'custom-tab-bar', 'index.js'),
+    path.join(projectRoot, 'subpkg', 'components', 'identity-poster-popup', 'identity-poster-popup.js'),
+    path.join(projectRoot, 'subpkg', 'beta-benefit', 'components', 'card-frame', 'card-frame.js')
+  ]
+  for (const componentFile of componentFiles) {
+    componentDefinition = null
+    requireFresh(componentFile)
+    assert.ok(componentDefinition, `${componentFile} did not call Component()`)
+  }
+})
+
+test('quiz flow starts, records all answers and opens the reveal page', async () => {
+  requireFresh(path.join(projectRoot, 'pages', 'quiz', 'quiz.js'))
+  const page = makePageInstance(pageDefinition)
+  page.onShow()
+  page.startQuiz()
+  assert.equal(page.data.started, true)
+  assert.equal(page.data.current, 0)
+  assert.ok(page.quizRunId)
+
+  const questionCount = page.data.questions.length
+  for (let index = 0; index < questionCount; index += 1) {
+    page.data.selectedOptionIndex = 0
+    page.data.currentQuestion = page.getQuestionView(page.data.current, 0)
+    page.advanceQuestion()
+  }
+  await new Promise(resolve => setImmediate(resolve))
+
+  const revealNavigation = navigations.find(item => (
+    item.type === 'navigateTo'
+    && item.url.startsWith('/subpkg/reveal/reveal?type=')
+  ))
+  assert.ok(revealNavigation)
+  assert.ok(storage.get('ming_profile_type'))
+  const records = storage.get('dm_test_records')
+  assert.equal(records.length, 1)
+  assert.equal(records[0].answerCount, questionCount)
+})
+
+test('quiz scoring closes the loop from every answer path to a configured result identity', () => {
+  const localQuiz = requireFresh(path.join(projectRoot, 'data', 'quiz.js'))
+  const adminConfig = JSON.parse(fs.readFileSync(path.join(projectRoot, 'admin', 'data', 'config.json'), 'utf8'))
+
+  requireFresh(path.join(projectRoot, 'pages', 'quiz', 'quiz.js'))
+  const page = makePageInstance(pageDefinition)
+
+  const assertClosedLoop = (label, quizConfig, profiles) => {
+    const questions = quizConfig.questions || []
+    const identities = quizConfig.identityCards || []
+    const identityMap = new Map(identities.map(identity => [identity.type, identity]))
+    const reachedTypes = new Set()
+
+    assert.equal(questions.length, 8, `${label}: question count`)
+    assert.equal(identities.length, 28, `${label}: identity count`)
+
+    questions.forEach((question, questionIndex) => {
+      assert.equal((question.options || []).length, 4, `${label}: q${questionIndex + 1} option count`)
+      ;(question.options || []).forEach((option, optionIndex) => {
+        assert.ok(option.type, `${label}: q${questionIndex + 1} option ${optionIndex + 1} type`)
+        assert.ok(
+          Object.keys(option.identityScores || {}).length > 0,
+          `${label}: q${questionIndex + 1} option ${optionIndex + 1} identity scores`
+        )
+        Object.keys(option.identityScores || {}).forEach(type => {
+          assert.ok(identityMap.has(type), `${label}: unknown scored identity ${type}`)
+        })
+      })
+    })
+
+    page.data.questions = questions
+    page.data.identityCards = identities
+
+    const optionCounts = questions.map(question => (question.options || []).length)
+    const total = optionCounts.reduce((result, count) => result * count, 1)
+    assert.equal(total, 65536, `${label}: exhaustive answer paths`)
+
+    for (let cursor = 0; cursor < total; cursor += 1) {
+      let rest = cursor
+      const answers = questions.map((question, questionIndex) => {
+        const optionIndex = rest % optionCounts[questionIndex]
+        rest = Math.floor(rest / optionCounts[questionIndex])
+        return question.options[optionIndex].type
+      })
+      const finalType = page.pickType(answers)
+      const identity = identityMap.get(finalType)
+      assert.ok(identity, `${label}: calculated identity exists: ${finalType}`)
+
+      const profile = profiles[finalType]
+      assert.ok(profile, `${label}: result profile exists: ${finalType}`)
+      const resultTitle = (profile.result && profile.result.title) || profile.title || profile.name
+      assert.equal(resultTitle, identity.title, `${label}: result title matches ${finalType}`)
+      reachedTypes.add(finalType)
+    }
+
+    assert.equal(reachedTypes.size, identities.length, `${label}: all identities can be reached`)
+  }
+
+  assertClosedLoop('local-default', localQuiz, localQuiz.profiles)
+  assertClosedLoop('admin-config', adminConfig.quiz || {}, (adminConfig.results || {}).profiles || {})
+})
+
+test('reveal-complete page binds the portrait to the calculated identity type', async () => {
+  const originalRequest = wx.request
+  defaultGlobalData.quizConfigApi = 'http://127.0.0.1:3000/api/miniapp/quiz-config'
+  defaultGlobalData.resultConfigApi = 'http://127.0.0.1:3000/api/miniapp/result-config?type={type}'
+  wx.request = options => {
+    const data = options.url.includes('/quiz-config')
+      ? { identityCards: [{ type: 'heroic', revealImage: '/uploads/quiz/identities/reveal/heroic.png' }] }
+      : { resultPage: { revealComplete: { portraitImage: '/uploads/default.png' } } }
+    options.success && options.success({ statusCode: 200, data: { code: 0, data } })
+  }
+
+  try {
+    requireFresh(path.join(projectRoot, 'subpkg', 'reveal-complete', 'reveal-complete.js'))
+    const page = makePageInstance(pageDefinition)
+    await page.loadBackendConfig('heroic')
+    assert.equal(
+      page.data.revealComplete.portraitImage,
+      'http://127.0.0.1:3000/uploads/quiz/identities/reveal/heroic.png'
+    )
+    await page.loadBackendConfig('elegant')
+    assert.equal(
+      page.data.revealComplete.portraitImage,
+      'http://127.0.0.1:3000/uploads/default.png'
+    )
+  } finally {
+    wx.request = originalRequest
+    defaultGlobalData.quizConfigApi = ''
+    defaultGlobalData.resultConfigApi = ''
+  }
+})
+
+test('quiz benefit floating window and benefit CTA navigate to the intended pages', () => {
+  requireFresh(path.join(projectRoot, 'pages', 'quiz', 'quiz.js'))
+  const quizPage = makePageInstance(pageDefinition)
+  quizPage.openLimitedReward()
+  assert.deepEqual(navigations.pop(), {
+    type: 'navigateTo',
+    url: '/subpkg/beta-benefit/beta-benefit'
+  })
+  quizPage.closeBetaBenefitFloat()
+  assert.equal(quizPage.data.showBetaBenefitFloat, false)
+
+  requireFresh(path.join(projectRoot, 'subpkg', 'beta-benefit', 'beta-benefit.js'))
+  const benefitPage = makePageInstance(pageDefinition)
+  benefitPage.data.isAvailable = true
+  benefitPage.goTest()
+  const testNavigation = navigations.pop()
+  assert.equal(testNavigation.type, 'switchTab')
+  assert.equal(testNavigation.url, '/pages/quiz/quiz')
+  assert.equal(storage.get('ming_quiz_autostart'), true)
+
+  requireFresh(path.join(projectRoot, 'pages', 'quiz', 'quiz.js'))
+  const directQuizPage = makePageInstance(pageDefinition)
+  directQuizPage.onShow()
+  assert.equal(directQuizPage.data.started, true)
+  assert.equal(directQuizPage.data.current, 0)
+  assert.equal(directQuizPage.data.currentNumber, 1)
+  assert.equal(storage.get('ming_quiz_autostart'), false)
+
+  benefitPage.data.isAvailable = false
+  benefitPage.data.benefit.soldOutText = '本期福利已领完'
+  benefitPage.goTest()
+  assert.equal(toasts.pop().title, '本期福利已领完')
+})
+
+test('customer-service feature opens the feedback contact page', () => {
+  requireFresh(path.join(projectRoot, 'pages', 'mine', 'mine.js'))
+  const minePage = makePageInstance(pageDefinition)
+  minePage.handleFeature({ currentTarget: { dataset: { action: 'service' } } })
+  assert.equal(navigations.length, 1)
+  assert.equal(navigations[0].type, 'navigateTo')
+  assert.equal(navigations[0].url, '/subpkg/feedback/feedback')
+})
+
+test('mine profile avatar and edit entry open settings directly', () => {
+  const markup = fs.readFileSync(path.join(projectRoot, 'pages', 'mine', 'mine.wxml'), 'utf8')
+  assert.match(markup, /class="avatar-wrap"[\s\S]*?bindtap="editProfile"/)
+  assert.match(markup, /class="profile-edit-row"[\s\S]*?bindtap="editProfile"/)
+
+  requireFresh(path.join(projectRoot, 'pages', 'mine', 'mine.js'))
+  const minePage = makePageInstance(pageDefinition)
+  minePage.editProfile()
+  assert.equal(navigations.length, 1)
+  assert.equal(navigations[0].type, 'navigateTo')
+  assert.equal(navigations[0].url, '/subpkg/settings/settings')
+})
+
+test('mine identity entry opens the identity gallery', () => {
+  requireFresh(path.join(projectRoot, 'pages', 'mine', 'mine.js'))
+  const minePage = makePageInstance(pageDefinition)
+  minePage.handleRecord({ currentTarget: { dataset: { action: 'identity' } } })
+  assert.equal(navigations.length, 1)
+  assert.equal(navigations[0].type, 'navigateTo')
+  assert.equal(navigations[0].url, '/subpkg/identity-gallery/identity-gallery')
+})
+
+test('identity gallery derives unlocked cards from completed test results', async () => {
+  const { identityCards: defaultIdentityCards } = requireFresh(path.join(projectRoot, 'data', 'quiz.js'))
+  storage.set('dm_test_records', [
+    { id: 'record-heroic', identityType: 'heroic', status: '已完成', createdAt: '2026-08-14 10:00' }
+  ])
+  storage.set('ming_profile_type', 'elegant')
+  requireFresh(path.join(projectRoot, 'subpkg', 'identity-gallery', 'identity-gallery.js'))
+  const galleryPage = makePageInstance(pageDefinition)
+  await galleryPage.loadCollection()
+
+  assert.equal(galleryPage.data.totalCount, defaultIdentityCards.length)
+  assert.equal(galleryPage.data.unlockedCount, 2)
+  assert.equal(galleryPage.data.identities.find(item => item.type === 'bianzhen_junshi').unlocked, true)
+  assert.equal(galleryPage.data.identities.find(item => item.type === 'zhonggong_huanghou').unlocked, false)
+
+  galleryPage.openIdentity({ currentTarget: { dataset: { type: 'bianzhen_junshi' } } })
+  assert.equal(navigations.pop().url, '/subpkg/result/result?type=bianzhen_junshi')
+})

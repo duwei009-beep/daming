@@ -1,5 +1,7 @@
 const { profiles, resultPage } = require('../../data/quiz')
 const { withAssetUrls } = require('../../utils/assets')
+const { getDeviceLayout } = require('../../utils/layout')
+const { loadQuizConfig } = require('../../services/quiz-config')
 const { loadResultConfig } = require('../services/result-config')
 const { fetchPosterQrcode } = require('../services/poster-qrcode')
 const {
@@ -8,6 +10,70 @@ const {
   getClientId,
   trackEvent
 } = require('../../services/analytics')
+
+const defaultInviteRewardTip = {
+  visible: true,
+  title: '邀请好友一起测试',
+  text: '好友完成测试后，即有机会获得限量周边',
+  note: '数量有限 · 先到先得'
+}
+
+const buildInviteRewardTip = (limitedReward = {}) => {
+  const enabled = limitedReward.enabled !== false
+  const visible = limitedReward.visible !== false
+  const totalQuota = Number(limitedReward.totalQuota || 0)
+  const remainingCount = Number(limitedReward.remainingCount)
+  const hasRemaining = Number.isFinite(remainingCount)
+    ? remainingCount > 0
+    : totalQuota !== 0
+
+  if (!enabled || !visible || !hasRemaining) {
+    return {
+      ...defaultInviteRewardTip,
+      visible: false
+    }
+  }
+
+  const unit = limitedReward.unit || '份'
+  const remainingText = Number.isFinite(remainingCount) && remainingCount > 0
+    ? `剩余 ${remainingCount} ${unit}`
+    : (limitedReward.soldOutText || defaultInviteRewardTip.note)
+
+  return {
+    visible: true,
+    title: '邀请好友一起测试',
+    text: '好友完成测试后，即有机会获得限量周边',
+    note: remainingText
+  }
+}
+
+const normalizeInterpretation = value => {
+  if (Array.isArray(value)) {
+    return value
+      .map(item => String(item || '').trim())
+      .filter(Boolean)
+  }
+
+  return String(value || '')
+    .split(/\r?\n/)
+    .map(item => item.trim())
+    .filter(Boolean)
+}
+
+const normalizeTags = value => {
+  if (Array.isArray(value)) {
+    return value
+      .map(item => String(item || '').trim())
+      .filter(Boolean)
+      .slice(0, 3)
+  }
+
+  return String(value || '')
+    .split(/[，,\n\r]/)
+    .map(item => item.trim())
+    .filter(Boolean)
+    .slice(0, 3)
+}
 
 const getIdentity = (type, backendConfig = {}) => {
   const profile = profiles[type] || profiles.elegant
@@ -21,9 +87,6 @@ const getIdentity = (type, backendConfig = {}) => {
     ...(backendConfig.result || {})
   }
 
-  const configuredTagImages = Array.isArray(result.tagImages)
-    ? result.tagImages
-    : pageConfig.defaultTagImages
   const configuredOutfits = Array.isArray(result.outfits)
     ? result.outfits
     : pageConfig.defaultOutfits
@@ -31,14 +94,13 @@ const getIdentity = (type, backendConfig = {}) => {
   return withAssetUrls({
     title: result.title || profile.title,
     copy: profile.resultCopy || result.subtitle || '',
-    tagImages: Array.isArray(configuredTagImages)
-      ? configuredTagImages.filter(Boolean).slice(0, 3)
-      : [],
+    tags: normalizeTags(result.keywords || profile.keywords),
     heroImage: result.heroImage || pageConfig.defaultHeroImage || '',
     characterImage: result.characterImage
       || pageConfig.defaultCharacterImage
       || '',
     shareImage: result.sharePortrait || result.heroImage || '',
+    interpretation: normalizeInterpretation(result.interpretation || profile.interpretation),
     outfits: Array.isArray(configuredOutfits)
       ? configuredOutfits
         .map(item => (
@@ -52,7 +114,7 @@ const getIdentity = (type, backendConfig = {}) => {
   })
 }
 
-const getPosterData = (type, backendConfig = {}) => {
+const getPosterData = (type, backendConfig = {}, limitedReward = {}) => {
   const profile = profiles[type] || profiles.elegant
   const pageConfig = {
     ...resultPage,
@@ -92,6 +154,10 @@ const getPosterData = (type, backendConfig = {}) => {
       || '',
     identityImage: configuredPoster.identityImage
       || posterDefaults.identityImage
+      || '',
+    rewardImage: configuredPoster.rewardImage
+      || posterDefaults.rewardImage
+      || limitedReward.rewardImage
       || '',
     bottomImage: configuredPoster.bottomImage
       || posterDefaults.bottomImage
@@ -135,35 +201,38 @@ Page({
   data: {
     statusBarHeight: 44,
     navigationHeight: 44,
+    viewportHeight: 667,
+    safeBottom: 0,
     type: 'elegant',
     resultTitle: '身份已揭晓',
     identity: getIdentity('elegant'),
     posterData: getPosterData('elegant'),
+    inviteRewardTip: defaultInviteRewardTip,
     showPosterPopup: false,
     ...getResultPageImages()
   },
 
+  onResize() {
+    const layout = getDeviceLayout()
+    this.setData({
+      statusBarHeight: layout.statusBarHeight,
+      navigationHeight: layout.navigationHeight,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom
+    })
+  },
+
   onLoad(query) {
-    let statusBarHeight = 44
-    let navigationHeight = 44
-
-    try {
-      const systemInfo = wx.getSystemInfoSync()
-      const menuButton = wx.getMenuButtonBoundingClientRect()
-      statusBarHeight = systemInfo.statusBarHeight || statusBarHeight
-      navigationHeight = menuButton.height
-        + (menuButton.top - statusBarHeight) * 2
-    } catch (error) {
-      console.warn('读取结果页导航尺寸失败，使用默认值', error)
-    }
-
+    const layout = getDeviceLayout()
     const type = query.type || wx.getStorageSync('ming_profile_type') || 'elegant'
     this.resultEnteredAt = Date.now()
     this.resultViewId = createEventId('result')
 
     this.setData({
-      statusBarHeight,
-      navigationHeight,
+      statusBarHeight: layout.statusBarHeight,
+      navigationHeight: layout.navigationHeight,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom,
       type,
       identity: getIdentity(type),
       posterData: getPosterData(type),
@@ -171,6 +240,7 @@ Page({
     })
 
     this.loadBackendResultConfig(type)
+    this.loadInviteRewardTip()
     this.loadPosterQrcode(type)
     trackEvent('result_view', {
       runId: this.resultViewId,
@@ -191,16 +261,39 @@ Page({
   async loadBackendResultConfig(type) {
     try {
       const backendConfig = await loadResultConfig(type)
+      this.backendResultConfig = backendConfig
 
       this.setData({
         identity: getIdentity(type, backendConfig),
-        posterData: getPosterData(type, backendConfig),
+        posterData: getPosterData(type, backendConfig, this.limitedRewardConfig || {}),
         ...getResultPageImages(backendConfig)
       })
 
       this.loadPosterQrcode(type)
     } catch (error) {
       console.warn('读取结果页后台配置失败，使用本地默认配置', error)
+    }
+  },
+
+  async loadInviteRewardTip() {
+    try {
+      const quizConfig = await loadQuizConfig()
+      const limitedReward = (quizConfig || {}).limitedReward || {}
+      const posterData = getPosterData(this.data.type, this.backendResultConfig || {}, limitedReward)
+      const currentQrcode = this.data.posterData && this.data.posterData.qrcode
+
+      if (currentQrcode) {
+        posterData.qrcode = currentQrcode
+      }
+
+      this.limitedRewardConfig = limitedReward
+      this.setData({
+        inviteRewardTip: buildInviteRewardTip(limitedReward),
+        posterData
+      })
+      this.loadPosterQrcode(this.data.type)
+    } catch (error) {
+      console.warn('读取限量周边配置失败，使用默认邀请提示', error)
     }
   },
 
@@ -212,7 +305,8 @@ Page({
       const qrcode = await fetchPosterQrcode({
         apiUrl: posterData.qrcodeApi,
         type,
-        page: posterData.qrcodePage
+        page: posterData.qrcodePage,
+        scene: `u=${getClientId()}`
       })
 
       this.setData({
@@ -224,6 +318,17 @@ Page({
   },
 
   retest() {
+    wx.switchTab({ url: '/pages/quiz/quiz' })
+  },
+
+  goBack() {
+    const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : []
+    if (pages.length > 1) {
+      wx.navigateBack({
+        fail: () => wx.switchTab({ url: '/pages/quiz/quiz' })
+      })
+      return
+    }
     wx.switchTab({ url: '/pages/quiz/quiz' })
   },
 
@@ -239,11 +344,19 @@ Page({
     const tempFilePath = event.detail && event.detail.tempFilePath
     if (tempFilePath) {
       this.posterTempFilePath = tempFilePath
+      this.setData({ showPosterPopup: false })
       trackEvent('poster_save', {
         runId: this.resultViewId,
-        entityId: this.data.type
+        entityId: this.data.type,
+        metadata: {
+          source: 'result-poster-save'
+        }
       })
     }
+  },
+
+  cancelPosterSave() {
+    this.setData({ showPosterPopup: false })
   },
 
   onShareAppMessage() {

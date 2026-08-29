@@ -53,6 +53,118 @@
       {
         "type": "folder",
         "value": "subpkg/assets/images"
+      },
+      {
+        "type": "folder",
+        "value": "M/M/assets/images/reveal"
+      },
+      {
+        "type": "folder",
+        "value": "M/M/assets/images/reward"
+      },
+      {
+        "type": "folder",
+        "value": "M/M/assets/images/favorites"
+      },
+      {
+        "type": "file",
+        "value": "M/M/assets/images/beta-benefit-float.png"
+      },
+      {
+        "type": "folder",
+        "value": "M/M/subpkg/beta-benefit/assets"
+      },
+      {
+        "type": "folder",
+        "value": "M/M/subpkg/feedback/assets"
+      },
+      {
+        "type": "folder",
+        "value": "M/M/subpkg/identity-gallery/assets"
+      },
+      {
+        "type": "folder",
+        "value": "M/M/subpkg/invite/assets"
+      },
+      {
+        "type": "folder",
+        "value": "M/M/output"
+      },
+      {
+        "type": "folder",
+        "value": "M/M/tmp"
+      },
+      {
+        "type": "folder",
+        "value": "M/M/docs"
+      },
+      {
+        "type": "folder",
+        "value": "M/M/refs_yishan"
+      },
+      {
+        "type": "folder",
+        "value": "M/M/tools"
+      },
+      {
+        "type": "file",
+        "value": "M/M/services/legal-config.js"
+      },
+      {
+        "type": "folder",
+        "value": "assets/images/reveal"
+      },
+      {
+        "type": "folder",
+        "value": "assets/images/reward"
+      },
+      {
+        "type": "folder",
+        "value": "assets/images/favorites"
+      },
+      {
+        "type": "file",
+        "value": "assets/images/beta-benefit-float.png"
+      },
+      {
+        "type": "folder",
+        "value": "subpkg/beta-benefit/assets"
+      },
+      {
+        "type": "folder",
+        "value": "subpkg/feedback/assets"
+      },
+      {
+        "type": "folder",
+        "value": "subpkg/identity-gallery/assets"
+      },
+      {
+        "type": "folder",
+        "value": "subpkg/invite/assets"
+      },
+      {
+        "type": "folder",
+        "value": "output"
+      },
+      {
+        "type": "folder",
+        "value": "tmp"
+      },
+      {
+        "type": "folder",
+        "value": "docs"
+      },
+      {
+        "type": "folder",
+        "value": "refs_yishan"
+      },
+      {
+        "type": "folder",
+        "value": "tools"
+      },
+      {
+        "type": "file",
+        "value": "services/legal-config.js"
       }
     ],
     "include": []

@@ -61,6 +61,16 @@ const sanitizeMetadata = value => {
   }, {})
 }
 
+const formatTimestamp = (value) => {
+  const date = new Date(value || '')
+  if (Number.isNaN(date.getTime())) return ''
+  return [
+    date.getFullYear(),
+    pad(date.getMonth() + 1),
+    pad(date.getDate())
+  ].join('-') + ` ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
 const uniqueCount = (events, keyBuilder) => new Set(
   events.map(keyBuilder).filter(Boolean)
 ).size
@@ -86,12 +96,18 @@ const ratioMetric = ({ key, label, numerator, denominator, description }) => met
 })
 
 class AnalyticsStore {
-  constructor({ dataFile }) {
+  constructor({ dataFile, database = null }) {
     this.dataFile = dataFile
+    this.database = database
     this.writeQueue = Promise.resolve()
   }
 
+  get hasDatabase() {
+    return Boolean(this.database && this.database.isAvailable)
+  }
+
   async ensure() {
+    if (this.hasDatabase) return
     await fs.mkdir(path.dirname(this.dataFile), { recursive: true })
     try {
       await fs.access(this.dataFile)
@@ -102,6 +118,43 @@ class AnalyticsStore {
   }
 
   async readRaw() {
+    if (this.hasDatabase) {
+      const rows = await this.database.query(`
+        SELECT
+          id,
+          name,
+          client_id AS clientId,
+          user_id AS userId,
+          session_id AS sessionId,
+          run_id AS runId,
+          entity_id AS entityId,
+          invite_id AS inviteId,
+          inviter_id AS inviterId,
+          duration_ms AS durationMs,
+          metadata_json AS metadata,
+          event_date AS date,
+          occurred_at AS timestamp,
+          received_at AS receivedAt,
+          ip
+        FROM analytics_events
+        WHERE occurred_at >= DATE_SUB(NOW(3), INTERVAL ? DAY)
+        ORDER BY occurred_at ASC
+        LIMIT ?
+      `, [RETENTION_DAYS, MAX_EVENTS])
+      return {
+        version: 1,
+        events: rows.map(row => ({
+          ...row,
+          metadata: typeof row.metadata === 'string'
+            ? JSON.parse(row.metadata || '{}')
+            : (row.metadata || {}),
+          date: row.date instanceof Date ? dateKey(row.date) : String(row.date || ''),
+          timestamp: row.timestamp instanceof Date ? row.timestamp.toISOString() : String(row.timestamp || ''),
+          receivedAt: row.receivedAt instanceof Date ? row.receivedAt.toISOString() : String(row.receivedAt || '')
+        }))
+      }
+    }
+
     await this.ensure()
     const content = await fs.readFile(this.dataFile, 'utf8')
     const parsed = JSON.parse(content || '{}')
@@ -152,7 +205,49 @@ class AnalyticsStore {
 
     if (!batch.length) return { accepted: 0 }
 
-    this.writeQueue = this.writeQueue.then(async () => {
+    if (this.hasDatabase) {
+      let accepted = 0
+      for (const item of batch) {
+        const result = await this.database.execute(`
+          INSERT IGNORE INTO analytics_events (
+            id,
+            name,
+            client_id,
+            user_id,
+            session_id,
+            run_id,
+            entity_id,
+            invite_id,
+            inviter_id,
+            duration_ms,
+            metadata_json,
+            event_date,
+            occurred_at,
+            received_at,
+            ip
+          ) VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `, [
+          item.id,
+          item.name,
+          item.clientId,
+          item.sessionId,
+          item.runId,
+          item.entityId,
+          item.inviteId,
+          item.inviterId,
+          item.durationMs,
+          JSON.stringify(item.metadata || {}),
+          item.date,
+          item.timestamp.slice(0, 23).replace('T', ' '),
+          item.receivedAt.slice(0, 23).replace('T', ' '),
+          item.ip
+        ])
+        accepted += result.affectedRows || 0
+      }
+      return { accepted }
+    }
+
+    const operation = this.writeQueue.then(async () => {
       const data = await this.readRaw()
       const knownIds = new Set(data.events.map(item => item.id))
       const fresh = batch.filter(item => !knownIds.has(item.id))
@@ -164,9 +259,58 @@ class AnalyticsStore {
       await fs.writeFile(this.dataFile, JSON.stringify({ version: 1, events }, null, 2), 'utf8')
       return fresh.length
     })
+    this.writeQueue = operation.catch(() => {})
 
-    const accepted = await this.writeQueue
+    const accepted = await operation
     return { accepted }
+  }
+
+  async inviteRecords(inviterId) {
+    await this.writeQueue
+    const ownerId = text(inviterId, 120)
+    if (!ownerId) return []
+
+    const data = await this.readRaw()
+    const sharedInviteIds = new Set(data.events
+      .filter(item => (
+        item.name === 'invite_share'
+        && item.inviteId
+        && (item.clientId === ownerId || item.inviterId === ownerId)
+      ))
+      .map(item => item.inviteId))
+    const completedClients = new Set(data.events
+      .filter(item => item.name === 'quiz_complete' && item.clientId)
+      .map(item => item.clientId))
+    const byClient = new Map()
+
+    data.events
+      .filter(item => (
+        item.name === 'invite_open'
+        && item.clientId
+        && item.clientId !== ownerId
+        && (
+          item.inviterId === ownerId
+          || (item.inviteId && sharedInviteIds.has(item.inviteId))
+        )
+      ))
+      .sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')))
+      .forEach((item) => {
+        if (byClient.has(item.clientId)) return
+        const completed = completedClients.has(item.clientId)
+        byClient.set(item.clientId, {
+          id: `invite-${item.inviteId || item.clientId}`,
+          clientId: item.clientId,
+          inviteId: item.inviteId || '',
+          nickname: text((item.metadata || {}).nickname || (item.metadata || {}).name, 60) || '微信好友',
+          avatar: text((item.metadata || {}).avatar, 500),
+          invitedAt: formatTimestamp(item.timestamp || item.receivedAt),
+          completed,
+          status: completed ? '已完成测试' : '已加入'
+        })
+      })
+
+    const records = Array.from(byClient.values())
+    return records
   }
 
   async report(days = 30) {

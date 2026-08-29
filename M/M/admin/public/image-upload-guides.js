@@ -11,10 +11,12 @@
   const G = {
     questionOption: guide('900 x 600 px', '3:2', 'PNG / JPG', '选项区域按比例铺满，边缘可能少量裁切', '主体和文字请放在画面中央安全区。'),
     identityCard: guide('222 x 150 px', '约 1.48:1', 'PNG / JPG', '身份列表卡片横图，按比例铺满', '不要在四周 10% 区域放置关键信息。'),
+    identityThumbnail: guide('512 x 512 px', '1:1', 'PNG / JPG', '测试记录、后台列表和头像类位置按方图显示', '身份头像主体请放在中心 72% 安全区，避免边缘被圆角或列表裁切。'),
     identityScene: guide('660 x 342 px', '约 1.93:1', 'PNG / JPG', '结果页场景横图，按比例铺满', '人物预留在前景时，背景主体应尽量靠右或居中。'),
     identityCharacter: guide('252 x 515 px', '约 0.49:1', '透明 PNG', '人物完整显示，不裁切', '必须保留透明背景，并尽量贴合人物边缘裁切。'),
     identityShare: guide('180 x 206 px', '约 0.87:1', 'PNG / JPG', '分享区域人物小图完整显示', '推荐半身或头像构图。'),
     posterIdentity: guide('750 x 1017 px', '约 0.74:1', 'PNG / JPG', '海报主体竖图按固定区域铺满', '文字和二维码由页面另外合成，图片内不要重复放置。'),
+    posterReward: guide('600 x 420 px', '约 1.43:1', '透明 PNG', '身份分享海报中的奖品图完整显示，不裁切', '只保留奖品主体，四周保留透明留白；页面会自动合成二维码与底栏。'),
     atlasMain: guide('884 x 402 px', '约 2.20:1', 'PNG / JPG', '图鉴详情顶部横图，主体完整显示', '服饰主体建议位于画面右半区，左侧预留文案空间。'),
     atlasFilter: guide('480 x 192 px', '2.5:1', '透明 PNG', '分类标签按固定比例缩放', '选中与未选中图片必须尺寸完全一致。'),
     defaultAvatar: guide('168 x 168 px', '1:1', 'PNG / JPG', '圆形头像显示，四角会被裁切', '头像主体请放在中心 70% 安全区。'),
@@ -30,6 +32,8 @@
     quizDivider: guide('2085 x 115 px', '约 18.13:1', '透明 PNG', '标题分隔装饰按宽度缩放', '不要上传带不透明底色的图片。'),
     quizCtaDivider: guide('2098 x 30 px', '约 69.93:1', '透明 PNG', '极细横向分隔线按宽度缩放', '必须使用透明 PNG，避免出现白底。'),
     quizPortrait: guide('310 x 416 px', '约 0.75:1', 'PNG / JPG', '身份示例竖图按比例显示', '主体居中并保留上下安全区。'),
+    quizLimitedReward: guide('600 x 480 px', '5:4', '透明 PNG', '限量周边奖品主体完整显示，不裁切', '只保留奖品实物，四周保留透明留白，页面会叠加名额与文案。', '建议通过后台上传，避免占用小程序主包'),
+    quizLimitedBackground: guide('1440 x 660 px', '约 2.18:1', '透明 PNG', '限量名额板块背景完整铺满', '仅保留纸张与内置金色边框，不要附加棋盘格、白边或额外边框。', '建议通过后台上传，避免占用小程序主包'),
     quizAnswerBg: guide('883 x 1782 px', '约 0.50:1', 'PNG / JPG', '答题页全屏铺满，边缘可能裁切', '中部答题区域应保持低对比度。', '建议优化至 800 KB 内并通过后台上传'),
     quizIntro: guide('2124 x 590 px', '3.6:1', '透明 PNG', '题目装饰横框完整显示', '中央预留动态题目文字区域。'),
     quizTip: guide('1400 x 345 px', '约 4.06:1', '透明 PNG', '提示横框完整显示', '中央预留动态提示文字区域。'),
@@ -49,6 +53,17 @@
     atlasItemFrame: guide('1000 x 818 px', '约 1.22:1', '透明 PNG', '图鉴卡片背景按固定比例显示', '中心留空，服饰图片和文字由前端叠加。'),
 
     detailPageBg: guide('1024 x 1536 px', '2:3', 'PNG / JPG', '详情页全屏背景，内容纵向滚动', '建议使用可纵向延展的低对比纹理。', '建议优化至 800 KB 内并通过后台上传'),
+    detailTopFrame: guide('1200 x 1128 px', '约 1.06:1', 'PNG / JPG', '图鉴详情顶部主视觉背景框按容器铺满', '四角圆角和浅色纹理应完整保留；建议使用 JPG 减小体积。'),
+    detailCommonIcon: guide('512 x 512 px', '1:1', '透明 PNG', '图鉴详情通用小图标按正方形区域等比完整显示', '图标主体居中，四周保留透明留白；不要上传带白底或棋盘格背景的图片。', '建议单张不超过 100 KB'),
+    detailUsageCardBg: guide('约 720 x 500 px', '约 1.45:1', '透明 PNG', '图鉴详情底部“谁穿/什么时候穿”卡片背景按容器铺满', '请保留圆角、细边框和右侧浅色水印，左侧中部预留文字内容区域；不要带棋盘格或额外白边。', '建议单张不超过 500 KB'),
+    detailHeroPortrait: guide('900 x 1350 px', '2:3', 'PNG / JPG', '图鉴详情顶部左侧服饰主图按左侧大图区域显示', '人物或服饰主体放在画面中央偏下，四周保留 8% 安全区；尽量使用完整竖版图，避免头冠、衣摆被裁切。'),
+    detailGallery: guide('900 x 900 px', '1:1', 'PNG / JPG', '详情展示缩略图按正方形区域完整显示', '用于正面、背面、局部细节等展示；不要把主体贴边。'),
+    detailPart: guide('512 x 512 px', '1:1', '透明 PNG / JPG', '组成部件图在圆形区域内完整显示', '单个部件居中放在 80% 安全区，透明 PNG 最佳，避免边缘被圆形裁切。'),
+    detailPanelFrame: guide('960 x 598 px', '约 1.61:1', 'PNG / JPG', '详情页所有板块用九宫格方式拉伸', '边框线、角花和纸纹请保留，四周不要带黑边、白边或多余透明空隙。', '建议优化至 600 KB 内并通过后台上传'),
+    detailWearerTitle: guide('600 x 169 px', '约 3.55:1', '透明 PNG', '“谁穿？”标题图按宽度等比完整显示', '图片内应包含完整标题和装饰，不要带不透明底色。'),
+    detailSceneTitle: guide('700 x 182 px', '约 3.85:1', '透明 PNG', '“什么时候穿？”标题图按宽度等比完整显示', '图片内应包含完整标题和装饰，不要带不透明底色。'),
+    detailStructureTitle: guide('600 x 175 px', '约 3.43:1', '透明 PNG', '“组成”标题图按宽度等比完整显示', '图片内应包含完整标题和装饰，不要带不透明底色。'),
+    detailBottomButton: guide('720 x 184 px', '约 3.91:1', '透明 PNG', '详情页底部固定按钮按等比例完整显示', '收藏和分享按钮建议使用同一尺寸，避免底部两按钮高低不齐。'),
     detailTop: guide('1200 x 600 px', '2:1', 'PNG / JPG', '顶部详情面板按比例铺满'),
     detailNarrow: guide('600 x 548 px', '约 1.09:1', 'PNG / JPG', '左侧窄面板按固定比例显示'),
     detailWide: guide('936 x 548 px', '约 1.71:1', 'PNG / JPG', '右侧宽面板按固定比例显示'),
@@ -73,6 +88,10 @@
     resultTag: guide('1968 x 512 px', '约 3.84:1', '透明 PNG', '身份标签完整显示', '同组标签图片必须使用完全一致的尺寸。'),
     posterQrFooter: guide('750 x 250 px', '3:1', 'PNG / JPG', '海报二维码底栏完整显示'),
     posterBrandFooter: guide('750 x 150 px', '5:1', 'PNG / JPG', '海报品牌底栏完整显示'),
+    revealCompleteStatus: guide('2048 x 512 px', '4:1', '透明 PNG', '身份揭晓页顶部状态标签按宽度等比完整显示', '图片内建议包含勾选图标和“身份生成完成”文字。'),
+    revealCompletePortrait: guide('864 x 1540 px', '约 0.56:1', 'PNG / JPG', '身份揭晓页中间人物卡按竖图区域显示', '人物主体居中，保留上下光效和边框安全区。', '建议优化至 800 KB 内并通过后台上传'),
+    revealCompleteTip: guide('1800 x 320 px', '约 5.63:1', '透明 PNG', '身份揭晓页小贴士背景图按宽度等比完整显示', '图片可包含边框、莲花图标和右侧吊坠装饰。'),
+    revealCompleteButton: guide('1200 x 220 px', '约 5.45:1', '透明 PNG', '查看身份卡按钮按宽度完整显示，不拉伸', '图片内建议包含按钮底色、文字和箭头。'),
 
     minePageBg: guide('1024 x 1536 px', '2:3', 'PNG / JPG', '个人中心和记录页面全屏背景', '顶部景物位置应与设计稿一致。', '建议优化至 800 KB 内并通过后台上传'),
     mineAvatarEdit: guide('932 x 932 px', '1:1', '透明 PNG', '头像编辑圆形图标完整显示'),
@@ -83,7 +102,11 @@
     mineLotus: guide('365 x 231 px', '约 1.58:1', '透明 PNG', '收藏页底部莲花完整显示'),
     mineRecordIcon: guide('900 x 900 px', '1:1', '透明 PNG', '记录卡片图标完整显示'),
     mineHistoryPageIcon: guide('821 x 823 px', '约 1:1', '透明 PNG', '浏览历史页面大图标完整显示'),
-    mineClear: guide('668 x 843 px', '约 0.79:1', '透明 PNG', '清空记录小图标完整显示')
+    mineClear: guide('668 x 843 px', '约 0.79:1', '透明 PNG', '清空记录小图标完整显示'),
+    mineSettingsIcon: guide('256 x 256 px', '1:1', '透明 PNG', '设置页左侧图标在 58rpx 方形区域内等比完整显示，不拉伸', '图形居中，建议保留约 16 px 透明边距；手机等窄图标按高度适配。', '请勿上传带棋盘格或白底的图片。'),
+    inviteHero: guide('2048 x 768 px', '8:3', 'PNG / JPG', '邀请好友页顶部按宽度等比完整显示，不裁切', '图片内已包含人物、标题与说明文字，请勿再次叠加文案。', '建议由后台上传，避免占用小程序主包'),
+    inviteShareButton: guide('960 x 232 px', '约 4.14:1', '透明 PNG', '立即邀请按钮按宽度等比完整显示，不拉伸', '图片需要包含按钮底色、图标和文字。'),
+    inviteSaveButton: guide('960 x 229 px', '约 4.19:1', '透明 PNG', '保存海报按钮按宽度等比完整显示，不拉伸', '图片需要包含按钮边框、图标和文字。')
   }
 
   const labelMap = {
@@ -95,6 +118,8 @@
     '标题分割图': 'quizDivider',
     '按钮下分割图': 'quizCtaDivider',
     '身份卡主图': 'quizPortrait',
+    '限量周边奖品图': 'quizLimitedReward',
+    '限量名额板块背景图': 'quizLimitedBackground',
     '答题背景图': 'quizAnswerBg',
     '题目装饰框': 'quizIntro',
     '提示框背景': 'quizTip',
@@ -113,6 +138,27 @@
     '分类提示背景': 'atlasInfo',
     '服饰卡片背景框': 'atlasItemFrame',
     '页面背景': 'detailPageBg',
+    '详情页通用背景': 'detailPageBg',
+    '顶部背景框': 'detailTopFrame',
+    '详情时期图标': 'detailCommonIcon',
+    '详情身份图标': 'detailCommonIcon',
+    '详情场景图标': 'detailCommonIcon',
+    '谁穿图标': 'detailCommonIcon',
+    '什么时候穿图标': 'detailCommonIcon',
+    '谁穿背景框': 'detailUsageCardBg',
+    '什么时候穿背景框': 'detailUsageCardBg',
+    '详情主图': 'detailHeroPortrait',
+    '顶部服饰大图': 'detailHeroPortrait',
+    '顶部主视觉图': 'detailHeroPortrait',
+    '左侧服饰主图（详情顶部）': 'detailHeroPortrait',
+    '展示图 1': 'detailGallery',
+    '组成图片 1': 'detailPart',
+    '统一板块背景框': 'detailPanelFrame',
+    '谁穿标题图': 'detailWearerTitle',
+    '什么时候穿标题图': 'detailSceneTitle',
+    '组成标题图': 'detailStructureTitle',
+    '收藏图鉴按钮图': 'detailBottomButton',
+    '分享图鉴按钮图': 'detailBottomButton',
     '顶部大背景框': 'detailTop',
     '窄背景框': 'detailNarrow',
     '宽背景框': 'detailWide',
@@ -133,8 +179,13 @@
     '分享标题图': 'resultShareHeading',
     '再测一次按钮': 'resultRetest',
     '保存/分享按钮': 'resultShareButton',
+    '顶部状态标签': 'revealCompleteStatus',
+    '中间身份揭晓人物图': 'revealCompletePortrait',
+    '小贴士背景图': 'revealCompleteTip',
+    '查看身份卡按钮图': 'revealCompleteButton',
     '默认场景图': 'identityScene',
     '默认人物图': 'identityCharacter',
+    '海报奖品图': 'posterReward',
     '海报身份图': 'posterIdentity',
     '海报二维码底栏': 'posterQrFooter',
     '海报品牌底栏': 'posterBrandFooter',
@@ -153,16 +204,27 @@
     '浏览历史页面图标': 'mineHistoryPageIcon',
     '浏览历史清空图标': 'mineClear',
     '测试记录清空图标': 'mineClear',
+    '设置页头像图标': 'mineSettingsIcon',
+    '设置页昵称图标': 'mineSettingsIcon',
+    '设置页个性签名图标': 'mineSettingsIcon',
+    '设置页手机号图标': 'mineSettingsIcon',
+    '邀请页顶部横幅': 'inviteHero',
+    '邀请页立即邀请按钮': 'inviteShareButton',
+    '邀请页保存海报按钮': 'inviteSaveButton',
     '默认头像': 'defaultAvatar',
     '文本背景框图片': 'legalCard',
     'Fallback 图片': 'qr',
     '选项图片（可留空）': 'questionOption',
+    '选项图片': 'questionOption',
     '身份卡图片': 'identityCard',
+    '身份缩略图（记录/头像）': 'identityThumbnail',
+    '身份揭晓人物图（中间卡片）': 'revealCompletePortrait',
     '结果场景图': 'identityScene',
     '结果人物图': 'identityCharacter',
     '分享图片': 'identityShare',
     '身份海报图片': 'posterIdentity',
     '卡片/详情主图': 'atlasMain',
+    '图鉴列表封面图': 'atlasMain',
     '备用展示图': 'atlasMain'
   }
 
@@ -170,12 +232,22 @@
   window.resolveImageUploadGuide = function ({ label = '', folder = '' } = {}) {
     if (folder === 'atlas/filters' || folder === 'atlas/categories') return G.atlasFilter
     if (folder === 'mine/features') return G.featureIcon
-    if (folder === 'detail/gallery') return G.atlasMain
+    if (folder === 'mine/settings') return G.mineSettingsIcon
+    if (folder === 'mine/invite') return G[labelMap[label] || 'inviteHero']
+    if (folder === 'detail/gallery') return G.detailGallery
+    if (folder === 'detail/parts') return G.detailPart
+    if (folder === 'detail/hero') return G.detailHeroPortrait
+    if (folder === 'quiz/identities/reveal') return G.revealCompletePortrait
+    if (folder === 'quiz/limited-reward') return G.quizLimitedReward
+    if (folder === 'quiz/limited-background') return G.quizLimitedBackground
     if (folder === 'quiz/questions') return G.questionOption
+    if (folder === 'result/reveal-complete') return G[labelMap[label] || 'revealCompletePortrait']
     if (folder === 'legal/agreement' || folder === 'legal/privacy' || folder === 'legal/about') return G.legalCard
     if (folder === 'qrcode') return G.qr
     if (folder === 'result/identities' && label === '海报身份图') return G.posterIdentity
     if (label.endsWith('图标') && folder === 'mine/features') return G.featureIcon
+    if (/^(展示图|复原图)\s*\d+/.test(label)) return G.detailGallery
+    if (/^组成图片\s*\d+/.test(label)) return G.detailPart
     const key = labelMap[label]
     return key ? G[key] : null
   }

@@ -4,6 +4,7 @@ const {
   questions: defaultQuizQuestions,
   identityCards: defaultQuizIdentityCards
 } = require('../../data/quiz')
+const { atlasConfig: defaultAtlasConfig } = require('../../data/atlas-config')
 
 const defaultAgreementContentHtml = `
 <p>欢迎您使用本小程序服务！</p>
@@ -68,73 +69,26 @@ const createDefaultConfig = publicBaseUrl => ({
   quiz: {
     landing: defaultQuizLanding,
     answerPage: defaultQuizAnswerPage,
+    limitedReward: {
+      enabled: true,
+      totalQuota: 200,
+      title: '限量周边 · 前200名专享',
+      heading: '邀请好友一起测试大明身份',
+      highlight: '前200名即可获得精美周边！',
+      footer: '传承明风文化 · 共探大明风华',
+      remainingLabel: '剩余数量',
+      unit: '份',
+      soldOutText: '送完即止',
+      sideText: '数量有限 先到先得',
+      backgroundImage: '/uploads/static/quiz/limited-reward-background.png',
+      rewardImage: ''
+    },
     questions: defaultQuizQuestions,
     identityCards: defaultQuizIdentityCards
   },
   atlas: {
-    modeFilters: [
-      {
-        key: 'gender',
-        label: '按性别',
-        range: '可查看女子服饰、男子服饰、通用服饰',
-        image: '/assets/images/home/atlas-filters/filter-normal-bg.png',
-        activeImage: '/assets/images/home/atlas-filters/filter-active-bg.png'
-      },
-      {
-        key: 'identity',
-        label: '按身份',
-        range: '可查看日常常服、礼仪服饰、官服外搭',
-        image: '/assets/images/home/atlas-filters/filter-normal-bg.png',
-        activeImage: '/assets/images/home/atlas-filters/filter-active-bg.png'
-      },
-      {
-        key: 'scene',
-        label: '按场景',
-        range: '可查看日常、礼仪、婚礼、祈福服饰',
-        image: '/assets/images/home/atlas-filters/filter-normal-bg.png',
-        activeImage: '/assets/images/home/atlas-filters/filter-active-bg.png'
-      },
-      {
-        key: 'type',
-        label: '按类型',
-        range: '可查看裙装、袍服、外搭、配饰',
-        image: '/assets/images/home/atlas-filters/filter-normal-bg.png',
-        activeImage: '/assets/images/home/atlas-filters/filter-active-bg.png'
-      },
-      {
-        key: 'detail',
-        label: '按细节',
-        range: '可查看裙门、领型、补子、纹样',
-        image: '/assets/images/home/atlas-filters/filter-normal-bg.png',
-        activeImage: '/assets/images/home/atlas-filters/filter-active-bg.png'
-      }
-    ],
-    categoryFilters: [
-      {
-        key: 'all',
-        label: '全部',
-        image: '/assets/images/home/atlas-filters/category-normal-bg.png',
-        activeImage: '/assets/images/home/atlas-filters/category-active-bg.png'
-      },
-      {
-        key: 'female',
-        label: '女子服饰',
-        image: '/assets/images/home/atlas-filters/category-normal-bg.png',
-        activeImage: '/assets/images/home/atlas-filters/category-active-bg.png'
-      },
-      {
-        key: 'male',
-        label: '男子服饰',
-        image: '/assets/images/home/atlas-filters/category-normal-bg.png',
-        activeImage: '/assets/images/home/atlas-filters/category-active-bg.png'
-      },
-      {
-        key: 'universal',
-        label: '通用服饰',
-        image: '/assets/images/home/atlas-filters/category-normal-bg.png',
-        activeImage: '/assets/images/home/atlas-filters/category-active-bg.png'
-      }
-    ],
+    modeFilters: defaultAtlasConfig.modeFilters.map(item => ({ ...item })),
+    categoryFilters: defaultAtlasConfig.categoryFilters.map(item => ({ ...item })),
     pageImages: {
       topBg: '/assets/images/home/top-bg.png',
       title: '/assets/images/home/atlas-title.png',
@@ -142,12 +96,28 @@ const createDefaultConfig = publicBaseUrl => ({
       searchButton: '/assets/images/home/atlas-search-button.png',
       infoBg: '/assets/images/home/atlas-info-bg.png',
       itemFrame: '/assets/images/home/atlas-card-frame.png'
+    },
+    detailPageImages: {
+      pageBg: '/subpkg/assets/images/detail/detail-page-bg-v2.jpg',
+      topFrameBg: '/subpkg/assets/images/detail/detail-top-frame-bg.jpg',
+      periodIcon: '/subpkg/assets/images/detail/icons/detail-icon-period.png',
+      identityIcon: '/subpkg/assets/images/detail/icons/detail-icon-identity.png',
+      sceneIcon: '/subpkg/assets/images/detail/icons/detail-icon-scene.png',
+      wearerIcon: '/subpkg/assets/images/detail/icons/detail-icon-wearer.png',
+      whenWearIcon: '/subpkg/assets/images/detail/icons/detail-icon-when-wear.png',
+      wearerCardBg: '/subpkg/assets/images/detail/detail-usage-wearer-bg.png',
+      whenWearCardBg: '/subpkg/assets/images/detail/detail-usage-when-wear-bg.png'
     }
   },
   details: {
     mamian: {
       id: 'mamian',
       name: '马面裙',
+      modeKey: 'volume_10',
+      categoryKey: 'noble_female',
+      group: 'noble_female',
+      heroImage: '/assets/images/home/atlas-mamian-card.png',
+      portraitCaption: '服饰复原正面图',
       topSection: {
         brandImage: '/subpkg/assets/images/detail/detail-brand-title.png',
         title: '马面裙',
@@ -162,7 +132,13 @@ const createDefaultConfig = publicBaseUrl => ({
         ]
       },
       pageImages: {
-        pageBg: '/subpkg/assets/images/detail/detail-page-bg.png',
+        pageBg: '/subpkg/assets/images/detail/detail-page-bg-v2.jpg',
+        panelFrameBg: '/subpkg/assets/images/detail/detail-panel-frame.png',
+        wearerTitle: '/subpkg/assets/images/detail/detail-title-wearer.png',
+        sceneTitle: '/subpkg/assets/images/detail/detail-title-scene.png',
+        structureTitle: '/subpkg/assets/images/detail/detail-title-structure.png',
+        favoriteButton: '/subpkg/assets/images/detail/detail-action-favorite-red.png',
+        shareButton: '/subpkg/assets/images/detail/detail-action-share-v2.png',
         topPanelBg: '/subpkg/assets/images/detail/detail-top-panel-bg.png',
         panelNarrowBg: '/subpkg/assets/images/detail/detail-panel-narrow-bg.png',
         panelWideBg: '/subpkg/assets/images/detail/detail-panel-wide-bg.png',
@@ -186,8 +162,8 @@ const createDefaultConfig = publicBaseUrl => ({
       outfitTitleImage: '/subpkg/assets/images/quiz/result-outfit-title.png',
       outfitCardBackgroundImage: '/subpkg/assets/images/quiz/result-outfit-card-bg.png',
       shareHeadingImage: '/subpkg/assets/images/quiz/result-share-heading.png',
-      retestButtonImage: '/subpkg/assets/images/quiz/result-retest-button.png',
-      shareButtonImage: '/subpkg/assets/images/quiz/result-share-button.png',
+      retestButtonImage: '/assets/images/quiz/result-retest-button.png',
+      shareButtonImage: '/assets/images/quiz/result-share-button.png',
       defaultTagImages: [
         '/subpkg/assets/images/quiz/result-tag-elegant.png',
         '/subpkg/assets/images/quiz/result-tag-scholarly.png',
@@ -200,8 +176,24 @@ const createDefaultConfig = publicBaseUrl => ({
         { name: '马面裙', image: '/assets/images/quiz/result-outfit-mamian.png' },
         { name: '比甲', image: '/assets/images/quiz/result-outfit-bijia.png' }
       ],
+      revealComplete: {
+        statusImage: '/uploads/static/quiz/reveal-complete-status.png',
+        portraitImage: '/assets/images/reveal/reveal-complete-portrait.png',
+        tipImage: '/uploads/static/quiz/reveal-complete-tip.png',
+        viewButtonImage: '/uploads/static/quiz/reveal-complete-view-button.png',
+        portraitMode: 'aspectFill',
+        cardVariant: 'is-portrait-card',
+        poemText: '八道心迹已入卷\n你的气质与风华\n已在大明簿册中留下印记',
+        leftVerseText: '人生如梦\n风华自现',
+        rightVerseText: '命由己书\n心向明朝',
+        leftSeal: '明',
+        rightSeal: '印',
+        headingTitle: '你的大明身份已揭晓',
+        headingSubtitle: '风的独具 · 气韵天成 · 命格非凡'
+      },
       poster: {
         identityImage: '/subpkg/assets/images/quiz/poster-identity-elegant.png',
+        rewardImage: '',
         bottomImage: '/subpkg/assets/images/quiz/poster-qr-footer.png',
         brandImage: '/subpkg/assets/images/quiz/poster-brand-footer.png',
         qrcode: '/subpkg/assets/images/quiz/result-qr-placeholder.png',
@@ -257,10 +249,19 @@ const createDefaultConfig = publicBaseUrl => ({
       recordHistoryIcon: '/assets/images/mine/mine-record-history-icon.png',
       historyPageIcon: '/assets/images/mine/mine-history-page-icon.png',
       historyClearIcon: '/assets/images/mine/mine-history-clear-icon.png',
-      testRecordClearIcon: '/assets/images/mine/mine-history-clear-icon.png'
+      testRecordClearIcon: '/assets/images/mine/mine-history-clear-icon.png',
+      settingsAvatarIcon: `${publicBaseUrl}/uploads/static/mine/settings/settings-avatar-icon.png`,
+      settingsNicknameIcon: `${publicBaseUrl}/uploads/static/mine/settings/settings-nickname-icon.png`,
+      settingsSignatureIcon: `${publicBaseUrl}/uploads/static/mine/settings/settings-signature-icon.png`,
+      settingsPhoneIcon: `${publicBaseUrl}/uploads/static/mine/settings/settings-phone-icon.png`
     },
     user: {
       avatar: '/assets/images/mine/mine-avatar.png'
+    },
+    invite: {
+      heroPosterImage: `${publicBaseUrl}/uploads/static/mine/invite/invite-hero.png`,
+      shareButtonImage: `${publicBaseUrl}/uploads/static/mine/invite/invite-button-share.png`,
+      saveButtonImage: `${publicBaseUrl}/uploads/static/mine/invite/invite-button-save.png`
     },
     favorites: [
       { id: 'mamian', image: '/assets/images/quiz/result-outfit-mamian.png' },

@@ -2,7 +2,7 @@
   position: relative;
   z-index: 9999;
   display: block;
-  font-family: "STKaiti", "KaiTi", "Songti SC", "SimSun", serif;
+  font-family: "MingWenKai", "STKaiti", "KaiTi", "Songti SC", "SimSun", serif;
 }
 
 .poster-popup {
@@ -76,6 +76,7 @@
 
 .poster-identity-image,
 .poster-bottom-image,
+.poster-reward-image,
 .poster-code-image,
 .poster-brand-image {
   position: absolute;
@@ -94,6 +95,14 @@
   left: 0;
   width: 100%;
   height: 227rpx;
+}
+
+.poster-reward-image {
+  z-index: 2;
+  top: 938rpx;
+  left: 45rpx;
+  width: 263rpx;
+  height: 181rpx;
 }
 
 .poster-code-image {

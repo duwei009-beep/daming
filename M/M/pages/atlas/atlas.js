@@ -1,14 +1,10 @@
-const { costumes } = require('../../data/costumes')
+﻿const { costumes } = require('../../data/costumes')
 const {
   defaultAtlasConfig,
   loadAtlasConfig
 } = require('../../services/atlas-config')
 const { assetUrl, withAssetUrls } = require('../../utils/assets')
-
-const modeFilterImages = {
-  image: assetUrl('/assets/images/home/atlas-filters/filter-normal-bg.png'),
-  activeImage: assetUrl('/assets/images/home/atlas-filters/filter-active-bg.png')
-}
+const { getHeaderMetrics } = require('../../utils/layout')
 
 const pageAssets = {
   topBg: assetUrl('/assets/images/home/top-bg.png'),
@@ -20,21 +16,42 @@ const pageAssets = {
 }
 
 const createModeFilters = modeFilters => modeFilters.map(item => ({
-  ...item,
-  image: item.image || modeFilterImages.image,
-  activeImage: item.activeImage || modeFilterImages.activeImage
+  key: item.key,
+  label: item.label || item.key,
+  range: item.range || '',
+  parentKey: item.parentKey || ''
 }))
 
 const defaultModeFilters = createModeFilters(defaultAtlasConfig.modeFilters)
 const defaultCategoryFilters = createModeFilters(defaultAtlasConfig.categoryFilters)
 
+const buildActiveModeInfoText = mode => `当前分类：${(mode && mode.label) || ''}`
+const buildVisibleCategoryFilters = (activeMode, categoryFilters) => {
+  const filters = categoryFilters.filter(item => item && item.key && item.key !== 'all')
+  const hasParentConfig = filters.some(item => item.parentKey)
+  return hasParentConfig
+    ? filters.filter(item => item.parentKey === activeMode)
+    : filters
+}
+
+const getScopedCategoryKeys = (activeMode, categoryFilters) => buildVisibleCategoryFilters(activeMode, categoryFilters)
+  .map(item => item.key)
+
+const findFirstModeWithChildren = (modeFilters, categoryFilters) => modeFilters.find(mode => (
+  mode && mode.key && categoryFilters.some(category => category && category.parentKey === mode.key)
+))
+
+const defaultActiveMode = findFirstModeWithChildren(defaultModeFilters, defaultCategoryFilters) || defaultModeFilters[0]
+const defaultVisibleCategoryFilters = buildVisibleCategoryFilters(defaultActiveMode.key, defaultCategoryFilters)
+const defaultActiveCategory = (defaultVisibleCategoryFilters[0] || {}).key || ''
+
 const atlasItems = [
-  { sourceId: 'mamian', displayName: '马面裙', typeLabel: '女子 · 裙装', ribbon: '裙装', group: 'female' },
-  { sourceId: 'aoqun', displayName: '袄裙', typeLabel: '女子 · 套装', ribbon: '套装', group: 'female' },
-  { sourceId: 'bijia', displayName: '比甲', typeLabel: '女子 · 外衣', ribbon: '外衣', group: 'female' },
-  { sourceId: 'yuanling', displayName: '圆领袍', typeLabel: '男子 · 常服', ribbon: '常服', group: 'male' },
-  { sourceId: 'bufu', displayName: '道袍', typeLabel: '男子 · 道服', ribbon: '道服', group: 'male' },
-  { sourceId: 'xiapei', displayName: '曳撒', typeLabel: '通用 · 外搭', ribbon: '外搭', group: 'universal' }
+  { sourceId: 'mamian', displayName: '马面裙', typeLabel: '女子 · 裙装', ribbon: '裙装', modeKey: 'volume_10', group: 'noble_female' },
+  { sourceId: 'aoqun', displayName: '袄裙', typeLabel: '女子 · 套装', ribbon: '套装', modeKey: 'volume_10', group: 'noble_female' },
+  { sourceId: 'bijia', displayName: '比甲', typeLabel: '女子 · 外衣', ribbon: '外衣', modeKey: 'volume_10', group: 'noble_female' },
+  { sourceId: 'yuanling', displayName: '圆领袍', typeLabel: '男子 · 常服', ribbon: '常服', modeKey: 'volume_05', group: 'official' },
+  { sourceId: 'bufu', displayName: '道袍', typeLabel: '男子 · 道服', ribbon: '道服', modeKey: 'volume_14', group: '' },
+  { sourceId: 'xiapei', displayName: '霞帔', typeLabel: '命妇 · 外搭', ribbon: '外搭', modeKey: 'volume_06', group: 'mingfu' }
 ].map((item) => {
   const base = costumes.find((costume) => costume.id === item.sourceId) || costumes[0]
   return withAssetUrls(Object.assign({}, base, {
@@ -43,36 +60,60 @@ const atlasItems = [
   }, item))
 })
 
+const createAtlasItems = items => items.map((item) => {
+  const base = costumes.find(costume => costume.id === item.id) || {}
+  const group = item.group || item.categoryKey || base.group || ''
+  return withAssetUrls({
+    ...base,
+    id: item.id,
+    displayName: item.displayName || base.name || item.id,
+    typeLabel: item.typeLabel || base.category || '',
+    ribbon: item.ribbon || '',
+    modeKey: item.modeKey || '',
+    categoryKey: item.categoryKey || group,
+    group,
+    image: item.image || base.atlasImage || '',
+    visualClass: item.visualClass || base.visualClass || ''
+  })
+})
+
 Page({
   data: {
     assets: pageAssets,
     statusBarHeight: 44,
     headerHeight: 132,
+    viewportHeight: 667,
+    safeBottom: 0,
     keyword: '',
-    activeMode: 'gender',
-    activeModeLabel: defaultModeFilters[0].label,
-    infoRange: defaultModeFilters[0].range,
-    activeCategory: 'all',
+    activeMode: defaultActiveMode.key,
+    activeModeLabel: defaultActiveMode.label,
+    infoRange: defaultActiveMode.range,
+    activeModeInfoText: buildActiveModeInfoText(defaultActiveMode),
+    activeCategory: defaultActiveCategory,
     modeFilters: defaultModeFilters,
     categoryFilters: defaultCategoryFilters,
+    visibleCategoryFilters: defaultVisibleCategoryFilters,
     costumes: atlasItems,
     visibleCostumes: atlasItems
   },
 
-  onLoad() {
-    let statusBarHeight = 44
-    let headerHeight = 132
-    try {
-      const systemInfo = wx.getSystemInfoSync()
-      statusBarHeight = systemInfo.statusBarHeight || 44
-      const windowWidth = systemInfo.windowWidth || 375
-      headerHeight = statusBarHeight + (172 * windowWidth / 750)
-    } catch (error) {
-      console.warn('读取设备状态栏高度失败，使用默认高度', error)
-    }
+  onResize() {
+    const layout = getHeaderMetrics(172)
     this.setData({
-      statusBarHeight,
-      headerHeight
+      statusBarHeight: layout.statusBarHeight,
+      headerHeight: layout.headerHeight,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom
+    })
+  },
+
+  onLoad() {
+    const layout = getHeaderMetrics(172)
+    this.setData({
+      statusBarHeight: layout.statusBarHeight,
+      headerHeight: layout.headerHeight,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom
     })
     this.loadBackendConfig()
   },
@@ -98,18 +139,30 @@ Page({
       const modeFilters = createModeFilters(config.modeFilters)
       const categoryFilters = createModeFilters(config.categoryFilters)
       const activeMode = modeFilters.find(item => item.key === this.data.activeMode)
+        || findFirstModeWithChildren(modeFilters, categoryFilters)
         || modeFilters[0]
+      const visibleCategoryFilters = buildVisibleCategoryFilters(activeMode.key, categoryFilters)
+      const safeActiveCategory = visibleCategoryFilters.some(item => item.key === this.data.activeCategory)
+        ? this.data.activeCategory
+        : ((visibleCategoryFilters[0] || {}).key || '')
+      const backendItems = createAtlasItems(config.items || [])
+      const costumes = backendItems.length ? backendItems : atlasItems
 
       this.setData({
         assets: {
           ...this.data.assets,
           ...(config.pageImages || {})
         },
+        activeMode: activeMode.key,
+        activeCategory: safeActiveCategory,
         modeFilters,
         categoryFilters,
+        visibleCategoryFilters,
+        costumes,
         activeModeLabel: activeMode.label,
-        infoRange: activeMode.range
-      })
+        infoRange: activeMode.range,
+        activeModeInfoText: buildActiveModeInfoText(activeMode)
+      }, () => this.updateList())
     } catch (error) {
       console.warn('读取图鉴后台配置失败，使用默认分类文字', error)
     }
@@ -119,22 +172,40 @@ Page({
     const activeMode = event.currentTarget.dataset.key
     const copy = this.data.modeFilters.find(item => item.key === activeMode)
       || this.data.modeFilters[0]
+    const visibleCategoryFilters = buildVisibleCategoryFilters(activeMode, this.data.categoryFilters)
     this.setData({
       activeMode,
       activeModeLabel: copy.label,
       infoRange: copy.range,
-      activeCategory: 'all'
+      activeModeInfoText: buildActiveModeInfoText(copy),
+      visibleCategoryFilters,
+      activeCategory: (visibleCategoryFilters[0] || {}).key || ''
     }, () => this.updateList())
   },
 
   selectCategory(event) {
-    this.setData({ activeCategory: event.currentTarget.dataset.key }, () => this.updateList())
+    this.setData({
+      activeCategory: event.currentTarget.dataset.key
+    }, () => this.updateList())
   },
 
   updateList() {
     const keyword = this.data.keyword.trim()
+    const scopedCategoryKeys = getScopedCategoryKeys(this.data.activeMode, this.data.categoryFilters)
+    const hasParentConfig = this.data.categoryFilters.some(item => item && item.key !== 'all' && item.parentKey)
     const visibleCostumes = this.data.costumes.filter((item) => {
-      const categoryMatched = this.data.activeCategory === 'all' || item.group === this.data.activeCategory
+      const modeMatched = !item.modeKey || item.modeKey === this.data.activeMode
+      const categoryMatched = !this.data.activeCategory
+        ? (
+            modeMatched
+            && (
+              !hasParentConfig
+              || !item.group
+              || !scopedCategoryKeys.length
+              || scopedCategoryKeys.includes(item.group)
+            )
+          )
+        : modeMatched && item.group === this.data.activeCategory
       const keywordMatched = !keyword || item.displayName.indexOf(keyword) !== -1 || item.typeLabel.indexOf(keyword) !== -1
       return categoryMatched && keywordMatched
     })
@@ -146,3 +217,4 @@ Page({
     wx.navigateTo({ url: '/subpkg/detail/detail?id=' + id })
   }
 })
+

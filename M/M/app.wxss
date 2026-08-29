@@ -1,8 +1,12 @@
 page {
   min-height: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  overflow-x: hidden;
   color: #2E2118;
   background: #FFF8EC;
-  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: "MingWenKai", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -10,8 +14,18 @@ view,
 text,
 button,
 swiper,
-scroll-view {
+scroll-view,
+image,
+input,
+textarea,
+picker {
   box-sizing: border-box;
+}
+
+image,
+swiper,
+swiper-item {
+  max-width: 100%;
 }
 
 button {
@@ -25,12 +39,56 @@ button::after {
   border: 0;
 }
 
+.home,
+.quiz-page,
+.atlas-page,
+.mine-page,
+.favorites-page,
+.history-page,
+.test-record-page,
+.gallery-page,
+.agreement-page,
+.feedback-page,
+.settings-page,
+.invite-page,
+.benefit-page,
+.claim-page,
+.detail-page,
+.learn-page,
+.reveal-page,
+.result-page {
+  width: 100%;
+  max-width: var(--page-max-width, 100%);
+  margin-right: auto;
+  margin-left: auto;
+  overflow-x: hidden;
+}
+
+.fixed-safe-area,
+.detail-actions,
+.custom-tab {
+  width: 100%;
+  max-width: var(--page-max-width, 100%);
+  margin-right: auto;
+  margin-left: auto;
+}
+
 .page-shell {
   min-height: 100vh;
-  padding-bottom: 152rpx;
+  min-height: 100dvh;
+  padding-bottom: calc(152rpx + constant(safe-area-inset-bottom));
+  padding-bottom: calc(152rpx + env(safe-area-inset-bottom));
   background:
     radial-gradient(circle at 18% 0%, rgba(217, 180, 106, 0.16), transparent 34%),
     linear-gradient(180deg, #7A1E12 0rpx, #7A1E12 300rpx, #FFF8EC 301rpx, #FFF8EC 100%);
+}
+
+/* Shared fallbacks for compact and landscape devices. */
+@media screen and (max-width: 340px) {
+  .section-row {
+    margin-right: 22rpx;
+    margin-left: 22rpx;
+  }
 }
 
 .section-row {
@@ -45,7 +103,7 @@ button::after {
   align-items: center;
   gap: 12rpx;
   color: #241912;
-  font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-family: "MingWenKai", "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
   font-size: 29rpx;
   font-weight: 800;
   letter-spacing: 0;

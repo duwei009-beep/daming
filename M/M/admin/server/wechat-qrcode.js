@@ -57,7 +57,8 @@ const createPosterQrcode = async ({
   config,
   requestPayload,
   uploadRoot,
-  publicBaseUrl
+  publicBaseUrl,
+  saveUploadFile
 }) => {
   const appId = process.env.WECHAT_APP_ID || config.appId
   const appSecret = process.env.WECHAT_APP_SECRET || config.appSecret
@@ -84,6 +85,15 @@ const createPosterQrcode = async ({
   const folder = path.join(uploadRoot, 'qrcode')
   await fs.mkdir(folder, { recursive: true })
   const filename = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}.png`
+  if (typeof saveUploadFile === 'function') {
+    const upload = await saveUploadFile({
+      folder: 'qrcode',
+      filename,
+      bytes: response.body
+    })
+    return upload.url
+  }
+
   await fs.writeFile(path.join(folder, filename), response.body)
   return `${publicBaseUrl}/uploads/qrcode/${filename}`
 }

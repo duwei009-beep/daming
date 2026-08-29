@@ -5,12 +5,12 @@ page {
 
 .test-record-page {
   position: relative;
-  min-height: 100vh;
-  padding: 0 28rpx 54rpx;
-  overflow: hidden;
+  min-height: var(--viewport-height, 100vh);
+  padding: 0 28rpx calc(54rpx + var(--safe-bottom, 0px));
+  overflow-x: hidden;
   color: #321c12;
   background: #fff7ec;
-  font-family: "STKaiti", "KaiTi", "Songti SC", "STSong", serif;
+  font-family: "MingWenKai", "STKaiti", "KaiTi", "Songti SC", "STSong", serif;
 }
 
 .page-bg {
@@ -47,7 +47,7 @@ page {
 
 .nav-back {
   position: absolute;
-  left: 10rpx;
+  left: calc(10rpx + var(--safe-left, 0px));
   bottom: 24rpx;
   display: flex;
   align-items: center;
@@ -66,7 +66,7 @@ page {
 
 .clear-button {
   position: absolute;
-  right: 4rpx;
+  right: calc(4rpx + var(--safe-right, 0px));
   bottom: 25rpx;
   display: flex;
   align-items: center;
@@ -252,7 +252,7 @@ page {
   margin-left: 8rpx;
   color: #aa641d;
   font-size: 38rpx;
-  font-family: "DIN Alternate", "Arial", sans-serif;
+  font-family: "MingWenKai", "DIN Alternate", "Arial", sans-serif;
   font-weight: 800;
 }
 
@@ -330,7 +330,7 @@ page {
   border-radius: 50%;
   color: #b78552;
   font-size: 20rpx;
-  font-family: "Arial", sans-serif;
+  font-family: "MingWenKai", "Arial", sans-serif;
   font-weight: 700;
   letter-spacing: 0;
 }

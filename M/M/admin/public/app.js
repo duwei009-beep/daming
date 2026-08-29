@@ -2,10 +2,37 @@ const { createApp } = Vue
 
 const clone = value => JSON.parse(JSON.stringify(value || {}))
 const ensureArray = value => (Array.isArray(value) ? value : [])
+const ensurePlainObject = value => (
+  value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+)
+const identityScoreTypes = option => Object.keys(ensurePlainObject((option || {}).identityScores))
 const nowText = () => {
   const date = new Date()
   const pad = value => String(value).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+const ATLAS_DETAIL_BASIC_INFO_FIELDS = [
+  { icon: '历', label: '时期', aliases: ['时期', '朝代', '所属时期', '流行时期'] },
+  { icon: '身', label: '身份', aliases: ['身份', '适用身份'] },
+  { icon: '宫', label: '场景', aliases: ['场景', '使用场景', '适用场景'] }
+]
+
+const normalizeAtlasDetailBasicInfo = rows => {
+  const sourceRows = ensureArray(rows)
+  return ATLAS_DETAIL_BASIC_INFO_FIELDS.map(field => {
+    const matched = sourceRows.find(row => {
+      const label = String((row || {}).label || '').trim()
+      if (!label) return false
+      return field.aliases.some(alias => label.includes(alias) || alias.includes(label))
+    })
+
+    return {
+      icon: field.icon,
+      label: field.label,
+      value: String((matched || {}).value || '').trim()
+    }
+  })
 }
 
 const emptyConfig = () => ({
@@ -13,21 +40,59 @@ const emptyConfig = () => ({
     landing: { stats: [] },
     answerPage: { optionGridStyle: {}, actionStyle: {} },
     questions: [],
-    identityCards: []
+    identityCards: [],
+    limitedReward: {
+      enabled: true,
+      totalQuota: 200,
+      claimedCount: 0,
+      remainingCount: 200,
+      visible: true,
+      title: '限量周边 · 前200名专享',
+      heading: '邀请好友一起测试大明身份',
+      highlight: '前200名即可获得精美周边！',
+      footer: '传承明风文化 · 共探大明风华',
+      remainingLabel: '剩余数量',
+      unit: '份',
+      soldOutText: '送完即止',
+      sideText: '数量有限 先到先得',
+      backgroundImage: '/uploads/static/quiz/limited-reward-background.png',
+      rewardImage: ''
+    }
   },
   atlas: {
     pageImages: {},
+    detailPageImages: {},
     modeFilters: [],
     categoryFilters: []
   },
   details: {},
   results: {
-    resultPage: { poster: {}, defaultTagImages: [], defaultOutfits: [] },
+    resultPage: {
+      poster: {},
+      defaultTagImages: [],
+      defaultOutfits: [],
+      revealComplete: {
+        statusImage: '/uploads/static/quiz/reveal-complete-status.png',
+        portraitImage: '/assets/images/reveal/reveal-complete-portrait.png',
+        tipImage: '/uploads/static/quiz/reveal-complete-tip.png',
+        viewButtonImage: '/uploads/static/quiz/reveal-complete-view-button.png',
+        portraitMode: 'aspectFill',
+        cardVariant: 'is-portrait-card',
+        poemText: '八道心迹已入卷\n你的气质与风华\n已在大明簿册中留下印记',
+        leftVerseText: '人生如梦\n风华自现',
+        rightVerseText: '命由己书\n心向明朝',
+        leftSeal: '明',
+        rightSeal: '印',
+        headingTitle: '你的大明身份已揭晓',
+        headingSubtitle: '风的独具 · 气韵天成 · 命格非凡'
+      }
+    },
     profiles: {}
   },
   mine: {
     pageImages: {},
     user: {},
+    invite: {},
     favorites: [],
     records: [],
     features: []
@@ -71,6 +136,7 @@ const emptyManagement = () => ({
   },
   users: [],
   testRecords: [],
+  rewardClaims: [],
   feedbacks: [],
   roles: [],
   accounts: [],
@@ -82,6 +148,7 @@ const ADMIN_PERMISSION_OPTIONS = [
   '用户管理',
   '意见反馈',
   '测试记录',
+  '周边领取记录',
   '题目管理',
   '答题身份',
   '图鉴管理',
@@ -150,6 +217,9 @@ const ImageUploadField = {
       } catch (error) {
         this.message = error.message || '上传失败'
         this.messageType = 'error'
+        if (this.$root && typeof this.$root.notify === 'function') {
+          this.$root.notify(`${this.label}：${this.message}`, 'error')
+        }
       } finally {
         this.uploading = false
         event.target.value = ''
@@ -242,6 +312,19 @@ createApp({
       recordPageSize: 10,
       selectedRecordIds: [],
       activeTestRecord: null,
+      rewardClaimFilters: {
+        user: '',
+        phone: '',
+        identity: '',
+        status: '',
+        dateFrom: '',
+        dateTo: ''
+      },
+      rewardClaimPage: 1,
+      rewardClaimPageSize: 10,
+      rewardClaimStatusOptions: ['待发放', '已发放', '无法发放'],
+      rewardClaimSummary: { totalQuota: 200, claimedCount: 0, remainingCount: 200 },
+      activeRewardClaim: null,
       permissionView: 'roles',
       permissionOptions: ADMIN_PERMISSION_OPTIONS,
       roleFilters: {
@@ -285,20 +368,26 @@ createApp({
       atlasFilters: {
         name: '',
         tag: '',
-        id: ''
+        id: '',
+        modeKey: '',
+        categoryKey: ''
       },
       atlasPage: 1,
       atlasPageSize: 10,
       selectedAtlasIds: [],
       activeAtlasDraft: null,
       activeAtlasOriginalId: '',
+      atlasFilterTab: 'mode',
+      activeAtlasFilterDraft: null,
+      activeAtlasFilterType: 'mode',
+      activeAtlasFilterOriginalKey: '',
       message: '',
       messageType: 'success',
       messageTimer: null,
       config: emptyConfig(),
       management: emptyManagement(),
       activeDetailId: 'mamian',
-      detailDraft: { id: 'mamian', name: '', topSection: { images: [] }, pageImages: {} },
+      detailDraft: { id: 'mamian', name: '', topSection: { images: [], tags: [] }, pageImages: {}, basicInfo: [], effectGallery: [], sceneItems: [], sceneText: '', structureParts: [] },
       activeResultType: 'elegant',
       resultDraft: { type: 'elegant', name: '', result: { poster: {}, tagImages: [], outfits: [] } },
       uploadFolder: 'common',
@@ -312,9 +401,11 @@ createApp({
         { key: 'users', label: '用户管理', icon: '人', group: '用户' },
         { key: 'feedbacks', label: '意见反馈', icon: '馈', group: '用户' },
         { key: 'testRecords', label: '测试记录', icon: '测', group: '数据' },
+        { key: 'rewardClaims', label: '周边领取记录', icon: '礼', group: '数据' },
         { key: 'questions', label: '题目管理', icon: '题', group: '答题' },
         { key: 'identities', label: '答题身份', icon: '身', group: '答题' },
         { key: 'atlas', label: '图鉴管理', icon: '册', group: '内容' },
+        { key: 'atlasCategories', label: '图鉴分类', icon: '类', group: '内容', permission: '图鉴管理' },
         { key: 'settings', label: '系统配置', icon: '设', group: '配置' },
         { key: 'analytics', label: '统计分析', icon: '数', group: '数据' },
         { key: 'permissions', label: '权限和账号分配', icon: '权', group: '权限' },
@@ -322,8 +413,8 @@ createApp({
       ],
       settingTabs: [
         { key: 'atlas', label: '图鉴页' },
-        { key: 'detail', label: '详情页' },
         { key: 'quiz', label: '测试页' },
+        { key: 'reveal', label: '身份揭晓页' },
         { key: 'result', label: '结果/海报' },
         { key: 'mine', label: '个人中心' },
         { key: 'legal', label: '协议配置' },
@@ -366,18 +457,15 @@ createApp({
         { key: 'itemFrame', label: '服饰卡片背景框' }
       ],
       detailPageImageFields: [
-        { key: 'pageBg', label: '页面背景' },
-        { key: 'topPanelBg', label: '顶部大背景框' },
-        { key: 'panelNarrowBg', label: '窄背景框' },
-        { key: 'panelWideBg', label: '宽背景框' },
-        { key: 'sectionIcon', label: '栏目标题图标' },
-        { key: 'culturePanelBg', label: '文化解读背景框' },
-        { key: 'outfitPanelBg', label: '适合搭配背景框' },
-        { key: 'relatedPanelBg', label: '相关推荐背景框' },
-        { key: 'actionWardrobe', label: '加入衣柜按钮' },
-        { key: 'actionFavorite', label: '收藏图鉴按钮' },
-        { key: 'actionShare', label: '分享按钮' },
-        { key: 'actionRelated', label: '查看同类按钮' }
+        { key: 'pageBg', label: '详情页通用背景' },
+        { key: 'topFrameBg', label: '顶部背景框' },
+        { key: 'periodIcon', label: '详情时期图标' },
+        { key: 'identityIcon', label: '详情身份图标' },
+        { key: 'sceneIcon', label: '详情场景图标' },
+        { key: 'wearerIcon', label: '谁穿图标' },
+        { key: 'whenWearIcon', label: '什么时候穿图标' },
+        { key: 'wearerCardBg', label: '谁穿背景框' },
+        { key: 'whenWearCardBg', label: '什么时候穿背景框' }
       ],
       resultPageImageFields: [
         { key: 'backgroundImage', label: '结果页背景' },
@@ -393,6 +481,7 @@ createApp({
         { key: 'defaultCharacterImage', label: '默认人物图' }
       ],
       posterImageFields: [
+        { key: 'rewardImage', label: '海报奖品图' },
         { key: 'identityImage', label: '海报身份图' },
         { key: 'bottomImage', label: '海报二维码底栏' },
         { key: 'brandImage', label: '海报品牌底栏' },
@@ -416,13 +505,19 @@ createApp({
         { key: 'historyPageIcon', label: '浏览历史页面图标' },
         { key: 'historyClearIcon', label: '浏览历史清空图标' },
         { key: 'testRecordClearIcon', label: '测试记录清空图标' }
+      ],
+      settingsPageIconFields: [
+        { key: 'settingsAvatarIcon', label: '设置页头像图标' },
+        { key: 'settingsNicknameIcon', label: '设置页昵称图标' },
+        { key: 'settingsSignatureIcon', label: '设置页个性签名图标' },
+        { key: 'settingsPhoneIcon', label: '设置页手机号图标' }
       ]
     }
   },
 
   computed: {
     visibleMenuItems() {
-      return this.menuItems.filter(item => this.canAccessPermission(item.label))
+      return this.menuItems.filter(item => this.canAccessPermission(item.permission || item.label))
     },
     activeMenuItem() {
       return this.visibleMenuItems.find(item => item.key === this.activeMenu) || this.visibleMenuItems[0] || this.menuItems[0]
@@ -437,6 +532,10 @@ createApp({
       return Object.values(this.config.details || {})
         .filter(item => item && !item.deleted)
         .map(item => {
+          const categoryKey = item.categoryKey || item.group || ''
+          const category = this.atlasCategoryFilterRows.find(option => option.key === categoryKey) || {}
+          const modeKey = item.modeKey || category.parentKey || ''
+          const mode = this.atlasModeFilterRows.find(option => option.key === modeKey) || {}
           const topSection = {
             images: [],
             tags: [],
@@ -446,6 +545,11 @@ createApp({
           topSection.tags = ensureArray(topSection.tags)
           return {
             ...item,
+            modeKey,
+            categoryKey,
+            group: categoryKey,
+            modeLabel: mode.label || '-',
+            categoryLabel: category.label || '未关联',
             topSection,
             pageImages: item.pageImages || {}
           }
@@ -462,12 +566,16 @@ createApp({
           item.topSection.title,
           item.topSection.subtitle,
           item.topSection.description,
+          item.modeLabel,
+          item.categoryLabel,
           tags
         ].join(' ').toLowerCase()
         if (keyword && !text.includes(keyword)) return false
         if (filters.id && !String(item.id || '').includes(filters.id)) return false
         if (filters.name && !`${item.name || ''}${item.topSection.title || ''}`.includes(filters.name)) return false
         if (filters.tag && !tags.includes(filters.tag)) return false
+        if (filters.modeKey && item.modeKey !== filters.modeKey) return false
+        if (filters.categoryKey && item.categoryKey !== filters.categoryKey) return false
         return true
       })
     },
@@ -485,6 +593,41 @@ createApp({
     },
     allPagedAtlasSelected() {
       return this.pagedAtlasRows.length > 0 && this.pagedAtlasRows.every(item => this.selectedAtlasIds.includes(item.id))
+    },
+    atlasModeFilterRows() {
+      return ensureArray((this.config.atlas || {}).modeFilters).map((item, index) => ({
+        key: item.key || '',
+        label: item.label || '',
+        sourceIndex: index
+      }))
+    },
+    atlasCategoryFilterRows() {
+      const modeLabelMap = ensureArray((this.config.atlas || {}).modeFilters)
+        .reduce((result, item) => {
+          if (item && item.key) result[item.key] = item.label || item.key
+          return result
+        }, {})
+      return ensureArray((this.config.atlas || {}).categoryFilters).map((item, index) => ({
+        key: item.key || '',
+        label: item.label || '',
+        parentKey: item.parentKey || '',
+        parentLabel: item.key === 'all'
+          ? '全部一级'
+          : (modeLabelMap[item.parentKey] || '未设置'),
+        sourceIndex: index
+      }))
+    },
+    atlasItemCategoryOptions() {
+      return this.atlasCategoryFilterRows.filter(item => item.key && item.key !== 'all')
+    },
+    atlasItemCategoryOptionsForDraft() {
+      const modeKey = (this.activeAtlasDraft || {}).modeKey || ''
+      return this.atlasItemCategoryOptions.filter(item => !modeKey || item.parentKey === modeKey)
+    },
+    currentAtlasFilterRows() {
+      return this.atlasFilterTab === 'mode'
+        ? this.atlasModeFilterRows
+        : this.atlasCategoryFilterRows
     },
     recentLogs() {
       return ensureArray(this.management.logs).slice(0, 5)
@@ -670,6 +813,42 @@ createApp({
     allPagedRecordsSelected() {
       return this.pagedTestRecords.length > 0 && this.pagedTestRecords.every(record => this.selectedRecordIds.includes(record.id))
     },
+    rewardClaimRows() {
+      return ensureArray(this.management.rewardClaims)
+    },
+    filteredRewardClaims() {
+      const keyword = this.keyword.trim().toLowerCase()
+      const filters = this.rewardClaimFilters
+      return this.rewardClaimRows.filter(claim => {
+        const text = [claim.id, claim.userId, claim.nickname, claim.phone, claim.identityName, claim.status]
+          .join(' ')
+          .toLowerCase()
+        const claimedAt = claim.claimedAt || ''
+        if (keyword && !text.includes(keyword)) return false
+        if (filters.user && !`${claim.nickname || ''}${claim.userId || ''}`.includes(filters.user)) return false
+        if (filters.phone && !String(claim.phone || '').includes(filters.phone)) return false
+        if (filters.identity && !String(claim.identityName || '').includes(filters.identity)) return false
+        if (filters.status && claim.status !== filters.status) return false
+        if (filters.dateFrom && claimedAt && claimedAt < filters.dateFrom) return false
+        if (filters.dateTo && claimedAt && claimedAt.slice(0, 10) > filters.dateTo) return false
+        return true
+      })
+    },
+    totalRewardClaimPages() {
+      return Math.max(1, Math.ceil(this.filteredRewardClaims.length / this.rewardClaimPageSize))
+    },
+    pagedRewardClaims() {
+      const start = (this.rewardClaimPage - 1) * this.rewardClaimPageSize
+      return this.filteredRewardClaims.slice(start, start + this.rewardClaimPageSize)
+    },
+    visibleRewardClaimPages() {
+      const total = this.totalRewardClaimPages
+      const start = Math.max(1, Math.min(this.rewardClaimPage - 2, Math.max(1, total - 4)))
+      return Array.from({ length: Math.min(5, total) }, (_, index) => start + index)
+    },
+    pendingRewardClaimCount() {
+      return this.rewardClaimRows.filter(claim => claim.status === '待发放').length
+    },
     questionRows() {
       return ensureArray(this.config.quiz.questions).map((question, index) => ({
         ...question,
@@ -683,10 +862,15 @@ createApp({
       const keyword = String(this.questionFilters.keyword || this.keyword || '').trim().toLowerCase()
       const identityType = this.questionFilters.identityType
       return this.questionRows.filter((question) => {
-        const optionText = question.options.map(option => `${option.label || ''}${option.text || ''}${option.type || ''}`).join(' ')
+        const optionText = question.options
+          .map(option => `${option.label || ''}${option.text || ''}${option.type || ''}${identityScoreTypes(option).join('')}`)
+          .join(' ')
         const text = `${question.id || ''}${question.title || ''}${question.prologue || ''}${question.tipText || ''}${optionText}`.toLowerCase()
         if (keyword && !text.includes(keyword)) return false
-        if (identityType && !question.options.some(option => option.type === identityType)) return false
+        if (identityType && !question.options.some(option => (
+          option.type === identityType
+          || Object.prototype.hasOwnProperty.call(ensurePlainObject(option.identityScores), identityType)
+        ))) return false
         return true
       })
     },
@@ -697,7 +881,10 @@ createApp({
         const result = profile.result || {}
         const keywords = ensureArray(profile.keywords || card.keywords)
         const referenceCount = this.questionRows.reduce((count, question) => (
-          count + question.options.filter(option => option.type === card.type).length
+          count + question.options.filter(option => (
+            option.type === card.type
+            || Object.prototype.hasOwnProperty.call(ensurePlainObject(option.identityScores), card.type)
+          )).length
         ), 0)
         return {
           ...card,
@@ -914,14 +1101,24 @@ createApp({
       try {
         const canReadConfig = ['系统配置', '图鉴管理', '题目管理', '答题身份']
           .some(permission => this.canAccessPermission(permission))
-        const [management, config, analytics] = await Promise.all([
+        const [management, config, analytics, rewardClaims] = await Promise.all([
           this.request('/api/admin/management'),
           canReadConfig ? this.request('/api/admin/config') : Promise.resolve(null),
           this.canReadAnalytics()
             ? this.request(`/api/admin/analytics?days=${this.analyticsDays}`)
+            : Promise.resolve(null),
+          this.canAccessPermission('周边领取记录')
+            ? this.request('/api/admin/reward-claims')
             : Promise.resolve(null)
         ])
         this.management = this.normalizeManagement(management)
+        if (rewardClaims) {
+          this.management.rewardClaims = ensureArray(rewardClaims.items)
+          this.rewardClaimSummary = {
+            ...this.rewardClaimSummary,
+            ...(rewardClaims.summary || {})
+          }
+        }
         if (config) {
           this.config = this.normalizeConfig(config)
           this.syncDetailDraft()
@@ -960,14 +1157,27 @@ createApp({
             ...((((next.quiz || {}).answerPage || {}).actionStyle) || {})
           }
         },
+        limitedReward: {
+          ...base.quiz.limitedReward,
+          ...(((next.quiz || {}).limitedReward) || {})
+        },
         questions: ensureArray((next.quiz || {}).questions),
         identityCards: ensureArray((next.quiz || {}).identityCards)
       }
+
+      const legacyDetailPageImages = Object.values((next.details || {}))
+        .map(item => ensurePlainObject((item || {}).pageImages))
+        .find(pageImages => Object.keys(pageImages).length) || {}
 
       next.atlas = {
         ...base.atlas,
         ...(next.atlas || {}),
         pageImages: { ...base.atlas.pageImages, ...(((next.atlas || {}).pageImages) || {}) },
+        detailPageImages: {
+          ...base.atlas.detailPageImages,
+          ...legacyDetailPageImages,
+          ...((((next.atlas || {}).detailPageImages) || {}))
+        },
         modeFilters: ensureArray((next.atlas || {}).modeFilters),
         categoryFilters: ensureArray((next.atlas || {}).categoryFilters)
       }
@@ -979,6 +1189,10 @@ createApp({
         resultPage: {
           ...base.results.resultPage,
           ...(((next.results || {}).resultPage) || {}),
+          revealComplete: {
+            ...base.results.resultPage.revealComplete,
+            ...((((next.results || {}).resultPage || {}).revealComplete) || {})
+          },
           poster: {
             ...base.results.resultPage.poster,
             ...((((next.results || {}).resultPage || {}).poster) || {})
@@ -992,6 +1206,7 @@ createApp({
         ...(next.mine || {}),
         pageImages: { ...base.mine.pageImages, ...(((next.mine || {}).pageImages) || {}) },
         user: { ...base.mine.user, ...(((next.mine || {}).user) || {}) },
+        invite: { ...base.mine.invite, ...(((next.mine || {}).invite) || {}) },
         favorites: ensureArray((next.mine || {}).favorites),
         records: ensureArray((next.mine || {}).records),
         features: ensureArray((next.mine || {}).features)
@@ -1072,6 +1287,27 @@ createApp({
         answers: ensureArray(record.answers),
         result: record.result || {},
         remark: record.remark || ''
+      }))
+      next.rewardClaims = ensureArray(next.rewardClaims).map((claim, index) => ({
+        id: claim.id || `reward-claim-${index + 1}`,
+        testRecordId: claim.testRecordId || '',
+        userId: claim.userId || '',
+        openid: claim.openid || '',
+        nickname: claim.nickname || '未命名用户',
+        phone: claim.phone || '',
+        recipientName: claim.recipientName || '',
+        shippingRegion: claim.shippingRegion || '',
+        shippingAddress: claim.shippingAddress || '',
+        shippingRemark: claim.shippingRemark || '',
+        shippingInfo: claim.shippingInfo || null,
+        identityName: claim.identityName || '',
+        matchPercent: Number(claim.matchPercent || 0),
+        rewardName: claim.rewardName || '大明限定周边',
+        claimedAt: claim.claimedAt || '',
+        status: claim.status || '待发放',
+        handler: claim.handler || '',
+        remark: claim.remark || '',
+        processedAt: claim.processedAt || ''
       }))
       next.feedbacks = ensureArray(next.feedbacks).map((feedback, index) => ({
         id: feedback.id || `feedback-${index + 1}`,
@@ -1173,6 +1409,7 @@ createApp({
         atlas: this.saveAtlas,
         detail: this.saveDetail,
         result: this.saveResult,
+        reveal: this.saveRevealComplete,
         mine: this.saveMine,
         legal: this.saveLegal,
         qrcode: this.saveQrcode,
@@ -1213,6 +1450,91 @@ createApp({
       }
     },
 
+    identityTitle(type) {
+      const identity = this.identityRows.find(item => item.type === type)
+      return identity ? identity.title : type
+    },
+
+    normalizeIdentityScoreRows(option = {}) {
+      const identityScores = ensurePlainObject(option.identityScores)
+      const rows = Object.keys(identityScores)
+        .map(type => ({
+          type,
+          score: Number(identityScores[type])
+        }))
+        .filter(row => row.type && Number.isFinite(row.score) && row.score !== 0)
+        .sort((a, b) => {
+          if (a.type === option.type) return -1
+          if (b.type === option.type) return 1
+          return b.score - a.score || a.type.localeCompare(b.type)
+        })
+
+      if (!rows.length && option.type) {
+        rows.push({ type: option.type, score: 5 })
+      }
+
+      return rows
+    },
+
+    buildIdentityScoresFromRows(rows, fallbackType = '') {
+      const identityScores = {}
+      ensureArray(rows).forEach((row) => {
+        const type = String((row || {}).type || '').trim()
+        const score = Number((row || {}).score)
+        if (!type || !Number.isFinite(score) || score === 0) return
+        identityScores[type] = (identityScores[type] || 0) + score
+      })
+
+      const fallback = String(fallbackType || '').trim()
+      if (!Object.keys(identityScores).length && fallback) {
+        identityScores[fallback] = 5
+      }
+
+      return identityScores
+    },
+
+    pickPrimaryIdentityFromScores(identityScores, fallbackType = '') {
+      const entries = Object.entries(ensurePlainObject(identityScores))
+        .filter(([type, score]) => type && Number.isFinite(Number(score)) && Number(score) !== 0)
+        .sort((a, b) => Number(b[1]) - Number(a[1]) || a[0].localeCompare(b[0]))
+      return (entries[0] && entries[0][0]) || String(fallbackType || '').trim()
+    },
+
+    syncPrimaryIdentityScore(option) {
+      if (!option || !option.type) return
+      option.identityScoreRows = this.normalizeIdentityScoreRows(option)
+      if (!option.identityScoreRows.some(row => row.type === option.type)) {
+        option.identityScoreRows.unshift({ type: option.type, score: 5 })
+      }
+    },
+
+    addOptionIdentityScore(option) {
+      if (!option) return
+      const rows = ensureArray(option.identityScoreRows)
+      const usedTypes = new Set(rows.map(row => row.type).filter(Boolean))
+      const nextIdentity = this.identityRows.find(identity => !usedTypes.has(identity.type))
+      rows.push({
+        type: nextIdentity ? nextIdentity.type : '',
+        score: 1
+      })
+      option.identityScoreRows = rows
+    },
+
+    removeOptionIdentityScore(option, index) {
+      if (!option) return
+      option.identityScoreRows = ensureArray(option.identityScoreRows).filter((_, rowIndex) => rowIndex !== index)
+    },
+
+    questionIdentitySummary(question) {
+      const types = ensureArray((question || {}).options).flatMap(option => [
+        option.type,
+        ...identityScoreTypes(option)
+      ])
+      const labels = Array.from(new Set(types.filter(Boolean)))
+        .map(type => this.identityTitle(type))
+      return labels.join('、') || '-'
+    },
+
     resetQuestionFilters() {
       this.keyword = ''
       this.questionFilters = { keyword: '', identityType: '' }
@@ -1227,7 +1549,13 @@ createApp({
         prologue: '',
         tipTitle: '小贴士',
         tipText: '',
-        options: ['A', 'B', 'C', 'D'].map(label => ({ label, text: '', image: '', type: '' }))
+        options: ['A', 'B', 'C', 'D'].map(label => ({
+          label,
+          text: '',
+          image: '',
+          type: '',
+          identityScoreRows: []
+        }))
       }
     },
 
@@ -1241,7 +1569,8 @@ createApp({
           text: option.text || '',
           image: option.image || '',
           type: option.type || '',
-          ...clone(option)
+          ...clone(option),
+          identityScoreRows: this.normalizeIdentityScoreRows(option)
         }))
       }
     },
@@ -1258,7 +1587,8 @@ createApp({
         label: String.fromCharCode(65 + index),
         text: '',
         image: '',
-        type: ''
+        type: '',
+        identityScoreRows: []
       })
     },
 
@@ -1278,13 +1608,20 @@ createApp({
         this.notify('请填写题目内容', 'error')
         return
       }
-      draft.options = ensureArray(draft.options).map((option, index) => ({
-        ...option,
-        label: String(option.label || String.fromCharCode(65 + index)).trim(),
-        text: String(option.text || '').trim(),
-        image: String(option.image || '').trim(),
-        type: String(option.type || '').trim()
-      }))
+      draft.options = ensureArray(draft.options).map((option, index) => {
+        const identityScores = this.buildIdentityScoresFromRows(option.identityScoreRows, option.type)
+        const type = this.pickPrimaryIdentityFromScores(identityScores, option.type)
+        const nextOption = {
+          ...option,
+          label: String(option.label || String.fromCharCode(65 + index)).trim(),
+          text: String(option.text || '').trim(),
+          image: String(option.image || '').trim(),
+          type,
+          identityScores
+        }
+        delete nextOption.identityScoreRows
+        return nextOption
+      })
       if (draft.options.length < 2 || draft.options.some(option => !option.text || !option.type)) {
         this.notify('每个选项都需要填写文案并选择对应身份', 'error')
         return
@@ -1340,10 +1677,14 @@ createApp({
         title: '',
         theme: 'ivory',
         image: '',
+        revealImage: '',
+        collectionGroup: '士庶民生',
+        collectionRarity: 'common',
         subtitle: '',
         keywordsText: '',
         costume: '',
         resultCopy: '',
+        interpretationText: '',
         heroImage: '',
         characterImage: '',
         sharePortrait: '',
@@ -1360,10 +1701,14 @@ createApp({
         title: identity.title || profile.title || '',
         theme: identity.theme || 'ivory',
         image: identity.image || profile.image || '',
+        revealImage: identity.revealImage || '',
+        collectionGroup: identity.collectionGroup || '士庶民生',
+        collectionRarity: identity.collectionRarity || 'common',
         subtitle: result.subtitle || profile.resultCopy || identity.subtitle || '',
         keywordsText: ensureArray(profile.keywords || identity.keywords).join('，'),
         costume: profile.costume || identity.costume || '',
         resultCopy: profile.copy || identity.resultCopy || '',
+        interpretationText: ensureArray(result.interpretation || profile.interpretation || identity.interpretation).join('\n'),
         heroImage: result.heroImage || '',
         characterImage: result.characterImage || '',
         sharePortrait: result.sharePortrait || '',
@@ -1397,6 +1742,10 @@ createApp({
         .split(/[，,]/)
         .map(item => item.trim())
         .filter(Boolean)
+      const interpretation = String(draft.interpretationText || '')
+        .split(/\r?\n/)
+        .map(item => item.trim())
+        .filter(Boolean)
       const cards = ensureArray(this.config.quiz.identityCards).slice()
       const cardIndex = cards.findIndex(item => item.type === type)
       const currentCard = cardIndex >= 0 ? cards[cardIndex] : {}
@@ -1406,9 +1755,13 @@ createApp({
         title,
         theme: String(draft.theme || 'ivory').trim(),
         image: String(draft.image || '').trim(),
+        revealImage: String(draft.revealImage || '').trim(),
+        collectionGroup: String(draft.collectionGroup || '士庶民生').trim(),
+        collectionRarity: String(draft.collectionRarity || 'common').trim(),
         keywords,
         costume: String(draft.costume || '').trim(),
-        copy: String(draft.resultCopy || '').trim()
+        copy: String(draft.resultCopy || '').trim(),
+        interpretation
       }
       if (cardIndex >= 0) cards.splice(cardIndex, 1, card)
       else cards.push(card)
@@ -1422,6 +1775,7 @@ createApp({
         title,
         image: card.image,
         resultCopy: String(draft.subtitle || '').trim(),
+        interpretation,
         keywords,
         costume: card.costume,
         copy: card.copy,
@@ -1429,6 +1783,7 @@ createApp({
           ...currentResult,
           title,
           subtitle: String(draft.subtitle || '').trim(),
+          interpretation,
           heroImage: String(draft.heroImage || '').trim(),
           characterImage: String(draft.characterImage || '').trim(),
           sharePortrait: String(draft.sharePortrait || '').trim(),
@@ -1482,10 +1837,9 @@ createApp({
     async uploadAdminFile(file, folder) {
       if (!file.type || !file.type.startsWith('image/')) throw new Error('请选择图片文件')
       if (file.size > 20 * 1024 * 1024) throw new Error('单张图片不能超过 20 MB')
-      const response = await fetch(`/api/admin/upload?folder=${encodeURIComponent(folder)}`, {
+      const response = await fetch(`/api/admin/upload?folder=${encodeURIComponent(folder)}&filename=${encodeURIComponent(file.name || 'asset')}`, {
         method: 'POST',
         headers: {
-          'X-File-Name': file.name,
           ...(this.authToken ? { Authorization: `Bearer ${this.authToken}` } : {})
         },
         body: file
@@ -1509,14 +1863,235 @@ createApp({
       }
     },
 
+    atlasFilterListName(type) {
+      return type === 'mode' ? 'modeFilters' : 'categoryFilters'
+    },
+
+    defaultAtlasParentKey() {
+      return (this.atlasModeFilterRows[0] || {}).key || ''
+    },
+
+    normalizeAtlasFilterDraft(type, item = {}) {
+      return {
+        key: item.key || '',
+        label: item.label || '',
+        parentKey: type === 'category'
+          ? (item.parentKey || (item.key === 'all' ? '' : this.defaultAtlasParentKey()))
+          : ''
+      }
+    },
+
+    createAtlasFilterKey(type, list) {
+      const prefix = type === 'mode' ? 'mode' : 'category'
+      const base = `${prefix}_${Date.now().toString(36)}`
+      let key = base
+      let index = 1
+      const exists = value => ensureArray(list).some(item => item && item.key === value)
+      while (exists(key)) {
+        key = `${base}_${index}`
+        index += 1
+      }
+      return key
+    },
+
+    openAtlasFilterEditor(type = 'mode', item = null) {
+      const safeType = type === 'category' ? 'category' : 'mode'
+      this.activeAtlasFilterType = safeType
+      this.activeAtlasFilterOriginalKey = item && item.key ? item.key : ''
+      this.activeAtlasFilterDraft = this.normalizeAtlasFilterDraft(safeType, item || {
+        key: '',
+        label: ''
+      })
+    },
+
+    closeAtlasFilterEditor() {
+      this.activeAtlasFilterDraft = null
+      this.activeAtlasFilterOriginalKey = ''
+    },
+
+    async persistAtlasFilterConfig(logText, successText) {
+      try {
+        this.config.atlas = await this.request('/api/admin/atlas', {
+          method: 'PUT',
+          body: JSON.stringify(this.config.atlas)
+        })
+        this.recordLog('图鉴分类', logText)
+        await this.saveManagement({ silent: true })
+        this.notify(successText)
+      } catch (error) {
+        this.notify(error.message, 'error')
+        throw error
+      }
+    },
+
+    async saveAtlasFilterDraft() {
+      const type = this.activeAtlasFilterType === 'category' ? 'category' : 'mode'
+      const listName = this.atlasFilterListName(type)
+      const draft = this.normalizeAtlasFilterDraft(type, this.activeAtlasFilterDraft || {})
+      draft.key = String(draft.key || '').trim()
+      draft.label = String(draft.label || '').trim()
+      draft.parentKey = String(draft.parentKey || '').trim()
+
+      if (!draft.label) {
+        this.notify('请填写分类名称', 'error')
+        return
+      }
+      if (type === 'category' && draft.key !== 'all') {
+        const validParent = this.atlasModeFilterRows.some(item => item.key === draft.parentKey)
+        if (!validParent) {
+          this.notify('请选择所属一级分类', 'error')
+          return
+        }
+      }
+
+      this.config.atlas = this.config.atlas || { pageImages: {}, modeFilters: [], categoryFilters: [] }
+      const list = ensureArray(this.config.atlas[listName]).slice()
+      const originalKey = this.activeAtlasFilterOriginalKey
+      const index = originalKey
+        ? list.findIndex(item => item && item.key === originalKey)
+        : -1
+      if (!draft.key) draft.key = this.createAtlasFilterKey(type, list)
+
+      if (!draft.key || !/^[a-zA-Z][a-zA-Z0-9_-]*$/.test(draft.key)) {
+        this.notify('系统 ID 生成失败，请重试', 'error')
+        return
+      }
+      if (!originalKey && list.some(item => item && item.key === draft.key)) {
+        this.notify('该分类 Key 已存在', 'error')
+        return
+      }
+
+      const savedItem = {
+        key: draft.key,
+        label: draft.label
+      }
+      if (type === 'category' && draft.key !== 'all') {
+        savedItem.parentKey = draft.parentKey
+      }
+
+      if (index >= 0) {
+        list.splice(index, 1, savedItem)
+      } else {
+        list.push(savedItem)
+      }
+      this.config.atlas[listName] = list
+
+      await this.persistAtlasFilterConfig(
+        `${originalKey ? '编辑' : '新增'}${type === 'mode' ? '一级' : '二级'}分类：${draft.label}`,
+        '图鉴分类已保存'
+      )
+      this.closeAtlasFilterEditor()
+    },
+
+    async deleteAtlasFilter(type, item) {
+      const safeType = type === 'category' ? 'category' : 'mode'
+      if (!item || !item.key) return
+      if (safeType === 'category' && item.key === 'all') {
+        this.notify('“全部”是默认入口，不能删除', 'error')
+        return
+      }
+      const listName = this.atlasFilterListName(safeType)
+      const list = ensureArray(this.config.atlas[listName])
+      if (list.length <= 1) {
+        this.notify(`至少保留 1 个${safeType === 'mode' ? '一级' : '二级'}分类`, 'error')
+        return
+      }
+      if (safeType === 'mode') {
+        const children = ensureArray((this.config.atlas || {}).categoryFilters)
+          .filter(category => category && category.parentKey === item.key && category.key !== 'all')
+        if (children.length) {
+          this.notify(`请先删除或转移该一级下的 ${children.length} 个二级分类`, 'error')
+          return
+        }
+      }
+      if (!window.confirm(`确定删除分类“${item.label || item.key}”吗？`)) return
+
+      this.config.atlas[listName] = list
+        .filter(candidate => candidate && candidate.key !== item.key)
+
+      await this.persistAtlasFilterConfig(
+        `删除${safeType === 'mode' ? '一级' : '二级'}分类：${item.label || item.key}`,
+        '图鉴分类已删除'
+      )
+    },
+
+    async moveAtlasFilter(type, index, offset) {
+      const safeType = type === 'category' ? 'category' : 'mode'
+      const listName = this.atlasFilterListName(safeType)
+      const list = ensureArray(this.config.atlas[listName]).slice()
+      const from = Number(index)
+      const to = from + offset
+      if (from < 0 || from >= list.length || to < 0 || to >= list.length) return
+      const [item] = list.splice(from, 1)
+      list.splice(to, 0, item)
+      this.config.atlas[listName] = list
+      await this.persistAtlasFilterConfig(
+        `调整${safeType === 'mode' ? '一级' : '二级'}分类顺序：${item.label || item.key}`,
+        '分类顺序已更新'
+      )
+    },
+
+    normalizeDetailDraftPayload(source = {}) {
+      const payload = clone(source)
+      payload.topSection = payload.topSection || {}
+      payload.topSection.title = String(payload.topSection.title || payload.name || payload.id || '').trim()
+      payload.topSection.subtitle = String(payload.topSection.subtitle || '').trim()
+      payload.topSection.description = String(payload.topSection.description || '').trim()
+      payload.topSection.imageMode = String(payload.topSection.imageMode || 'aspectFill').trim()
+      payload.topSection.tags = String(payload.tagText || '')
+        .split(/[，,、\n]/)
+        .map(item => item.trim())
+        .filter(Boolean)
+      payload.topSection.images = ensureArray(payload.topSection.images)
+        .map(item => String(item || '').trim())
+        .filter(Boolean)
+      payload.pageImages = ensurePlainObject(payload.pageImages)
+      payload.heroImage = String(payload.heroImage || '').trim()
+      payload.sealText = String(payload.sealText || '').trim()
+      payload.portraitCaption = String(payload.portraitCaption || '').trim()
+      payload.wearerText = String(payload.wearerText || '').trim()
+      payload.sceneText = String(payload.sceneText || '').trim()
+      payload.verticalLabel = String(payload.verticalLabel || '').trim()
+      payload.primaryActionText = String(payload.primaryActionText || '').trim()
+      payload.secondaryActionText = String(payload.secondaryActionText || '').trim()
+      payload.basicInfo = normalizeAtlasDetailBasicInfo(payload.basicInfo)
+        .filter(item => item.value)
+      payload.effectGallery = ensureArray(payload.effectGallery)
+        .map(item => ({
+          label: String((item || {}).label || '').trim(),
+          image: String((item || {}).image || '').trim(),
+          mode: String((item || {}).mode || 'aspectFit').trim(),
+          wide: Boolean((item || {}).wide)
+        }))
+        .filter(item => item.label || item.image)
+      payload.sceneItems = ensureArray(payload.sceneItems)
+        .map(item => ({
+          icon: String((item || {}).icon || '').trim(),
+          label: String((item || {}).label || '').trim()
+        }))
+        .filter(item => item.label)
+      payload.structureParts = ensureArray(payload.structureParts)
+        .map(item => ({
+          name: String((item || {}).name || '').trim(),
+          text: String((item || {}).text || '').trim(),
+          icon: String((item || {}).icon || '').trim(),
+          image: String((item || {}).image || '').trim()
+        }))
+        .filter(item => item.name)
+      delete payload.tagText
+      return payload
+    },
+
     async saveDetail() {
       try {
         const id = this.activeDetailId || this.detailDraft.id
+        const payload = this.normalizeDetailDraftPayload(this.detailDraft)
         const saved = await this.request(`/api/admin/details/${encodeURIComponent(id)}`, {
           method: 'PUT',
-          body: JSON.stringify({ ...this.detailDraft, id })
+          body: JSON.stringify({ ...payload, id })
         })
         this.config.details[id] = saved
+        this.syncDetailDraft()
         this.recordLog('图鉴管理', `保存详情：${saved.name || id}`)
         await this.saveManagement({ silent: true })
         this.notify('详情页配置已保存')
@@ -1540,6 +2115,20 @@ createApp({
         this.recordLog('系统配置', `保存结果/海报：${saved.name || type}`)
         await this.saveManagement({ silent: true })
         this.notify('结果页和海报配置已保存')
+      } catch (error) {
+        this.notify(error.message, 'error')
+      }
+    },
+
+    async saveRevealComplete() {
+      try {
+        this.config.results.resultPage = await this.request('/api/admin/results/page', {
+          method: 'PUT',
+          body: JSON.stringify(this.config.results.resultPage)
+        })
+        this.recordLog('系统配置', '保存身份揭晓页配置')
+        await this.saveManagement({ silent: true })
+        this.notify('身份揭晓页配置已保存')
       } catch (error) {
         this.notify(error.message, 'error')
       }
@@ -1592,18 +2181,97 @@ createApp({
       if (!keys.includes(this.activeDetailId)) this.activeDetailId = keys[0] || 'mamian'
       const detail = clone(this.config.details[this.activeDetailId] || { id: this.activeDetailId, name: '', topSection: {}, pageImages: {} })
       detail.topSection = {
+        imageMode: 'aspectFill',
         images: [],
         ...(detail.topSection || {})
       }
       detail.topSection.images = ensureArray(detail.topSection.images)
+      detail.topSection.tags = ensureArray(detail.topSection.tags)
+      detail.tagText = detail.topSection.tags.join('，')
       detail.pageImages = detail.pageImages || {}
+      detail.sceneText = String(detail.sceneText || '')
+      detail.basicInfo = normalizeAtlasDetailBasicInfo(detail.basicInfo)
+      detail.effectGallery = ensureArray(detail.effectGallery).map(item => ({
+        label: String((item || {}).label || ''),
+        image: String((item || {}).image || ''),
+        mode: String((item || {}).mode || 'aspectFit'),
+        wide: Boolean((item || {}).wide)
+      }))
+      detail.sceneItems = ensureArray(detail.sceneItems).map(item => ({
+        icon: String((item || {}).icon || ''),
+        label: String((item || {}).label || '')
+      }))
+      detail.structureParts = ensureArray(detail.structureParts).map(item => ({
+        name: String((item || {}).name || ''),
+        text: String((item || {}).text || ''),
+        icon: String((item || {}).icon || ''),
+        image: String((item || {}).image || '')
+      }))
       this.detailDraft = detail
+    },
+
+    addDetailTopImage() {
+      this.detailDraft.topSection.images.push('')
+    },
+
+    removeDetailTopImage(index) {
+      this.detailDraft.topSection.images.splice(index, 1)
+    },
+
+    addDetailBasicInfo() {
+      this.detailDraft.basicInfo.push({ icon: '', label: '', value: '' })
+    },
+
+    removeDetailBasicInfo(index) {
+      this.detailDraft.basicInfo.splice(index, 1)
+    },
+
+    addDetailGalleryItem() {
+      this.detailDraft.effectGallery.push({ label: '', image: '', mode: 'aspectFit', wide: false })
+    },
+
+    removeDetailGalleryItem(index) {
+      this.detailDraft.effectGallery.splice(index, 1)
+    },
+
+    addDetailSceneItem() {
+      this.detailDraft.sceneItems.push({ icon: '', label: '' })
+    },
+
+    removeDetailSceneItem(index) {
+      this.detailDraft.sceneItems.splice(index, 1)
+    },
+
+    addDetailStructurePart() {
+      this.detailDraft.structureParts.push({ name: '', text: '', icon: '', image: '' })
+    },
+
+    removeDetailStructurePart(index) {
+      this.detailDraft.structureParts.splice(index, 1)
+    },
+
+    firstAtlasItemCategory(modeKey = '') {
+      return this.atlasItemCategoryOptions.find(item => !modeKey || item.parentKey === modeKey)
+        || this.atlasItemCategoryOptions[0]
+        || null
+    },
+
+    handleAtlasDraftModeChange() {
+      if (!this.activeAtlasDraft) return
+      const category = this.firstAtlasItemCategory(this.activeAtlasDraft.modeKey)
+      this.activeAtlasDraft.categoryKey = category ? category.key : ''
     },
 
     normalizeAtlasEditorDraft(item = {}) {
       const draft = clone(item)
       draft.id = draft.id || `detail-${Date.now()}`
       draft.name = draft.name || ''
+      const currentCategoryKey = draft.categoryKey || draft.group || ''
+      const currentCategory = this.atlasItemCategoryOptions.find(option => option.key === currentCategoryKey)
+      const firstCategory = currentCategory || this.firstAtlasItemCategory(draft.modeKey)
+      draft.modeKey = draft.modeKey || (firstCategory && firstCategory.parentKey) || this.defaultAtlasParentKey()
+      draft.categoryKey = currentCategoryKey || (firstCategory && firstCategory.key) || ''
+      draft.group = draft.categoryKey
       draft.topSection = {
         title: draft.name || '',
         subtitle: '',
@@ -1618,8 +2286,78 @@ createApp({
       draft.topSection.tags = ensureArray(draft.topSection.tags)
       draft.tagText = draft.topSection.tags.join('，')
       draft.pageImages = draft.pageImages || {}
+      draft.heroImage = String(draft.heroImage || '').trim()
+      draft.sealText = String(draft.sealText || '').trim()
+      draft.portraitCaption = String(draft.portraitCaption || '').trim()
+      draft.wearerText = String(draft.wearerText || '').trim()
+      draft.sceneText = String(draft.sceneText || '').trim()
+      draft.basicInfo = normalizeAtlasDetailBasicInfo(draft.basicInfo)
+      draft.effectGallery = ensureArray(draft.effectGallery).map(item => ({
+        label: String((item || {}).label || ''),
+        image: String((item || {}).image || ''),
+        mode: String((item || {}).mode || 'aspectFit'),
+        wide: Boolean((item || {}).wide)
+      }))
+      draft.sceneItems = ensureArray(draft.sceneItems).map(item => ({
+        icon: String((item || {}).icon || ''),
+        label: String((item || {}).label || '')
+      }))
+      draft.structureParts = ensureArray(draft.structureParts).map(item => ({
+        name: String((item || {}).name || ''),
+        text: String((item || {}).text || ''),
+        icon: String((item || {}).icon || ''),
+        image: String((item || {}).image || '')
+      }))
       draft.deleted = false
       return draft
+    },
+
+    addAtlasBasicInfo() {
+      if (!this.activeAtlasDraft) return
+      this.activeAtlasDraft.basicInfo = ensureArray(this.activeAtlasDraft.basicInfo)
+      this.activeAtlasDraft.basicInfo.push({ icon: '', label: '', value: '' })
+    },
+
+    removeAtlasBasicInfo(index) {
+      if (!this.activeAtlasDraft) return
+      this.activeAtlasDraft.basicInfo = ensureArray(this.activeAtlasDraft.basicInfo)
+      this.activeAtlasDraft.basicInfo.splice(index, 1)
+    },
+
+    addAtlasGalleryItem() {
+      if (!this.activeAtlasDraft) return
+      this.activeAtlasDraft.effectGallery = ensureArray(this.activeAtlasDraft.effectGallery)
+      this.activeAtlasDraft.effectGallery.push({ label: '', image: '', mode: 'aspectFit', wide: false })
+    },
+
+    removeAtlasGalleryItem(index) {
+      if (!this.activeAtlasDraft) return
+      this.activeAtlasDraft.effectGallery = ensureArray(this.activeAtlasDraft.effectGallery)
+      this.activeAtlasDraft.effectGallery.splice(index, 1)
+    },
+
+    addAtlasSceneItem() {
+      if (!this.activeAtlasDraft) return
+      this.activeAtlasDraft.sceneItems = ensureArray(this.activeAtlasDraft.sceneItems)
+      this.activeAtlasDraft.sceneItems.push({ icon: '', label: '' })
+    },
+
+    removeAtlasSceneItem(index) {
+      if (!this.activeAtlasDraft) return
+      this.activeAtlasDraft.sceneItems = ensureArray(this.activeAtlasDraft.sceneItems)
+      this.activeAtlasDraft.sceneItems.splice(index, 1)
+    },
+
+    addAtlasStructurePart() {
+      if (!this.activeAtlasDraft) return
+      this.activeAtlasDraft.structureParts = ensureArray(this.activeAtlasDraft.structureParts)
+      this.activeAtlasDraft.structureParts.push({ name: '', text: '', icon: '', image: '' })
+    },
+
+    removeAtlasStructurePart(index) {
+      if (!this.activeAtlasDraft) return
+      this.activeAtlasDraft.structureParts = ensureArray(this.activeAtlasDraft.structureParts)
+      this.activeAtlasDraft.structureParts.splice(index, 1)
     },
 
     atlasTagText(item) {
@@ -1632,7 +2370,7 @@ createApp({
     },
 
     resetAtlasFilters() {
-      this.atlasFilters = { name: '', tag: '', id: '' }
+      this.atlasFilters = { name: '', tag: '', id: '', modeKey: '', categoryKey: '' }
       this.atlasPage = 1
       this.selectedAtlasIds = []
     },
@@ -1679,29 +2417,37 @@ createApp({
 
     async saveAtlasDraft() {
       try {
-        const draft = this.normalizeAtlasEditorDraft(this.activeAtlasDraft || {})
-        const id = String(draft.id || '').trim()
+        const editorDraft = this.normalizeAtlasEditorDraft(this.activeAtlasDraft || {})
+        const id = String(editorDraft.id || '').trim()
         if (!id) {
           this.notify('请填写条目 ID', 'error')
           return
         }
 
+        editorDraft.id = id
+        editorDraft.name = String(editorDraft.name || editorDraft.topSection.title || id).trim()
+        editorDraft.topSection.title = String(editorDraft.topSection.title || editorDraft.name).trim()
+        editorDraft.topSection.imageMode = String(editorDraft.topSection.imageMode || 'aspectFill').trim()
+        editorDraft.modeKey = String(editorDraft.modeKey || '').trim()
+        editorDraft.categoryKey = String(editorDraft.categoryKey || '').trim()
+        const category = this.atlasItemCategoryOptions.find(item => item.key === editorDraft.categoryKey)
+        if (!category) {
+          this.notify('请选择所属二级分类', 'error')
+          return
+        }
+        if (category.parentKey && editorDraft.modeKey && category.parentKey !== editorDraft.modeKey) {
+          this.notify('所属二级分类与一级分类不匹配，请重新选择', 'error')
+          return
+        }
+        editorDraft.modeKey = category.parentKey || editorDraft.modeKey
+        editorDraft.group = editorDraft.categoryKey
+        const draft = this.normalizeDetailDraftPayload(editorDraft)
         draft.id = id
         draft.name = String(draft.name || draft.topSection.title || id).trim()
-        draft.topSection.title = String(draft.topSection.title || draft.name).trim()
-        draft.topSection.subtitle = String(draft.topSection.subtitle || '').trim()
-        draft.topSection.description = String(draft.topSection.description || '').trim()
-        draft.topSection.imageMode = String(draft.topSection.imageMode || 'aspectFill').trim()
-        draft.topSection.tags = String(draft.tagText || '')
-          .split(/[，,、\n]/)
-          .map(item => item.trim())
-          .filter(Boolean)
-        draft.topSection.images = ensureArray(draft.topSection.images)
-          .map(item => String(item || '').trim())
-          .filter(Boolean)
-        draft.pageImages = draft.pageImages || {}
+        draft.categoryKey = editorDraft.categoryKey
+        draft.modeKey = editorDraft.modeKey
+        draft.group = editorDraft.group
         draft.deleted = false
-        delete draft.tagText
 
         const originalId = this.activeAtlasOriginalId
         if (originalId && originalId !== id) {
@@ -1790,7 +2536,16 @@ createApp({
       this.config.details[id] = {
         id,
         name: '新图鉴',
-        topSection: { title: '新图鉴', subtitle: '', images: [] },
+        topSection: { title: '新图鉴', subtitle: '', description: '', imageMode: 'aspectFill', tags: [], images: [] },
+        heroImage: '',
+        portraitCaption: '服饰复原正面图',
+        sealText: '图鉴',
+        wearerText: '',
+        sceneText: '',
+        basicInfo: [],
+        effectGallery: [],
+        sceneItems: [],
+        structureParts: [],
         pageImages: {}
       }
       this.activeDetailId = id
@@ -1920,6 +2675,12 @@ createApp({
       return image && image.startsWith('/') ? `${this.origin}${image}` : image
     },
 
+    assetPreviewUrl(image) {
+      if (!image) return ''
+      if (/^https?:\/\//i.test(image)) return image
+      return image.startsWith('/') ? `${this.origin}${image}` : image
+    },
+
     async saveFeedback() {
       if (!this.activeFeedback || !this.activeFeedback.id) return
       try {
@@ -2000,6 +2761,47 @@ createApp({
 
     closeTestRecordDetail() {
       this.activeTestRecord = null
+    },
+
+    resetRewardClaimFilters() {
+      this.rewardClaimFilters = { user: '', phone: '', identity: '', status: '', dateFrom: '', dateTo: '' }
+      this.rewardClaimPage = 1
+    },
+
+    searchRewardClaims() {
+      this.rewardClaimPage = 1
+    },
+
+    changeRewardClaimPage(page) {
+      this.rewardClaimPage = Math.min(Math.max(1, page), this.totalRewardClaimPages)
+    },
+
+    viewRewardClaim(claim) {
+      this.activeRewardClaim = clone(claim)
+    },
+
+    closeRewardClaimDetail() {
+      this.activeRewardClaim = null
+    },
+
+    async saveRewardClaim() {
+      if (!this.activeRewardClaim) return
+      try {
+        const saved = await this.request(`/api/admin/reward-claims/${encodeURIComponent(this.activeRewardClaim.id)}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            status: this.activeRewardClaim.status,
+            handler: this.activeRewardClaim.handler,
+            remark: this.activeRewardClaim.remark
+          })
+        })
+        const index = this.management.rewardClaims.findIndex(item => item.id === saved.id)
+        if (index >= 0) this.management.rewardClaims.splice(index, 1, saved)
+        this.activeRewardClaim = clone(saved)
+        this.notify('领取记录已更新')
+      } catch (error) {
+        this.notify(error.message, 'error')
+      }
     },
 
     async refreshAnalytics(options = {}) {
@@ -2278,20 +3080,17 @@ createApp({
 
     firstImage(item) {
       const image = (((item || {}).topSection || {}).images || [])[0] || '/assets/images/home/atlas-card-frame.png'
-      if (/^https?:\/\//.test(image) || image.startsWith('/uploads/')) return image
-      if (image.startsWith('/assets/') || image.startsWith('/subpkg/')) return `${this.origin}${image}`
-      return image
+      return this.assetPreviewUrl(image)
     },
 
     async handleUpload(event) {
       const file = event.target.files && event.target.files[0]
       if (!file) return
       try {
-        const url = `/api/admin/upload?folder=${encodeURIComponent(this.uploadFolder || 'common')}`
+        const url = `/api/admin/upload?folder=${encodeURIComponent(this.uploadFolder || 'common')}&filename=${encodeURIComponent(file.name || 'asset')}`
         const response = await fetch(url, {
           method: 'POST',
           headers: {
-            'X-File-Name': file.name,
             ...(this.authToken ? { Authorization: `Bearer ${this.authToken}` } : {})
           },
           body: file

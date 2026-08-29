@@ -1,5 +1,7 @@
 const { assetUrl } = require('../../utils/assets')
 const { loadMineConfig } = require('../../services/mine-config')
+const { loadQuizConfig } = require('../../services/quiz-config')
+const { getDeviceLayout } = require('../../utils/layout')
 const {
   clearRemoteTestRecords,
   fetchTestRecords
@@ -24,25 +26,32 @@ Page({
     assets: DEFAULT_ASSETS,
     statusBarHeight: 44,
     navHeight: 132,
+    viewportHeight: 667,
+    safeBottom: 0,
     total: 0,
     activeTab: 'all',
     records: [],
     filteredRecords: []
   },
 
+  onResize() {
+    const layout = getDeviceLayout()
+    this.setData({
+      statusBarHeight: layout.statusBarHeight,
+      navHeight: layout.navHeight,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom
+    })
+  },
+
   onLoad() {
-    let statusBarHeight = 44
-    let navHeight = 132
-
-    try {
-      const systemInfo = wx.getSystemInfoSync()
-      statusBarHeight = systemInfo.statusBarHeight || 44
-      navHeight = statusBarHeight + 88
-    } catch (error) {
-      console.warn('读取设备信息失败，使用默认导航高度', error)
-    }
-
-    this.setData({ statusBarHeight, navHeight })
+    const layout = getDeviceLayout()
+    this.setData({
+      statusBarHeight: layout.statusBarHeight,
+      navHeight: layout.navHeight,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom
+    })
     this.loadBackendConfig()
     this.loadRecords()
   },
@@ -70,6 +79,14 @@ Page({
 
   async loadRecords() {
     let records = []
+    let identityCards = []
+
+    try {
+      const quizConfig = await loadQuizConfig()
+      identityCards = Array.isArray(quizConfig.identityCards) ? quizConfig.identityCards : []
+    } catch (error) {
+      console.warn('读取答题身份头像配置失败，使用记录内头像', error)
+    }
 
     try {
       records = await fetchTestRecords({ userId: USER_ID })
@@ -82,8 +99,9 @@ Page({
       records = readTestRecords()
     }
 
-    const normalized = mergeTestRecords(records)
-      .map(normalizeTestRecord)
+    const normalizeOptions = { identityCards }
+    const normalized = mergeTestRecords(records, normalizeOptions)
+      .map(record => normalizeTestRecord(record, normalizeOptions))
       .sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0))
 
     this.setData({

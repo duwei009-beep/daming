@@ -1,60 +1,93 @@
 const { getCostumeById } = require('../../data/costumes')
 const { assetUrl, withAssetUrls } = require('../../utils/assets')
 const { saveBrowseHistory } = require('../../utils/browse-history')
+const { isFavorite, saveFavorite, removeFavorite } = require('../../utils/favorites')
 const { loadDetailConfig } = require('../services/detail-config')
 const { createEventId, trackEvent } = require('../../services/analytics')
-
-const BASE_PANEL_HEIGHTS = {
-  top: 361,
-  info: 254,
-  culture: 136.5,
-  outfit: 181.6,
-  related: 165.4
-}
-
-const PANEL_GAP_TOTAL = 40
-const BOTTOM_MENU_HEIGHT = 112
+const { getDeviceLayout } = require('../../utils/layout')
 
 const DEFAULT_PAGE_IMAGES = {
-  pageBg: assetUrl('/subpkg/assets/images/detail/detail-page-bg.png'),
-  topPanelBg: assetUrl('/subpkg/assets/images/detail/detail-top-panel-bg.png'),
-  panelNarrowBg: assetUrl('/subpkg/assets/images/detail/detail-panel-narrow-bg.png'),
-  panelWideBg: assetUrl('/subpkg/assets/images/detail/detail-panel-wide-bg.png'),
-  sectionIcon: assetUrl('/subpkg/assets/images/detail/detail-section-icon.png'),
-  culturePanelBg: assetUrl('/subpkg/assets/images/detail/detail-culture-panel-bg.png'),
-  outfitPanelBg: assetUrl('/subpkg/assets/images/detail/detail-outfit-panel-bg.png'),
-  relatedPanelBg: assetUrl('/subpkg/assets/images/detail/detail-related-panel-bg.png'),
-  actionWardrobe: assetUrl('/subpkg/assets/images/detail/detail-action-wardrobe.png'),
-  actionFavorite: assetUrl('/subpkg/assets/images/detail/detail-action-favorite.png'),
-  actionShare: assetUrl('/subpkg/assets/images/detail/detail-action-share.png'),
-  actionRelated: assetUrl('/subpkg/assets/images/detail/detail-action-related.png')
+  pageBg: assetUrl('/subpkg/assets/images/detail/detail-page-bg-v2.jpg'),
+  topFrameBg: assetUrl('/subpkg/assets/images/detail/detail-top-frame-bg.jpg'),
+  panelFrameBg: assetUrl('/subpkg/assets/images/detail/detail-panel-frame.png'),
+  wearerTitle: assetUrl('/subpkg/assets/images/detail/detail-title-wearer.png'),
+  sceneTitle: assetUrl('/subpkg/assets/images/detail/detail-title-scene.png'),
+  structureTitle: assetUrl('/subpkg/assets/images/detail/detail-title-structure.png'),
+  favoriteButton: assetUrl('/subpkg/assets/images/detail/detail-action-favorite-red.png'),
+  shareButton: assetUrl('/subpkg/assets/images/detail/detail-action-share-v2.png'),
+  periodIcon: assetUrl('/subpkg/assets/images/detail/icons/detail-icon-period.png'),
+  identityIcon: assetUrl('/subpkg/assets/images/detail/icons/detail-icon-identity.png'),
+  sceneIcon: assetUrl('/subpkg/assets/images/detail/icons/detail-icon-scene.png'),
+  wearerIcon: assetUrl('/subpkg/assets/images/detail/icons/detail-icon-wearer.png'),
+  whenWearIcon: assetUrl('/subpkg/assets/images/detail/icons/detail-icon-when-wear.png'),
+  wearerCardBg: assetUrl('/subpkg/assets/images/detail/detail-usage-wearer-bg.png'),
+  whenWearCardBg: assetUrl('/subpkg/assets/images/detail/detail-usage-when-wear-bg.png')
 }
 
-const buildPanelLayout = (windowWidth, screenHeight, navHeight, safeBottom) => {
-  const pxPerRpx = windowWidth / 750
-  const basePanelTotal = Object.values(BASE_PANEL_HEIGHTS)
-    .reduce((total, height) => total + height, 0)
-  const fixedHeight = (PANEL_GAP_TOTAL + BOTTOM_MENU_HEIGHT) * pxPerRpx + safeBottom
-  const availablePanelHeight = Math.max(
-    basePanelTotal * pxPerRpx,
-    screenHeight - navHeight - fixedHeight
-  )
-  const scale = availablePanelHeight / (basePanelTotal * pxPerRpx)
-  const toScaledPx = height => Number((height * pxPerRpx * scale).toFixed(2))
+const DEFAULT_BADGES = [
+  { icon: '◎', label: '数字复原' },
+  { icon: '盾', label: 'A级依据' },
+  { icon: '冠', label: '明制服饰' }
+]
 
-  return {
-    top: toScaledPx(BASE_PANEL_HEIGHTS.top),
-    info: toScaledPx(BASE_PANEL_HEIGHTS.info),
-    culture: toScaledPx(BASE_PANEL_HEIGHTS.culture),
-    outfit: toScaledPx(BASE_PANEL_HEIGHTS.outfit),
-    related: toScaledPx(BASE_PANEL_HEIGHTS.related),
-    menu: Number((BOTTOM_MENU_HEIGHT * pxPerRpx).toFixed(2))
+const DEFAULT_STRUCTURE_NAMES = [
+  '翟冠',
+  '翟衣',
+  '中单',
+  '下裳',
+  '大带',
+  '玉佩',
+  '蔽膝',
+  '绣鞋'
+]
+
+const DEFAULT_EFFECT_LABELS = [
+  '正面全身',
+  '背面',
+  '局部纹样',
+  '冠饰细节',
+  '试穿效果 / 侧面',
+  '内里与层次结构',
+  '结构参考 / 局部细节'
+]
+
+const DEFAULT_EVIDENCE_CARDS = [
+  {
+    icon: '册',
+    title: '制度文献',
+    text: '以礼制文献与服饰制度为主，校验名称、等级与使用场景。'
+  },
+  {
+    icon: '画',
+    title: '画像资料',
+    text: '参考明代相关绘画、礼仪图像与人物形制记录。'
+  },
+  {
+    icon: '物',
+    title: '实物参考',
+    text: '结合出土织物、传世服饰与考古结构资料交叉比对。'
+  },
+  {
+    icon: '注',
+    title: '说明',
+    text: '当前复原以公开资料为依据，后续可在后台补充更完整溯源。'
   }
+]
+
+const cleanText = value => {
+  if (value === undefined || value === null) return ''
+  if (Array.isArray(value)) return value.filter(Boolean).join('、')
+  return String(value).trim()
 }
 
-const uniqueImages = (images) => {
+const ensureArray = value => {
+  if (!value) return []
+  return Array.isArray(value) ? value.filter(Boolean) : [value]
+}
+
+const uniqueImages = images => {
   const result = []
-  images.forEach((image) => {
+  ensureArray(images).forEach(image => {
     if (image && result.indexOf(image) === -1) {
       result.push(image)
     }
@@ -62,97 +95,425 @@ const uniqueImages = (images) => {
   return result
 }
 
+const findMetaValue = (metaRows, labels) => {
+  const rows = ensureArray(metaRows)
+  const keys = ensureArray(labels)
+  const matched = rows.find(row => {
+    const label = cleanText(row && row.label)
+    return keys.some(key => label.indexOf(key) !== -1 || key.indexOf(label) !== -1)
+  })
+  return cleanText(matched && matched.value)
+}
+
 const buildTopSection = (costume, override = {}) => {
   const detail = costume.detail || {}
   const config = {
     ...(detail.topSection || {}),
-    ...override
+    ...(override || {})
   }
-  const configuredImages = Array.isArray(config.images) ? config.images : []
-  const fallbackImages = [
+  const configuredImages = ensureArray(config.images)
+  const images = uniqueImages(configuredImages.length ? configuredImages : [
+    config.heroImage,
     detail.heroImage,
     costume.atlasImage,
-    detail.structureImage
-  ]
-  const images = uniqueImages(configuredImages.length ? configuredImages : fallbackImages)
+    detail.structureImage,
+    ...(ensureArray(detail.images))
+  ])
 
   return withAssetUrls({
-    brandImage: config.brandImage || assetUrl('/subpkg/assets/images/detail/detail-brand-title.png'),
-    title: config.title || detail.title || costume.name || '',
-    subtitle: config.subtitle || costume.category || '',
-    tags: Array.isArray(config.tags) ? config.tags : (detail.chips || costume.tags || []),
-    description: config.description || detail.description || costume.slogan || costume.shortIntro || '',
-    imageMode: config.imageMode || 'aspectFit',
+    title: cleanText(config.title || detail.title || costume.name),
+    subtitle: cleanText(config.subtitle || costume.category || costume.dynasty),
+    tags: ensureArray(config.tags).length
+      ? ensureArray(config.tags).map(cleanText)
+      : ensureArray(detail.chips || costume.tags).map(cleanText),
+    description: cleanText(config.description || detail.description || costume.slogan || costume.shortIntro),
+    imageMode: cleanText(config.imageMode) || 'aspectFill',
     images
   })
 }
 
-const buildPageImages = (override = {}) => withAssetUrls({
-  ...DEFAULT_PAGE_IMAGES,
-  ...(override || {})
+const buildPageImages = (override = {}) => {
+  const cleanOverride = Object.keys(override || {}).reduce((result, key) => {
+    const value = cleanText(override[key])
+    if (value) {
+      result[key] = value
+    }
+    return result
+  }, {})
+
+  return withAssetUrls({
+    ...DEFAULT_PAGE_IMAGES,
+    ...cleanOverride
+  })
+}
+
+const normalizeBadge = item => {
+  if (typeof item === 'string') {
+    return { icon: '◆', label: item }
+  }
+
+  return {
+    icon: cleanText(item && item.icon) || '◆',
+    label: cleanText(item && item.label)
+  }
+}
+
+const buildBadges = (costume, topSection, config = {}) => {
+  const detail = costume.detail || {}
+  const configured = ensureArray(config.badges || detail.badges)
+    .map(normalizeBadge)
+    .filter(item => item.label)
+
+  if (configured.length) return configured
+
+  const badges = DEFAULT_BADGES.map(item => ({ ...item }))
+  badges[2].label = topSection.tags[0] || costume.category || badges[2].label
+  return badges
+}
+
+const normalizeInfoRow = item => {
+  if (!item) return null
+  if (Array.isArray(item)) {
+    return {
+      icon: '•',
+      label: cleanText(item[0]),
+      value: cleanText(item[1])
+    }
+  }
+
+  return {
+    icon: cleanText(item.icon) || '•',
+    label: cleanText(item.label),
+    value: cleanText(item.value)
+  }
+}
+
+const buildBasicInfo = (costume, topSection, config = {}) => {
+  const detail = costume.detail || {}
+  const configured = ensureArray(config.basicInfo || detail.basicInfo)
+    .map(normalizeInfoRow)
+    .filter(item => item && item.label && item.value)
+
+  if (configured.length) return configured
+
+  const meta = ensureArray(detail.meta)
+  const partNames = ensureArray(config.structureParts || detail.structureParts || costume.parts)
+    .map(item => cleanText(item && item.name ? item.name : item))
+    .filter(Boolean)
+
+  return [
+    {
+      icon: '历',
+      label: '所属时期',
+      value: findMetaValue(meta, ['所属时期', '流行时期', '朝代']) || costume.dynasty || '明代'
+    },
+    {
+      icon: '身',
+      label: '适用身份',
+      value: findMetaValue(meta, ['适用身份', '身份']) || costume.category || '明代人物'
+    },
+    {
+      icon: '宫',
+      label: '使用场景',
+      value: findMetaValue(meta, ['使用场景', '场景']) || '日常、礼仪与人物穿搭参考'
+    },
+    {
+      icon: '冠',
+      label: '服饰等级',
+      value: cleanText(config.level || detail.level || topSection.tags[1] || costume.category || '图鉴服饰')
+    },
+    {
+      icon: '组',
+      label: '主要组成',
+      value: cleanText(config.composition || detail.composition || partNames.join('、') || topSection.tags.join('、'))
+    }
+  ].filter(item => item.value)
+}
+
+const normalizeStructurePart = (item, index, fallbackImages = []) => {
+  const name = cleanText(item && item.name ? item.name : item)
+  if (!name) return null
+
+  return withAssetUrls({
+    name,
+    text: cleanText(item && item.text),
+    icon: cleanText(item && item.icon) || name.slice(0, 1),
+    image: cleanText(item && item.image)
+      || fallbackImages[index % Math.max(fallbackImages.length, 1)]
+      || '',
+    index
+  })
+}
+
+const buildStructureParts = (costume, config = {}, fallbackImages = []) => {
+  const configured = ensureArray(config.structureParts)
+    .map((item, index) => normalizeStructurePart(item, index, fallbackImages))
+    .filter(Boolean)
+
+  return configured
+}
+
+const getInfoValue = (rows, labels, fallback = '') => {
+  const matched = ensureArray(rows).find(row => {
+    const label = cleanText(row && row.label)
+    return ensureArray(labels).some(key => label.indexOf(key) !== -1)
+  })
+  return cleanText(matched && matched.value) || fallback
+}
+
+const buildDisplayInfo = (basicInfo, topSection, structureParts) => ({
+  period: getInfoValue(basicInfo, ['时期', '朝代'], '明代'),
+  identity: getInfoValue(basicInfo, ['身份'], topSection.subtitle || '明代人物'),
+  scene: getInfoValue(basicInfo, ['场景'], '日常、礼仪'),
+  composition: getInfoValue(
+    basicInfo,
+    ['组成'],
+    ensureArray(structureParts).map(item => item.name).filter(Boolean).join('、')
+  )
 })
+
+const buildSceneText = (displayInfo, config = {}) => cleanText(
+  config.sceneText
+  || config.whenText
+  || config.sceneDescription
+  || ''
+) || `${displayInfo.scene}等场合穿着，体现服饰形制、身份秩序与礼仪之美。`
+
+const buildDetailInfoCards = (displayInfo, pageImages = {}) => [
+  {
+    icon: '历',
+    iconImage: pageImages.periodIcon,
+    label: '时期',
+    value: displayInfo.period
+  },
+  {
+    icon: '身',
+    iconImage: pageImages.identityIcon,
+    label: '身份',
+    value: displayInfo.identity
+  },
+  {
+    icon: '宫',
+    iconImage: pageImages.sceneIcon,
+    label: '场景',
+    value: displayInfo.scene
+  }
+].filter(item => item.value)
+
+const buildSceneItems = sceneText => {
+  const labels = cleanText(sceneText)
+    .split(/[、，,。；;\/]/)
+    .map(item => item.trim())
+    .filter(Boolean)
+    .slice(0, 4)
+
+  const fallback = ['日常', '朝会', '祭祀', '重大礼仪']
+  const result = labels.length ? labels : fallback
+  return result.map((label, index) => ({
+    label,
+    icon: ['门', '朝', '礼', '典'][index] || '礼'
+  }))
+}
+
+const normalizeSceneItem = (item, index) => {
+  if (typeof item === 'string') {
+    return {
+      label: cleanText(item),
+      icon: ['门', '朝', '礼', '典'][index] || '礼'
+    }
+  }
+
+  return {
+    label: cleanText(item && item.label),
+    icon: cleanText(item && item.icon) || ['门', '朝', '礼', '典'][index] || '礼'
+  }
+}
+
+const normalizeGalleryItem = (item, index, fallbackImages) => {
+  if (typeof item === 'string') {
+    return withAssetUrls({
+      label: DEFAULT_EFFECT_LABELS[index] || `复原图 ${index + 1}`,
+      image: item,
+      wide: index >= 4
+    })
+  }
+
+  return withAssetUrls({
+    label: cleanText(item && item.label) || DEFAULT_EFFECT_LABELS[index] || `复原图 ${index + 1}`,
+    image: cleanText(item && item.image) || fallbackImages[index % Math.max(fallbackImages.length, 1)] || '',
+    mode: cleanText(item && item.mode) || 'aspectFill',
+    wide: Boolean(item && item.wide) || index >= 4
+  })
+}
+
+const buildEffectGallery = (costume, topSection, config = {}) => {
+  const detail = costume.detail || {}
+  const fallbackImages = uniqueImages([
+    ...(topSection.images || []),
+    detail.heroImage,
+    costume.atlasImage,
+    detail.structureImage
+  ])
+  const configured = ensureArray(config.effectGallery || detail.effectGallery)
+
+  if (configured.length) {
+    return configured
+      .map((item, index) => normalizeGalleryItem(item, index, fallbackImages))
+      .filter(item => item.label || item.image)
+  }
+
+  return DEFAULT_EFFECT_LABELS.map((label, index) => withAssetUrls({
+    label,
+    image: fallbackImages[index % Math.max(fallbackImages.length, 1)] || '',
+    mode: 'aspectFill',
+    wide: index >= 4
+  }))
+}
+
+const normalizeEvidenceCard = (item, index) => {
+  if (typeof item === 'string') {
+    const fallback = DEFAULT_EVIDENCE_CARDS[index] || DEFAULT_EVIDENCE_CARDS[0]
+    return {
+      icon: fallback.icon,
+      title: fallback.title,
+      text: item
+    }
+  }
+
+  const fallback = DEFAULT_EVIDENCE_CARDS[index] || DEFAULT_EVIDENCE_CARDS[0]
+  return {
+    icon: cleanText(item && item.icon) || fallback.icon,
+    title: cleanText(item && item.title) || fallback.title,
+    text: cleanText(item && item.text) || fallback.text
+  }
+}
+
+const buildEvidenceCards = (costume, config = {}) => {
+  const detail = costume.detail || {}
+  const configured = ensureArray(config.evidenceCards || detail.evidenceCards)
+
+  if (configured.length) {
+    return configured.map(normalizeEvidenceCard).filter(item => item.title && item.text)
+  }
+
+  const learnCards = ensureArray(costume.learnCards || detail.learnCards)
+  if (learnCards.length) {
+    return DEFAULT_EVIDENCE_CARDS.map((item, index) => ({
+      ...item,
+      text: cleanText(learnCards[index]) || item.text
+    }))
+  }
+
+  return DEFAULT_EVIDENCE_CARDS
+}
+
+const buildDetailView = (costume, config = {}) => {
+  const topSection = buildTopSection(costume, config.topSection || {})
+  const structureParts = buildStructureParts(costume, config, topSection.images || [])
+  const gallery = buildEffectGallery(costume, topSection, config)
+  const basicInfo = buildBasicInfo(costume, topSection, { ...config, structureParts })
+  const displayInfo = buildDisplayInfo(basicInfo, topSection, structureParts)
+  const pageImages = buildPageImages(config.pageImages || {})
+  const detailInfoCards = buildDetailInfoCards(displayInfo, pageImages)
+  const heroImage = cleanText(config.heroImage)
+    || (topSection.images && topSection.images[0])
+    || assetUrl(cleanText(costume.atlasImage))
+    || (gallery[0] && gallery[0].image)
+    || ''
+
+  return {
+    pageImages,
+    topSection,
+    heroImage,
+    badges: buildBadges(costume, topSection, config),
+    basicInfo,
+    displayInfo,
+    detailInfoCards,
+    periodBadge: cleanText(config.periodBadge) || displayInfo.period,
+    wearerInitial: displayInfo.identity.slice(0, 1) || '人',
+    portraitCaption: cleanText(config.portraitCaption) || '服饰复原正面图',
+    wearerText: cleanText(config.wearerText)
+      || `${displayInfo.identity}可在${displayInfo.scene}等场合穿着，体现服饰形制与礼仪秩序。`,
+    sceneText: buildSceneText(displayInfo, config),
+    sceneItems: ensureArray(config.sceneItems).length
+      ? ensureArray(config.sceneItems).map(normalizeSceneItem).filter(item => item.label)
+      : buildSceneItems(displayInfo.scene),
+    structureParts,
+    effectGallery: gallery,
+    evidenceCards: buildEvidenceCards(costume, config),
+    verticalLabel: cleanText(config.verticalLabel) || '复原效果图',
+    sealText: cleanText(config.sealText) || '图鉴',
+    primaryActionText: cleanText(config.primaryActionText) || '查看完整溯源',
+    secondaryActionText: cleanText(config.secondaryActionText) || '收藏图鉴'
+  }
+}
 
 Page({
   data: {
     statusBarHeight: 44,
     navHeight: 88,
+    viewportHeight: 667,
+    safeBottom: 0,
     costumeId: '',
     inWardrobe: false,
     favorite: false,
-    panelLayout: {
-      top: 180.5,
-      info: 127,
-      culture: 68.25,
-      outfit: 90.8,
-      related: 82.7,
-      menu: 56
-    },
     topSection: {
-      brandImage: '',
       title: '',
       subtitle: '',
       tags: [],
       description: '',
-      imageMode: 'aspectFit',
+      imageMode: 'aspectFill',
       images: []
     },
     pageImages: buildPageImages(),
-    activeImageIndex: 0,
-    activeImage: ''
+    heroImage: '',
+    badges: [],
+    basicInfo: [],
+    detailInfoCards: [],
+    displayInfo: {
+      period: '',
+      identity: '',
+      scene: '',
+      composition: ''
+    },
+    periodBadge: '',
+    wearerText: '',
+    sceneText: '',
+    wearerInitial: '人',
+    portraitCaption: '服饰复原正面图',
+    sceneItems: [],
+    structureParts: [],
+    effectGallery: [],
+    evidenceCards: [],
+    verticalLabel: '复原效果图',
+    sealText: '图鉴',
+    primaryActionText: '查看完整溯源',
+    secondaryActionText: '收藏图鉴'
+  },
+
+  onResize() {
+    const layout = getDeviceLayout()
+    this.setData({
+      statusBarHeight: layout.statusBarHeight,
+      navHeight: layout.navHeight,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom
+    })
   },
 
   onLoad(query) {
-    let statusBarHeight = 44
-    let navHeight = 88
-    let windowWidth = 375
-    let screenHeight = 812
-    let safeBottom = 0
-
-    try {
-      const systemInfo = wx.getSystemInfoSync()
-      statusBarHeight = systemInfo.statusBarHeight || 44
-      windowWidth = systemInfo.windowWidth || 375
-      screenHeight = systemInfo.screenHeight || systemInfo.windowHeight || 812
-      safeBottom = systemInfo.safeArea
-        ? Math.max(0, screenHeight - systemInfo.safeArea.bottom)
-        : 0
-      navHeight = statusBarHeight + 44
-    } catch (error) {
-      console.warn('读取设备状态栏高度失败，使用默认高度', error)
-    }
-
+    const layout = getDeviceLayout()
     const costume = getCostumeById(query && query.id)
-    const topSection = buildTopSection(costume)
-    const panelLayout = buildPanelLayout(windowWidth, screenHeight, navHeight, safeBottom)
+    const detailView = buildDetailView(costume)
 
     this.setData({
-      statusBarHeight,
-      navHeight,
+      statusBarHeight: layout.statusBarHeight,
+      navHeight: layout.navHeight,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom,
       costumeId: costume.id,
-      panelLayout,
-      topSection,
-      activeImageIndex: 0,
-      activeImage: topSection.images[0] || ''
+      favorite: isFavorite(costume.id),
+      ...detailView
     })
 
     this.detailViewId = createEventId('detail')
@@ -161,31 +522,28 @@ Page({
       entityId: costume.id
     })
 
-    this.recordBrowseHistory(costume, topSection)
-    this.loadBackendTopSection(costume)
+    this.recordBrowseHistory(costume, detailView.topSection)
+    this.loadBackendDetailConfig(costume)
   },
 
-  async loadBackendTopSection(costume) {
+  async loadBackendDetailConfig(costume) {
     try {
       const config = await loadDetailConfig(costume.id)
-      const topSectionOverride = config.topSection || {}
-      const pageImagesOverride = config.pageImages || {}
-
-      if (
-        !Object.keys(topSectionOverride).length
-        && !Object.keys(pageImagesOverride).length
-      ) {
-        return
-      }
-
-      const topSection = buildTopSection(costume, topSectionOverride)
-      this.setData({
-        topSection,
-        pageImages: buildPageImages(pageImagesOverride),
-        activeImageIndex: 0,
-        activeImage: topSection.images[0] || ''
+      const hasConfig = Object.keys(config || {}).some(key => {
+        if (key === 'topSection' || key === 'pageImages') {
+          return Object.keys(config[key] || {}).length
+        }
+        return config[key] !== undefined && config[key] !== null
       })
-      this.recordBrowseHistory(costume, topSection)
+
+      if (!hasConfig) return
+
+      const detailView = buildDetailView(costume, config)
+      this.setData({
+        ...detailView,
+        favorite: isFavorite(costume.id)
+      })
+      this.recordBrowseHistory(costume, detailView.topSection)
     } catch (error) {
       console.warn('读取图鉴详情后台配置失败，使用本地默认配置', error)
     }
@@ -202,17 +560,19 @@ Page({
     })
   },
 
-  switchTopImage(event) {
-    const index = Number(event.currentTarget.dataset.index)
-    const images = this.data.topSection.images
+  previewImage(event) {
+    const current = event.currentTarget.dataset.image
+    const urls = uniqueImages([
+      this.data.heroImage,
+      ...(this.data.structureParts || []).map(item => item.image),
+      ...(this.data.effectGallery || []).map(item => item.image)
+    ]).filter(Boolean)
 
-    if (!Number.isInteger(index) || !images[index]) {
-      return
-    }
+    if (!current || !urls.length) return
 
-    this.setData({
-      activeImageIndex: index,
-      activeImage: images[index]
+    wx.previewImage({
+      current,
+      urls
     })
   },
 
@@ -227,16 +587,35 @@ Page({
 
   toggleFavorite() {
     const favorite = !this.data.favorite
-    this.setData({ favorite })
+
     if (favorite) {
+      saveFavorite({
+        id: this.data.costumeId,
+        name: (this.data.topSection || {}).title,
+        image: this.data.heroImage || ((this.data.topSection || {}).images || [])[0],
+        tags: (this.data.topSection || {}).tags,
+        category: (this.data.topSection || {}).subtitle,
+        dynasty: (this.data.displayInfo || {}).period,
+        imageClass: this.data.costumeId
+      })
       trackEvent('atlas_favorite_add', {
         runId: this.detailViewId,
         entityId: this.data.costumeId
       })
+    } else {
+      removeFavorite(this.data.costumeId)
     }
+
+    this.setData({ favorite: isFavorite(this.data.costumeId) })
     wx.showToast({
       title: favorite ? '已收藏图鉴' : '已取消收藏',
       icon: 'none'
+    })
+  },
+
+  goTraceSource() {
+    wx.navigateTo({
+      url: `/subpkg/learn/learn?id=${this.data.costumeId || 'mamian'}`
     })
   },
 
