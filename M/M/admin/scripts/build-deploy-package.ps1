@@ -30,40 +30,45 @@ foreach ($File in $AdminFiles) {
   }
 }
 
+$ProjectFolders = @(
+  "assets",
+  "components",
+  "custom-tab-bar",
+  "data",
+  "docs",
+  "pages",
+  "services",
+  "subpkg",
+  "tools",
+  "utils"
+)
+foreach ($Folder in $ProjectFolders) {
+  $Source = Join-Path $ProjectRoot $Folder
+  if (Test-Path -LiteralPath $Source) {
+    Copy-Item -LiteralPath $Source -Destination $StagingRoot -Recurse -Force
+  }
+}
+
+$ProjectFiles = @(
+  "AGENTS.md",
+  "app.js",
+  "app.json",
+  "app.wxss",
+  "project.config.json",
+  "sitemap.json"
+)
+foreach ($File in $ProjectFiles) {
+  $Source = Join-Path $ProjectRoot $File
+  if (Test-Path -LiteralPath $Source) {
+    Copy-Item -LiteralPath $Source -Destination $StagingRoot -Force
+  }
+}
+
 $AdminDataRoot = Join-Path $AdminTarget "data"
 New-Item -ItemType Directory -Force -Path $AdminDataRoot | Out-Null
 $ConfigSource = Join-Path $AdminRoot "data\config.json"
 if (Test-Path -LiteralPath $ConfigSource) {
   Copy-Item -LiteralPath $ConfigSource -Destination $AdminDataRoot -Force
-}
-
-$DefaultDataSource = Join-Path $ProjectRoot "data"
-if (Test-Path -LiteralPath $DefaultDataSource) {
-  Copy-Item -LiteralPath $DefaultDataSource -Destination $StagingRoot -Recurse -Force
-}
-
-$RootAssetsSource = Join-Path $ProjectRoot "assets"
-if (Test-Path -LiteralPath $RootAssetsSource) {
-  Copy-Item -LiteralPath $RootAssetsSource -Destination $StagingRoot -Recurse -Force
-}
-
-$SubpkgTarget = Join-Path $StagingRoot "subpkg"
-New-Item -ItemType Directory -Force -Path $SubpkgTarget | Out-Null
-$SubpkgAssetFolders = @(
-  "assets",
-  "beta-benefit\assets",
-  "feedback\assets",
-  "identity-gallery\assets",
-  "invite\assets"
-)
-foreach ($Folder in $SubpkgAssetFolders) {
-  $Source = Join-Path (Join-Path $ProjectRoot "subpkg") $Folder
-  if (Test-Path -LiteralPath $Source) {
-    $Destination = Join-Path $SubpkgTarget $Folder
-    $DestinationParent = Split-Path -Parent $Destination
-    New-Item -ItemType Directory -Force -Path $DestinationParent | Out-Null
-    Copy-Item -LiteralPath $Source -Destination $DestinationParent -Recurse -Force
-  }
 }
 
 $NotesPath = Join-Path $StagingRoot "DEPLOY-README.txt"
@@ -95,7 +100,7 @@ Suggested deployment:
 
 Notes:
 - admin/data/config.json is the current local admin config. Back up online data or database before overwrite.
-- admin/static plus root assets/subpkg assets contain fonts and static images required by the experience version.
+- The package includes the complete mini-program source, backend source, admin/static, root assets and subpackage assets.
 - After deployment, run locally: npm run check:online
 "@
 Set-Content -LiteralPath $NotesPath -Value $Notes -Encoding UTF8
