@@ -44,7 +44,7 @@ class Database {
   }
 
   get isAvailable() {
-    return this.enabled && this.available && this.pool
+    return Boolean(this.enabled && this.available && this.pool)
   }
 
   status() {

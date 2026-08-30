@@ -5,8 +5,11 @@ const path = require('path')
 const crypto = require('crypto')
 const { Database, applySchemaFile } = require('../server/db')
 const { BusinessStore, normalizeId, mysqlDateTime, stableUuid } = require('../server/business-store')
+const { loadServerEnv } = require('../server/env')
 
 const ROOT = path.resolve(__dirname, '..')
+loadServerEnv({ cwd: ROOT })
+
 const CONFIG_FILE = process.env.CONFIG_DATA_FILE
   ? path.resolve(process.env.CONFIG_DATA_FILE)
   : path.join(ROOT, 'data', 'config.json')
