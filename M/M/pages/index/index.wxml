@@ -126,7 +126,7 @@
     <scroll-view class="atlas-scroll" scroll-x enhanced show-scrollbar="{{false}}">
       <view class="atlas-row">
         <view class="atlas-card {{item.atlasImage ? 'atlas-card--image' : ''}}" wx:for="{{costumes}}" wx:key="id" bindtap="goDetail" data-id="{{item.id}}">
-          <image wx:if="{{item.atlasImage}}" class="atlas-card-img" src="{{item.atlasImage}}" mode="aspectFit"></image>
+          <image wx:if="{{item.atlasImage}}" class="atlas-card-img" src="{{item.atlasImage}}" mode="aspectFit" lazy-load="{{true}}"></image>
           <block wx:else>
             <view class="garment-visual small">
               <view class="garment-halo"></view>
@@ -141,6 +141,6 @@
   </view>
 
   <view class="checkin-card" bindtap="goLearn">
-    <image class="checkin-card-img" src="{{assets.checkinCard}}" mode="aspectFill"></image>
+    <image class="checkin-card-img" src="{{assets.checkinCard}}" mode="aspectFill" lazy-load="{{true}}"></image>
   </view>
 </view>

@@ -94,8 +94,8 @@
         hover-class="mine-tap-active"
         catchtap="goDetail"
       >
-        <image class="favorite-frame" src="{{assets.sectionBg}}" mode="scaleToFill"></image>
-        <image class="favorite-img" src="{{item.image}}" mode="aspectFit"></image>
+        <image class="favorite-frame" src="{{assets.sectionBg}}" mode="scaleToFill" lazy-load="{{true}}"></image>
+        <image class="favorite-img" src="{{item.image}}" mode="aspectFit" lazy-load="{{true}}"></image>
         <text>{{item.name}}</text>
       </view>
       <view wx:if="{{!favorites.length}}" class="favorite-empty" catchtap="goFavorites">
@@ -126,11 +126,13 @@
           class="record-card-bg"
           src="{{item.background}}"
           mode="scaleToFill"
+          lazy-load="{{true}}"
         ></image>
         <image
           class="record-icon"
           src="{{item.iconImage}}"
           mode="aspectFit"
+          lazy-load="{{true}}"
         ></image>
         <view class="record-copy">
           <text class="record-title">{{item.title}}</text>
@@ -160,6 +162,7 @@
             class="feature-icon"
             src="{{item.iconImage}}"
             mode="aspectFit"
+            lazy-load="{{true}}"
           ></image>
           <text>{{item.label}}</text>
           <button
@@ -180,6 +183,7 @@
             class="feature-icon"
             src="{{item.iconImage}}"
             mode="aspectFit"
+            lazy-load="{{true}}"
           ></image>
           <text>{{item.label}}</text>
         </view>

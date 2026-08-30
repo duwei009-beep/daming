@@ -41,7 +41,7 @@
           bindtap="goDetail"
         >
           <view class="history-thumb">
-            <image src="{{item.image}}" mode="aspectFit"></image>
+            <image src="{{item.image}}" mode="aspectFit" lazy-load="{{true}}"></image>
           </view>
           <view class="history-info">
             <text class="history-name">{{item.name}}</text>
@@ -70,7 +70,7 @@
       data-path="{{item.path}}"
       bindtap="switchTab"
     >
-      <image src="{{item.icon}}" mode="aspectFit"></image>
+      <image src="{{item.icon}}" mode="aspectFit" lazy-load="{{true}}"></image>
       <text>{{item.text}}</text>
     </view>
   </view>

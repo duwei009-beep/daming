@@ -47,7 +47,7 @@
         bindtap="openIdentity"
       >
         <view class="card-portrait">
-          <image src="{{item.image}}" mode="aspectFill"></image>
+          <image src="{{item.image}}" mode="aspectFill" lazy-load="{{true}}"></image>
           <view class="card-shade" wx:if="{{!item.unlocked}}"></view>
           <view class="unlock-ribbon" wx:if="{{item.unlocked}}">已解锁</view>
           <view class="lock-mark" wx:else>

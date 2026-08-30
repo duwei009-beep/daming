@@ -9,13 +9,18 @@
     "test": "node --test test/*.test.js",
     "test:assets": "node test/live-assets.audit.js",
     "check:online": "node scripts/check-online.js",
+    "images:optimize": "node scripts/optimize-images.js --apply",
+    "images:optimize:dry-run": "node scripts/optimize-images.js",
     "cos:dry-run": "node scripts/migrate-uploads-to-cos.js",
     "cos:migrate": "node scripts/migrate-uploads-to-cos.js --apply",
+    "cdn:purge": "node scripts/purge-cdn-cache.js",
+    "cdn:purge:dry-run": "node scripts/purge-cdn-cache.js --dry-run",
     "package:deploy": "powershell -ExecutionPolicy Bypass -File scripts/build-deploy-package.ps1"
   },
   "dependencies": {
     "cos-nodejs-sdk-v5": "^3.0.0",
-    "mysql2": "^3.11.5"
+    "mysql2": "^3.11.5",
+    "sharp": "^0.35.4"
   },
   "engines": {
     "node": ">=18"

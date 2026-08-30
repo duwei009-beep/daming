@@ -53,9 +53,9 @@
 
     <view class="atlas-grid">
       <view class="atlas-item" wx:for="{{visibleCostumes}}" wx:key="id" data-id="{{item.id}}" bindtap="goDetail">
-        <image class="item-frame" src="{{assets.itemFrame}}" mode="scaleToFill"></image>
+        <image class="item-frame" src="{{assets.itemFrame}}" mode="scaleToFill" lazy-load="{{true}}"></image>
         <view class="item-art">
-          <image wx:if="{{item.image}}" class="item-img" src="{{item.image}}" mode="aspectFill"></image>
+          <image wx:if="{{item.image}}" class="item-img" src="{{item.image}}" mode="aspectFill" lazy-load="{{true}}"></image>
           <view wx:else class="garment-visual atlas-visual">
             <view class="{{item.visualClass}}"></view>
           </view>

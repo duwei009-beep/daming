@@ -46,7 +46,7 @@
           <view class="composition-row">
             <view class="composition-item" wx:for="{{structureParts}}" wx:key="name">
               <view class="composition-image-wrap" data-image="{{item.image}}" bindtap="previewImage">
-                <image wx:if="{{item.image}}" class="composition-image" src="{{item.image}}" mode="aspectFit"></image>
+                <image wx:if="{{item.image}}" class="composition-image" src="{{item.image}}" mode="aspectFit" lazy-load="{{true}}"></image>
                 <text wx:else class="composition-placeholder">{{item.icon}}</text>
               </view>
               <text class="composition-name">{{item.name}}</text>
@@ -57,7 +57,7 @@
 
       <view class="usage-grid">
         <view class="usage-card soft-card">
-          <image wx:if="{{pageImages.wearerCardBg}}" class="usage-card-bg" src="{{pageImages.wearerCardBg}}" mode="scaleToFill"></image>
+          <image wx:if="{{pageImages.wearerCardBg}}" class="usage-card-bg" src="{{pageImages.wearerCardBg}}" mode="scaleToFill" lazy-load="{{true}}"></image>
           <view class="usage-heading">
             <view class="usage-icon">
               <image wx:if="{{pageImages.wearerIcon}}" class="usage-icon-image" src="{{pageImages.wearerIcon}}" mode="aspectFit"></image>
@@ -70,7 +70,7 @@
         </view>
 
         <view class="usage-card soft-card">
-          <image wx:if="{{pageImages.whenWearCardBg}}" class="usage-card-bg" src="{{pageImages.whenWearCardBg}}" mode="scaleToFill"></image>
+          <image wx:if="{{pageImages.whenWearCardBg}}" class="usage-card-bg" src="{{pageImages.whenWearCardBg}}" mode="scaleToFill" lazy-load="{{true}}"></image>
           <view class="usage-heading">
             <view class="usage-icon">
               <image wx:if="{{pageImages.whenWearIcon}}" class="usage-icon-image" src="{{pageImages.whenWearIcon}}" mode="aspectFit"></image>

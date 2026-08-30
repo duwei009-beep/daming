@@ -9,6 +9,7 @@ const { AnalyticsStore } = require('./analytics-store')
 const { Database, applySchemaFile } = require('./db')
 const { BusinessStore } = require('./business-store')
 const { createCosStorage } = require('./cos-storage')
+const { optimizeImageBuffer } = require('./image-optimizer')
 const { loadServerEnv } = require('./env')
 
 loadServerEnv()
@@ -67,23 +68,28 @@ const contentTypeForFile = filename => mimeTypes[path.extname(filename || '').to
   || 'application/octet-stream'
 
 const saveUploadFile = async ({ folder, filename, bytes }) => {
+  const optimized = await optimizeImageBuffer({ folder, filename, bytes })
+  const outputBytes = optimized.bytes || bytes
   const uploadPath = `/uploads/${folder}/${filename}`
   const localFolder = path.join(UPLOAD_ROOT, folder)
 
   if (KEEP_LOCAL_UPLOADS || !cosStorage.enabled) {
     await fs.mkdir(localFolder, { recursive: true })
-    await fs.writeFile(path.join(localFolder, filename), bytes)
+    await fs.writeFile(path.join(localFolder, filename), outputBytes)
   }
 
   const cosUrl = await cosStorage.uploadBuffer({
     uploadPath,
-    body: bytes,
+    body: outputBytes,
     contentType: contentTypeForFile(filename)
   })
 
   return {
     url: cosUrl || `${PUBLIC_BASE_URL}${uploadPath}`,
-    path: uploadPath
+    path: uploadPath,
+    size: outputBytes.length,
+    originalSize: bytes.length,
+    optimized: Boolean(optimized.optimized)
   }
 }
 
@@ -874,7 +880,9 @@ const handleMiniappApi = async ({ request, response, url }) => {
       data: {
         url: upload.url,
         path: upload.path,
-        size: bytes.length
+        size: upload.size,
+        originalSize: upload.originalSize,
+        optimized: upload.optimized
       }
     })
     return true
@@ -1931,7 +1939,9 @@ const handleAdminApi = async ({ request, response, url, auth }) => {
       data: {
         url: upload.url,
         path: upload.path,
-        size: bytes.length
+        size: upload.size,
+        originalSize: upload.originalSize,
+        optimized: upload.optimized
       }
     })
     return true

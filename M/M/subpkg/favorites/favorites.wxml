@@ -28,6 +28,7 @@
           class="favorite-card-background"
           src="{{assets.cardFrame}}"
           mode="scaleToFill"
+          lazy-load="{{true}}"
         ></image>
         <view
           class="remove-button"
@@ -51,6 +52,7 @@
             class="garment-image {{item.imageClass}}"
             src="{{item.image}}"
             mode="aspectFit"
+            lazy-load="{{true}}"
           ></image>
         </view>
 

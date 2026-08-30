@@ -46,7 +46,7 @@
         bindtap="openResult"
       >
         <view class="record-avatar">
-          <image src="{{item.avatar}}" mode="aspectFill"></image>
+          <image src="{{item.avatar}}" mode="aspectFill" lazy-load="{{true}}"></image>
         </view>
         <view class="record-info">
           <text class="record-name">{{item.identityName}}</text>
