@@ -13,6 +13,7 @@ const loadSharp = () => {
 }
 
 const folderMatches = (folder, pattern) => String(folder || '').replace(/\\/g, '/').includes(pattern)
+const filenameMatches = (filename, pattern) => String(filename || '').toLowerCase().includes(pattern)
 
 const getImageProfile = ({ folder = '', filename = '', width = 0, height = 0 } = {}) => {
   const source = `${String(folder || '')}/${String(filename || '')}`.replace(/\\/g, '/').toLowerCase()
@@ -26,6 +27,43 @@ const getImageProfile = ({ folder = '', filename = '', width = 0, height = 0 } =
     pngPalette: true,
     minSavingsRatio: 0.02,
     optimizedBytesPerPixel: ext === '.png' ? 0.9 : 0.55
+  }
+
+  if (
+    folderMatches(source, 'assets/images/mine')
+    && (
+      filenameMatches(filename, 'icon')
+      || filenameMatches(filename, 'badge')
+      || filenameMatches(filename, 'button')
+    )
+  ) {
+    return {
+      ...profile,
+      maxWidth: 320,
+      maxHeight: 320,
+      pngQuality: 76,
+      jpegQuality: 76,
+      webpQuality: 76,
+      optimizedBytesPerPixel: 0.42
+    }
+  }
+
+  if (
+    folderMatches(source, 'assets/images/quiz')
+    && (
+      filenameMatches(filename, 'icon')
+      || filenameMatches(filename, 'badge')
+    )
+  ) {
+    return {
+      ...profile,
+      maxWidth: 420,
+      maxHeight: 420,
+      pngQuality: 76,
+      jpegQuality: 76,
+      webpQuality: 76,
+      optimizedBytesPerPixel: 0.42
+    }
   }
 
   if (folderMatches(source, 'atlas/categories') || folderMatches(source, 'atlas/filters')) {

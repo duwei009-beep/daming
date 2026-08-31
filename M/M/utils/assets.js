@@ -7,6 +7,8 @@ const LOCAL_ASSET_PREFIXES = [
   '/subpkg/invite/assets/'
 ]
 const UPLOAD_ASSET_PREFIX = '/uploads/'
+const STATIC_UPLOAD_PREFIX = '/uploads/static'
+const { preferAssetVariant } = require('./asset-variants')
 
 const isAbsoluteUrl = value => /^https?:\/\//i.test(value)
 
@@ -45,21 +47,32 @@ const getServerBase = () => {
 }
 
 const assetUrl = value => {
-  if (isLocalAssetPath(value)) {
+  const preferredValue = preferAssetVariant(value)
+
+  if (isLocalAssetPath(preferredValue)) {
     const base = getStaticAssetBase()
-    return base ? `${base}${value}` : value
+    return base ? `${base}${preferredValue}` : preferredValue
   }
 
   if (
-    typeof value === 'string'
-    && !isAbsoluteUrl(value)
-    && value.indexOf(UPLOAD_ASSET_PREFIX) === 0
+    typeof preferredValue === 'string'
+    && !isAbsoluteUrl(preferredValue)
+    && preferredValue.indexOf(`${STATIC_UPLOAD_PREFIX}/`) === 0
   ) {
-    const base = getServerBase()
-    return base ? `${base}${value}` : value
+    const base = getStaticAssetBase()
+    return base ? `${base}${preferredValue.slice(STATIC_UPLOAD_PREFIX.length)}` : preferredValue
   }
 
-  return value
+  if (
+    typeof preferredValue === 'string'
+    && !isAbsoluteUrl(preferredValue)
+    && preferredValue.indexOf(UPLOAD_ASSET_PREFIX) === 0
+  ) {
+    const base = getServerBase()
+    return base ? `${base}${preferredValue}` : preferredValue
+  }
+
+  return preferredValue
 }
 
 const withAssetUrls = value => {

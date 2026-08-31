@@ -9,6 +9,8 @@
     "test": "node --test test/*.test.js",
     "test:assets": "node test/live-assets.audit.js",
     "check:online": "node scripts/check-online.js",
+    "images:variants": "node scripts/generate-fast-image-variants.js --apply",
+    "images:variants:dry-run": "node scripts/generate-fast-image-variants.js",
     "images:optimize": "node scripts/optimize-images.js --apply",
     "images:optimize:dry-run": "node scripts/optimize-images.js",
     "cos:dry-run": "node scripts/migrate-uploads-to-cos.js",

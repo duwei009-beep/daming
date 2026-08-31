@@ -8,7 +8,7 @@ const fontSourceUrl = staticAssetBase => {
   return `${base}/fonts/${FONT_FILE_NAME}`
 }
 
-const loadAppFont = staticAssetBase => {
+const loadAppFont = (staticAssetBase, options = {}) => {
   if (loadingPromise) return loadingPromise
 
   if (!staticAssetBase || typeof wx === 'undefined' || typeof wx.loadFontFace !== 'function') {
@@ -17,23 +17,33 @@ const loadAppFont = staticAssetBase => {
 
   const sourceUrl = fontSourceUrl(staticAssetBase)
   loadingPromise = new Promise(resolve => {
-    wx.loadFontFace({
-      global: true,
-      family: APP_FONT_FAMILY,
-      source: `url("${sourceUrl}")`,
-      desc: {
-        style: 'normal',
-        weight: 'normal'
-      },
-      success() {
-        resolve(true)
-      },
-      fail(error) {
-        loadingPromise = null
-        console.warn('统一字体加载失败，将使用系统备用字体', error)
-        resolve(false)
-      }
-    })
+    const startLoading = () => {
+      wx.loadFontFace({
+        global: true,
+        family: APP_FONT_FAMILY,
+        source: `url("${sourceUrl}")`,
+        desc: {
+          style: 'normal',
+          weight: 'normal'
+        },
+        success() {
+          resolve(true)
+        },
+        fail(error) {
+          loadingPromise = null
+          console.warn('统一字体加载失败，将使用系统备用字体', error)
+          resolve(false)
+        }
+      })
+    }
+
+    const delayMs = Math.max(0, Number((options || {}).delayMs) || 0)
+    if (delayMs > 0 && typeof setTimeout === 'function') {
+      setTimeout(startLoading, delayMs)
+      return
+    }
+
+    startLoading()
   })
 
   return loadingPromise

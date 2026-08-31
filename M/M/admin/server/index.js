@@ -11,6 +11,7 @@ const { BusinessStore } = require('./business-store')
 const { createCosStorage } = require('./cos-storage')
 const { optimizeImageBuffer } = require('./image-optimizer')
 const { loadServerEnv } = require('./env')
+const { withPreferredAssetVariants, preferAssetVariant } = require('./asset-variants')
 
 loadServerEnv()
 
@@ -66,6 +67,85 @@ const mimeTypes = {
 
 const contentTypeForFile = filename => mimeTypes[path.extname(filename || '').toLowerCase()]
   || 'application/octet-stream'
+
+const DYNAMIC_UPLOAD_JPEG_VARIANT_PREFIXES = [
+  '/uploads/quiz/identities/avatars/',
+  '/uploads/quiz/identities/scenes/',
+  '/uploads/quiz/identities/reveal/',
+  '/uploads/quiz/identities/posters/',
+  '/uploads/result-reveal-complete/'
+]
+const uploadVariantExistsCache = new Map()
+
+const uploadPathCandidateForJpegVariant = pathname => {
+  const normalized = String(pathname || '').replace(/\\/g, '/')
+  const lower = normalized.toLowerCase()
+  if (!lower.endsWith('.png')) return ''
+  const matched = DYNAMIC_UPLOAD_JPEG_VARIANT_PREFIXES.some(prefix => lower.indexOf(prefix) === 0)
+  return matched ? normalized.replace(/\.png$/i, '.jpg') : ''
+}
+
+const localUploadFileExists = async uploadPath => {
+  if (!uploadPath) return false
+  if (uploadVariantExistsCache.has(uploadPath)) return uploadVariantExistsCache.get(uploadPath)
+  const relative = uploadPath.replace(/^\/uploads\/?/, '')
+  const localFile = path.resolve(UPLOAD_ROOT, relative)
+  const withinUploadRoot = path.relative(UPLOAD_ROOT, localFile)
+  const isSafe = withinUploadRoot && !path.isAbsolute(withinUploadRoot) && !withinUploadRoot.startsWith(`..${path.sep}`)
+  if (!isSafe) {
+    uploadVariantExistsCache.set(uploadPath, false)
+    return false
+  }
+
+  try {
+    const stat = await fs.stat(localFile)
+    const exists = stat.isFile()
+    uploadVariantExistsCache.set(uploadPath, exists)
+    return exists
+  } catch (error) {
+    if (error && error.code !== 'ENOENT') console.warn('检查图片旁路文件失败', error.message)
+    uploadVariantExistsCache.set(uploadPath, false)
+    return false
+  }
+}
+
+const preferResponseAssetVariant = async value => {
+  const staticVariant = preferAssetVariant(value)
+  if (typeof staticVariant !== 'string' || !staticVariant) return staticVariant
+
+  if (!/^https?:\/\//i.test(staticVariant)) {
+    const nextPath = uploadPathCandidateForJpegVariant(staticVariant)
+    return nextPath && await localUploadFileExists(nextPath) ? nextPath : staticVariant
+  }
+
+  try {
+    const parsed = new URL(staticVariant)
+    const nextPath = uploadPathCandidateForJpegVariant(parsed.pathname)
+    if (!nextPath || !await localUploadFileExists(nextPath)) return staticVariant
+    parsed.pathname = nextPath
+    return parsed.toString()
+  } catch (error) {
+    return staticVariant
+  }
+}
+
+const withResponseAssetVariants = async value => {
+  const preferred = withPreferredAssetVariants(value)
+
+  if (Array.isArray(preferred)) {
+    return Promise.all(preferred.map(withResponseAssetVariants))
+  }
+
+  if (preferred && typeof preferred === 'object') {
+    const result = {}
+    for (const key of Object.keys(preferred)) {
+      result[key] = await withResponseAssetVariants(preferred[key])
+    }
+    return result
+  }
+
+  return preferResponseAssetVariant(preferred)
+}
 
 const saveUploadFile = async ({ folder, filename, bytes }) => {
   const optimized = await optimizeImageBuffer({ folder, filename, bytes })
@@ -1182,23 +1262,23 @@ const handleMiniappApi = async ({ request, response, url }) => {
   }
 
   if (request.method === 'GET' && url.pathname === '/api/miniapp/atlas-config') {
-    sendJson(response, { code: 0, data: publicAtlasConfig(config.atlas, config.details) })
+    sendJson(response, { code: 0, data: await withResponseAssetVariants(publicAtlasConfig(config.atlas, config.details)) })
     return true
   }
 
   if (request.method === 'GET' && url.pathname === '/api/miniapp/quiz-config') {
     sendJson(response, {
       code: 0,
-      data: {
+      data: await withResponseAssetVariants({
         ...(config.quiz || {}),
         limitedReward: await getLimitedRewardStateForResponse(config)
-      }
+      })
     })
     return true
   }
 
   if (request.method === 'GET' && url.pathname === '/api/miniapp/mine-config') {
-    sendJson(response, { code: 0, data: config.mine || {} })
+    sendJson(response, { code: 0, data: await withResponseAssetVariants(config.mine || {}) })
     return true
   }
 
@@ -1216,10 +1296,10 @@ const handleMiniappApi = async ({ request, response, url }) => {
       : { id, topSection: {}, pageImages: {} }
     sendJson(response, {
       code: 0,
-      data: {
+      data: await withResponseAssetVariants({
         ...detail,
         pageImages: globalDetailPageImages(config)
-      }
+      })
     })
     return true
   }
@@ -1229,12 +1309,12 @@ const handleMiniappApi = async ({ request, response, url }) => {
     const profile = config.results.profiles[type] || { type, result: {} }
     sendJson(response, {
       code: 0,
-      data: {
+      data: await withResponseAssetVariants({
         resultPage: withQrcodeApi(config.results.resultPage || {}),
         profiles: {
           [type]: profile
         }
-      }
+      })
     })
     return true
   }

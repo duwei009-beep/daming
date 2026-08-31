@@ -1,6 +1,6 @@
 const landing = {
-  backgroundImage: '/assets/images/quiz/quiz-landing-bg.png',
-  paperBackgroundImage: '/assets/images/quiz/quiz-paper-layer-bg.png',
+  backgroundImage: '/assets/images/quiz/quiz-landing-bg.jpg',
+  paperBackgroundImage: '/assets/images/quiz/quiz-paper-layer-bg.jpg',
   buttonImage: '/assets/images/quiz/quiz-cta-button.png',
   hotBadgeImage: '/assets/images/quiz/quiz-hot-badge.png',
   audienceIconImage: '/assets/images/quiz/quiz-audience-icon.png',
@@ -21,7 +21,7 @@ const landing = {
 }
 
 const answerPage = {
-  backgroundImage: '/assets/images/quiz/quiz-answer-bg.png',
+  backgroundImage: '/assets/images/quiz/quiz-answer-bg.jpg',
   backgroundSize: { width: 883, height: 1782 },
   introFrameImage: '/assets/images/quiz/quiz-answer-intro-frame.png',
   introFrameSize: { width: 2124, height: 590 },

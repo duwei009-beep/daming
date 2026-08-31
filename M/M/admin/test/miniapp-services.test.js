@@ -91,7 +91,11 @@ test('asset URLs resolve packaged static assets and uploaded assets', () => {
 
   assert.equal(
     assetUrl('/assets/images/home/top-bg.png'),
-    'https://example.test/uploads/static/assets/images/home/top-bg.png'
+    'https://example.test/uploads/static/assets/images/home/top-bg.jpg'
+  )
+  assert.equal(
+    assetUrl('https://cdn.example/uploads/static/assets/images/quiz/quiz-answer-bg.png'),
+    'https://cdn.example/uploads/static/assets/images/quiz/quiz-answer-bg.jpg'
   )
   assert.equal(
     assetUrl('/subpkg/assets/images/quiz/result.png'),

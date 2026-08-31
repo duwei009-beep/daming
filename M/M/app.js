@@ -179,7 +179,7 @@ App({
   onLaunch(options) {
     installGlobalPageShare()
     this.analyticsLaunchOptions = options || {}
-    this.fontReady = loadAppFont(STATIC_ASSET_BASE)
+    this.fontReady = loadAppFont(STATIC_ASSET_BASE, { delayMs: 1200 })
   },
 
   onShow(options) {
