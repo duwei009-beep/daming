@@ -6,6 +6,7 @@ const { loadMineConfig } = require('../../services/mine-config')
 const { syncUserLogin } = require('../../services/user-sync')
 const { getDeviceLayout } = require('../../utils/layout')
 const { DEFAULT_AVATAR, getStoredProfile, hasWechatPhoneLogin, maskPhone } = require('../../services/auth')
+const { identityCards: defaultIdentityCards, profiles: defaultProfiles } = require('../../data/quiz')
 
 const RECORD_ROUTES = {
   identity: { url: '/subpkg/identity-gallery/identity-gallery', title: '身份图鉴' },
@@ -47,6 +48,74 @@ const mergeListByKey = (baseList, overrideList, key) => {
   }))
 }
 
+const INVALID_RECORD_STATUSES = ['无效', '已删除', '取消']
+
+const cleanText = value => String(value || '').trim()
+
+const getIdentityTypeFromRecord = record => cleanText(
+  record && (record.identityType || record.type || record.resultType || ((record.result || {}).type))
+)
+
+const getRecordTimestamp = record => {
+  const candidates = [
+    record && record.timestamp,
+    record && record.createdAt,
+    record && record.finishedAt,
+    record && record.completedAt,
+    record && record.updatedAt,
+    record && record.time
+  ]
+
+  for (const value of candidates) {
+    if (!value) continue
+    if (typeof value === 'number' && Number.isFinite(value)) return value
+    const numericValue = Number(value)
+    if (Number.isFinite(numericValue) && numericValue > 0) return numericValue
+    const parsedTime = new Date(String(value).replace(/-/g, '/')).getTime()
+    if (Number.isFinite(parsedTime)) return parsedTime
+  }
+
+  return 0
+}
+
+const getIdentityNameFromConfig = identityType => {
+  const type = cleanText(identityType)
+  if (!type) return ''
+  const card = (defaultIdentityCards || []).find(item => item && item.type === type)
+  const profile = defaultProfiles && defaultProfiles[type]
+  return cleanText(
+    (card && (card.title || card.name))
+    || (profile && ((profile.result || {}).title || profile.title || profile.name))
+  )
+}
+
+const getIdentityNameFromRecord = record => {
+  if (!record) return ''
+  const result = record.result || {}
+  const directName = cleanText(record.identityName || record.identity || result.title || result.name)
+  if (directName) return directName
+  const identityType = getIdentityTypeFromRecord(record)
+  return getIdentityNameFromConfig(identityType) || identityType
+}
+
+const getLatestIdentityName = (records, fallbackType) => {
+  const latestRecord = (Array.isArray(records) ? records : [])
+    .map((record, index) => ({
+      record,
+      index,
+      timestamp: getRecordTimestamp(record)
+    }))
+    .filter(item => (
+      item.record
+      && !INVALID_RECORD_STATUSES.includes(cleanText(item.record.status))
+      && (getIdentityTypeFromRecord(item.record) || getIdentityNameFromRecord(item.record))
+    ))
+    .sort((a, b) => (b.timestamp - a.timestamp) || (a.index - b.index))[0]
+
+  if (latestRecord) return getIdentityNameFromRecord(latestRecord.record) || '暂未获得'
+  return getIdentityNameFromConfig(fallbackType) || '暂未获得'
+}
+
 Page({
   data: {
     assets: pageAssets,
@@ -57,7 +126,7 @@ Page({
     user: {
       name: '未登录',
       avatar: DEFAULT_AVATAR,
-      identity: '暂未解锁',
+      identity: '暂未获得',
       favoriteCount: 0
     },
     favorites: [],
@@ -153,8 +222,9 @@ Page({
     const storedProfile = getStoredProfile()
     if (!hasWechatPhoneLogin(storedProfile)) return
     const user = {
+      ...storedProfile,
       ...(this.data.user || {}),
-      ...storedProfile
+      identity: (this.data.user || {}).identity || storedProfile.identity || ''
     }
     const quizRecord = (this.data.records || []).find(item => item.action === 'quiz')
     const quizCountMatch = quizRecord && quizRecord.desc ? String(quizRecord.desc).match(/\d+/) : null
@@ -251,20 +321,28 @@ Page({
   },
 
   updateIdentityCollectionCount() {
+    const testRecords = readTestRecords()
     const unlocked = new Set(
-      readTestRecords()
-        .filter(item => item && item.status !== '无效' && item.status !== '已删除')
+      testRecords
+        .filter(item => item && !INVALID_RECORD_STATUSES.includes(cleanText(item.status)))
         .map(item => item.identityType || item.type || (item.result || {}).type)
         .filter(Boolean)
     )
     const currentType = wx.getStorageSync('ming_profile_type')
     if (currentType) unlocked.add(currentType)
+    const latestIdentity = getLatestIdentityName(testRecords, currentType)
     const records = (this.data.records || []).map(item => (
       item.action === 'identity'
         ? { ...item, desc: `已解锁 ${unlocked.size} 个身份` }
         : item
     ))
-    this.setData({ records })
+    this.setData({
+      records,
+      user: {
+        ...this.data.user,
+        identity: latestIdentity
+      }
+    })
   },
 
   editProfile() {

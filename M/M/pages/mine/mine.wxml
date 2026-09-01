@@ -47,9 +47,9 @@
           src="{{assets.identityPillIcon}}"
           mode="aspectFit"
         ></image>
-        <text>已解锁身份：{{user.identity}}</text>
+        <text>获得身份：{{user.identity}}</text>
       </view>
-      <view class="profile-pill">
+      <view class="profile-pill favorite-pill">
         <text class="pill-icon star">★</text>
         <text>已收藏 {{user.favoriteCount}} 件</text>
       </view>

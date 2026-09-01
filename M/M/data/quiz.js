@@ -9,6 +9,8 @@ const landing = {
   portraitImage: '/assets/images/quiz/quiz-v2-identity-card.png',
   titleLines: ['测一测，', '你在大明会活成谁？'],
   hotLabel: '最受欢迎',
+  virtualParticipantCount: 123000,
+  participantTextSuffix: '人已参与',
   audienceText: '12.3w人已参与',
   descLines: ['从气质、喜好到生活场景，', '8道趣味题带你穿越大明，', '解锁专属身份与穿搭灵感。'],
   buttonText: '立即测身份',

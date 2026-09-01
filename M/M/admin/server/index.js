@@ -706,6 +706,84 @@ const getLimitedRewardStateForResponse = async (config = {}) => {
   }
 }
 
+const PARTICIPANT_TEXT_SUFFIX = '人已参与'
+const INVALID_PARTICIPANT_RECORD_STATUSES = new Set(['无效', '已删除', '取消', 'deleted', 'abandoned'])
+
+const normalizeParticipantCount = value => {
+  const count = Number(value)
+  return Number.isFinite(count) && count > 0 ? Math.floor(count) : 0
+}
+
+const formatParticipantCount = value => {
+  const count = normalizeParticipantCount(value)
+  if (count >= 10000) {
+    const wan = count / 10000
+    const text = (wan >= 100 ? Math.round(wan) : Number(wan.toFixed(1))).toString()
+    return `${text}w`
+  }
+  return String(count)
+}
+
+const getFallbackParticipantCount = (config = {}) => (
+  (((config.adminManagement || {}).testRecords) || [])
+    .filter(item => item && !INVALID_PARTICIPANT_RECORD_STATUSES.has(String(item.status || '').trim()))
+    .length
+)
+
+const getActualParticipantCount = async (config = {}) => {
+  if (businessStore.isAvailable) {
+    try {
+      return normalizeParticipantCount(await businessStore.completedQuizRunCount())
+    } catch (error) {
+      console.warn('读取真实参与数失败，使用配置记录兜底', error)
+    }
+  }
+  return getFallbackParticipantCount(config)
+}
+
+const withParticipantAudience = async (quiz = {}, fullConfig = {}) => {
+  const landing = { ...((quiz || {}).landing || {}) }
+  const virtualParticipantCount = normalizeParticipantCount(
+    landing.virtualParticipantCount
+    ?? landing.participantBaseCount
+    ?? landing.baseParticipantCount
+  )
+  const actualParticipantCount = await getActualParticipantCount(fullConfig)
+  const totalParticipantCount = virtualParticipantCount + actualParticipantCount
+  const participantTextSuffix = String(landing.participantTextSuffix || PARTICIPANT_TEXT_SUFFIX).trim() || PARTICIPANT_TEXT_SUFFIX
+
+  return {
+    ...(quiz || {}),
+    landing: {
+      ...landing,
+      virtualParticipantCount,
+      actualParticipantCount,
+      totalParticipantCount,
+      participantTextSuffix,
+      audienceText: `${formatParticipantCount(totalParticipantCount)}${participantTextSuffix}`
+    }
+  }
+}
+
+const quizConfigForResponse = async (config = {}) => withParticipantAudience(config.quiz || {}, config)
+
+const quizConfigForStorage = value => {
+  const quiz = clone(value || {})
+  quiz.landing = {
+    ...((quiz || {}).landing || {}),
+    virtualParticipantCount: normalizeParticipantCount(
+      (((quiz || {}).landing || {}).virtualParticipantCount)
+      ?? (((quiz || {}).landing || {}).participantBaseCount)
+      ?? (((quiz || {}).landing || {}).baseParticipantCount)
+    ),
+    participantTextSuffix: String((((quiz || {}).landing || {}).participantTextSuffix) || PARTICIPANT_TEXT_SUFFIX).trim() || PARTICIPANT_TEXT_SUFFIX
+  }
+  delete quiz.landing.actualParticipantCount
+  delete quiz.landing.totalParticipantCount
+  delete quiz.landing.audienceText
+  return quiz
+}
+
 const inviteRewardParticipantKey = clientId => `invite-reward:${clientId}`
 
 const inviteRewardClaimId = clientId => {
@@ -1369,7 +1447,7 @@ const handleMiniappApi = async ({ request, response, url }) => {
     sendJson(response, {
       code: 0,
       data: await withResponseAssetVariants({
-        ...(config.quiz || {}),
+        ...(await quizConfigForResponse(config)),
         limitedReward: await getLimitedRewardStateForResponse(config)
       })
     })
@@ -1642,7 +1720,10 @@ const handleAdminApi = async ({ request, response, url, auth }) => {
 
   if (request.method === 'GET' && url.pathname === '/api/admin/config') {
     if (!requirePermission(response, auth, ['系统配置', '图鉴管理', '题目管理', '答题身份'])) return true
-    sendJson(response, { code: 0, data: sanitizeConfig(await store.read(), auth) })
+    const config = await store.read()
+    const data = sanitizeConfig(config, auth)
+    if (data.quiz) data.quiz = await quizConfigForResponse({ ...config, quiz: data.quiz })
+    sendJson(response, { code: 0, data })
     return true
   }
 
@@ -1659,9 +1740,14 @@ const handleAdminApi = async ({ request, response, url, auth }) => {
     const saved = await store.update((config) => ({
       ...config,
       ...(payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {}),
+      quiz: (payload && typeof payload === 'object' && !Array.isArray(payload) && payload.quiz)
+        ? quizConfigForStorage(payload.quiz)
+        : config.quiz,
       adminManagement: config.adminManagement
     }))
-    sendJson(response, { code: 0, data: sanitizeConfig(saved, auth) })
+    const data = sanitizeConfig(saved, auth)
+    if (data.quiz) data.quiz = await quizConfigForResponse({ ...saved, quiz: data.quiz })
+    sendJson(response, { code: 0, data })
     return true
   }
 
@@ -1926,7 +2012,7 @@ const handleAdminApi = async ({ request, response, url, auth }) => {
       sendJson(response, {
         code: 0,
         data: {
-          ...(config.quiz || {}),
+          ...(await quizConfigForResponse(config)),
           limitedReward: await getLimitedRewardStateForResponse(config)
         }
       })
@@ -1937,7 +2023,7 @@ const handleAdminApi = async ({ request, response, url, auth }) => {
       const saved = await store.update(config => {
         const currentQuiz = config.quiz || {}
         if (hasPermission(auth, '系统配置')) {
-          config.quiz = payload
+          config.quiz = quizConfigForStorage(payload)
           return config
         }
 
@@ -1951,7 +2037,7 @@ const handleAdminApi = async ({ request, response, url, auth }) => {
         config.quiz = nextQuiz
         return config
       })
-      sendJson(response, { code: 0, data: saved.quiz })
+      sendJson(response, { code: 0, data: await quizConfigForResponse(saved) })
       return true
     }
   }

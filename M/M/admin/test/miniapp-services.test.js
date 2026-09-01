@@ -270,6 +270,9 @@ test('remote quiz configuration merges defaults and resolves every asset URL', a
       data: {
         landing: {
           participantCount: 'remote',
+          virtualParticipantCount: 123000,
+          actualParticipantCount: 456,
+          participantTextSuffix: '人已参与',
           backgroundImage: '/assets/images/quiz/landing.png'
         },
         limitedReward: {
@@ -281,6 +284,10 @@ test('remote quiz configuration merges defaults and resolves every asset URL', a
   const { loadQuizConfig } = require(path.join(projectRoot, 'services', 'quiz-config'))
   const config = await loadQuizConfig()
   assert.equal(config.landing.participantCount, 'remote')
+  assert.equal(config.landing.virtualParticipantCount, 123000)
+  assert.equal(config.landing.actualParticipantCount, 456)
+  assert.equal(config.landing.totalParticipantCount, 123456)
+  assert.equal(config.landing.audienceText, '12.3w人已参与')
   assert.equal(
     config.landing.backgroundImage,
     'https://example.test/uploads/static/assets/images/quiz/landing.png'

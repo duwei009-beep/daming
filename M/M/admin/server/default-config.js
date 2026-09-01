@@ -68,7 +68,8 @@ const defaultAboutContentHtml = `
 const createDefaultConfig = publicBaseUrl => ({
   login: {
     pageImages: {
-      backgroundImage: '/uploads/static/assets/images/login/login-page-bg.jpg'
+      backgroundImage: '/uploads/static/assets/images/login/login-page-bg.jpg',
+      buttonImage: '/uploads/static/assets/images/login/login-phone-button.png'
     }
   },
   quiz: {

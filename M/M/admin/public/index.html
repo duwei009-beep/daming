@@ -1127,6 +1127,14 @@
               <image-upload-field v-for="field in quizOptionImageFields" :key="'option-' + field.key" v-model="config.quiz.answerPage.optionGridStyle[field.key]" :label="field.label" folder="quiz/options" :upload-handler="uploadAdminFile"></image-upload-field>
               <image-upload-field v-for="field in quizActionImageFields" :key="'action-' + field.key" v-model="config.quiz.answerPage.actionStyle[field.key]" :label="field.label" folder="quiz/actions" :upload-handler="uploadAdminFile"></image-upload-field>
             </div>
+            <h4>测试首页参与数据</h4>
+            <p class="muted">小程序展示 = 虚拟参与基数 + 真实完成测试数；真实参与数由后台记录自动统计，不需要手工填写。</p>
+            <div class="form-grid">
+              <label><span>虚拟参与基数</span><input type="number" min="0" step="1" v-model.number="config.quiz.landing.virtualParticipantCount"></label>
+              <label><span>真实参与数（只读）</span><input :value="quizActualParticipantCount" readonly></label>
+              <label><span>前端显示预览</span><input :value="quizParticipantPreviewText" readonly></label>
+              <label><span>文案后缀</span><input v-model="config.quiz.landing.participantTextSuffix" placeholder="人已参与"></label>
+            </div>
             <h4>限量周边板块</h4>
             <p class="muted">每条有效身份测试记录占用一个名额，达到总名额后小程序自动隐藏该板块。</p>
             <div class="form-grid">

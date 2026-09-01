@@ -159,6 +159,11 @@ test('backend API, authorization, persistence and uploads', async (t) => {
     assert.equal(missingDetail.payload.data.id, 'does-not-exist')
     const missingResult = await jsonRequest(baseUrl, '/api/miniapp/result-config?type=does-not-exist')
     assert.equal(missingResult.payload.data.profiles['does-not-exist'].type, 'does-not-exist')
+    const quizConfig = await jsonRequest(baseUrl, '/api/miniapp/quiz-config')
+    assert.equal(quizConfig.payload.data.landing.virtualParticipantCount, 123000)
+    assert.equal(quizConfig.payload.data.landing.actualParticipantCount, 0)
+    assert.equal(quizConfig.payload.data.landing.totalParticipantCount, 123000)
+    assert.equal(quizConfig.payload.data.landing.audienceText, '12.3w人已参与')
     const qrcode = await jsonRequest(baseUrl, '/api/miniapp/poster-qrcode', {
       method: 'POST',
       body: { scene: 'test' }
@@ -447,6 +452,10 @@ test('backend API, authorization, persistence and uploads', async (t) => {
     })
     assert.equal(record.response.status, 200)
     assert.equal(record.payload.data.id, 'integration-record')
+
+    const quizConfigAfterRecord = await jsonRequest(baseUrl, '/api/miniapp/quiz-config')
+    assert.equal(quizConfigAfterRecord.payload.data.landing.actualParticipantCount, 1)
+    assert.equal(quizConfigAfterRecord.payload.data.landing.totalParticipantCount, 123001)
 
     const list = await jsonRequest(baseUrl, `/api/miniapp/test-records?userId=${user.id}`)
     assert.equal(list.response.status, 200)

@@ -11,6 +11,7 @@ const { assetUrl } = require('../../utils/assets')
 const QUIZ_AUTOSTART_KEY = 'ming_quiz_autostart'
 const DEFAULT_REDIRECT = '/pages/quiz/quiz'
 const DEFAULT_LOGIN_BACKGROUND = '/uploads/static/assets/images/login/login-page-bg.jpg'
+const DEFAULT_LOGIN_BUTTON = '/uploads/static/assets/images/login/login-phone-button.png'
 const TAB_PAGES = ['/pages/quiz/quiz', '/pages/atlas/atlas', '/pages/mine/mine']
 
 const decodeOption = value => {
@@ -37,10 +38,12 @@ Page({
     safeBottom: 0,
     deviceStyle: '',
     loading: false,
+    agreementChecked: true,
     error: '',
     loggedPhone: '',
     assets: {
-      backgroundImage: assetUrl(DEFAULT_LOGIN_BACKGROUND)
+      backgroundImage: assetUrl(DEFAULT_LOGIN_BACKGROUND),
+      buttonImage: assetUrl(DEFAULT_LOGIN_BUTTON)
     }
   },
 
@@ -70,7 +73,8 @@ Page({
       this.setData({
         assets: {
           ...this.data.assets,
-          backgroundImage: pageImages.backgroundImage || config.backgroundImage || assetUrl(DEFAULT_LOGIN_BACKGROUND)
+          backgroundImage: pageImages.backgroundImage || config.backgroundImage || assetUrl(DEFAULT_LOGIN_BACKGROUND),
+          buttonImage: pageImages.buttonImage || config.buttonImage || assetUrl(DEFAULT_LOGIN_BUTTON)
         }
       })
     } catch (error) {
@@ -91,6 +95,11 @@ Page({
 
   async handlePhoneLogin(event) {
     if (this.data.loading) return
+    if (!this.data.agreementChecked) {
+      this.handleRequireAgreement()
+      return
+    }
+
     const detail = event.detail || {}
     const errMsg = String(detail.errMsg || '')
 
@@ -131,6 +140,32 @@ Page({
         error: error && error.message ? error.message : '登录失败，请稍后重试'
       })
     }
+  },
+
+  toggleAgreement() {
+    this.setData({
+      agreementChecked: !this.data.agreementChecked,
+      error: ''
+    })
+  },
+
+  handleRequireAgreement() {
+    this.setData({ error: '请先阅读并同意用户协议与隐私政策' })
+    wx.showToast({
+      title: '请先勾选协议',
+      icon: 'none'
+    })
+  },
+
+  handleGuestLogin() {
+    this.setData({
+      loading: false,
+      error: ''
+    })
+    wx.switchTab({
+      url: DEFAULT_REDIRECT,
+      fail: () => wx.redirectTo({ url: DEFAULT_REDIRECT })
+    })
   },
 
   returnAfterLogin() {

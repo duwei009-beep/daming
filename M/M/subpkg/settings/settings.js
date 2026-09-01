@@ -59,7 +59,10 @@ Page({
       viewportHeight: layout.viewportHeight,
       safeBottom: layout.safeBottom
     })
-    this.loadProfile()
+  },
+
+  onShow() {
+    return this.loadProfile()
   },
 
   async loadProfile() {
@@ -146,25 +149,6 @@ Page({
       maxLength: 40,
       allowEmpty: true
     })
-  },
-
-  handlePhoneNumber(event) {
-    const detail = event.detail || {}
-    const errMsg = String(detail.errMsg || '')
-    if (errMsg && !/ok/i.test(errMsg)) {
-      wx.showToast({ title: '需要授权微信手机号', icon: 'none' })
-      return
-    }
-    if (!detail.code && !detail.encryptedData) {
-      wx.showToast({ title: '未获取到手机号授权', icon: 'none' })
-      return
-    }
-    this.updateProfile({
-      phoneCode: detail.code || '',
-      encryptedData: detail.encryptedData || '',
-      iv: detail.iv || '',
-      source: 'settings-phone-auth'
-    }, '手机号已绑定')
   },
 
   openTextEditor({ title, field, value, placeholder, maxLength, allowEmpty = false }) {

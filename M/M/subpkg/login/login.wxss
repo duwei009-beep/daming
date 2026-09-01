@@ -185,52 +185,114 @@ page {
   line-height: 54rpx;
 }
 
-.phone-login-button {
+.phone-login-action {
   position: relative;
-  width: 100%;
-  height: 112rpx;
-  margin-top: 102rpx;
-  padding: 0;
-  border-radius: 28rpx;
-  color: #fff7e7;
-  background:
-    linear-gradient(180deg, rgba(255, 209, 112, 0.18), transparent 42%),
-    linear-gradient(180deg, #bd3322, #8f1d12);
-  border: 3rpx solid #e5bd71;
-  box-shadow:
-    0 15rpx 26rpx rgba(104, 38, 16, 0.26),
-    inset 0 0 0 4rpx rgba(129, 28, 17, 0.82);
-  font-size: 38rpx;
-  font-weight: 800;
-  letter-spacing: 8rpx;
-  line-height: 106rpx;
+  left: 50%;
+  width: 700rpx;
+  height: 192rpx;
+  margin-top: -112rpx;
+  transform: translateX(-50%);
 }
 
-.phone-login-button::before,
-.phone-login-button::after {
-  content: "✤";
+.phone-login-button-image {
   position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #f4d18b;
-  font-size: 42rpx;
+  z-index: 1;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
 }
 
-.phone-login-button::before {
-  left: 38rpx;
-}
-
-.phone-login-button::after {
-  right: 38rpx;
+.phone-login-button {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  color: transparent;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  line-height: 1;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .phone-login-button::after {
   border: 0;
 }
 
+.phone-login-button-fallback {
+  position: absolute;
+  width: 1rpx;
+  height: 1rpx;
+  overflow: hidden;
+  opacity: 0;
+}
+
 .phone-login-button-hover {
   opacity: 0.92;
-  transform: translateY(1rpx);
+}
+
+.guest-login {
+  position: relative;
+  z-index: 3;
+  width: 340rpx;
+  margin: -2rpx auto 0;
+  padding: 12rpx 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18rpx;
+  color: #875c2f;
+  font-size: 34rpx;
+  font-weight: 500;
+  letter-spacing: 5rpx;
+  line-height: 1.2;
+}
+
+.guest-icon {
+  position: relative;
+  width: 42rpx;
+  height: 44rpx;
+  flex: 0 0 42rpx;
+}
+
+.guest-icon-head {
+  position: absolute;
+  left: 13rpx;
+  top: 2rpx;
+  width: 16rpx;
+  height: 16rpx;
+  border: 3rpx solid #875c2f;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+.guest-icon-body {
+  position: absolute;
+  left: 4rpx;
+  bottom: 0;
+  width: 34rpx;
+  height: 22rpx;
+  border: 3rpx solid #875c2f;
+  border-bottom: 0;
+  border-radius: 24rpx 24rpx 0 0;
+  box-sizing: border-box;
+}
+
+.guest-login-arrow {
+  margin-left: 2rpx;
+  font-size: 48rpx;
+  line-height: 1;
 }
 
 .logged-phone,
@@ -263,16 +325,28 @@ page {
   line-height: 1.8;
 }
 
+.agreement-check {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
 .checkmark {
   width: 28rpx;
   height: 28rpx;
-  margin-right: 8rpx;
   border: 2rpx solid #b88a4b;
   border-radius: 50%;
-  color: #b88a4b;
+  color: transparent;
   font-size: 18rpx;
   line-height: 26rpx;
   text-align: center;
+  box-sizing: border-box;
+  background: rgba(255, 248, 233, 0.42);
+}
+
+.checkmark.is-checked {
+  color: #b88a4b;
+  background: rgba(255, 248, 233, 0.72);
 }
 
 .link {
@@ -294,7 +368,14 @@ page {
     margin-top: 76rpx;
   }
 
-  .phone-login-button {
-    margin-top: 68rpx;
+  .phone-login-action {
+    width: 660rpx;
+    height: 181rpx;
+    margin-top: -88rpx;
+  }
+
+  .guest-login {
+    margin-top: -8rpx;
+    font-size: 30rpx;
   }
 }

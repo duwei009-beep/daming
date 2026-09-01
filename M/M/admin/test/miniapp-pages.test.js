@@ -237,6 +237,68 @@ test('login page signs in with WeChat phone authorization', async () => {
   }
 })
 
+test('login agreement toggles and blocks phone login when unchecked', async () => {
+  let loginRequestCount = 0
+  const originalRequest = wx.request
+  wx.request = options => {
+    if (String(options.url || '').includes('/users/login')) {
+      loginRequestCount += 1
+    }
+    originalRequest(options)
+  }
+
+  try {
+    requireFresh(path.join(projectRoot, 'subpkg', 'login', 'login.js'))
+    const page = makePageInstance(pageDefinition)
+
+    assert.equal(page.data.agreementChecked, true)
+    page.toggleAgreement()
+    assert.equal(page.data.agreementChecked, false)
+
+    await page.handlePhoneLogin({
+      detail: {
+        errMsg: 'getPhoneNumber:ok',
+        code: 'mock-phone-code'
+      }
+    })
+
+    assert.equal(loginRequestCount, 0)
+    assert.equal(page.data.error, '请先阅读并同意用户协议与隐私政策')
+    assert.equal(toasts.pop().title, '请先勾选协议')
+
+    page.toggleAgreement()
+    assert.equal(page.data.agreementChecked, true)
+  } finally {
+    wx.request = originalRequest
+  }
+})
+
+test('login guest entry skips authorization and opens home tab', () => {
+  let loginRequestCount = 0
+  const originalRequest = wx.request
+  wx.request = options => {
+    if (String(options.url || '').includes('/users/login')) {
+      loginRequestCount += 1
+    }
+    originalRequest(options)
+  }
+
+  try {
+    requireFresh(path.join(projectRoot, 'subpkg', 'login', 'login.js'))
+    const page = makePageInstance(pageDefinition)
+    page.onLoad({ redirect: encodeURIComponent('/subpkg/settings/settings'), autostart: '1' })
+    page.handleGuestLogin()
+
+    assert.equal(loginRequestCount, 0)
+    assert.equal(storage.get('ming_quiz_autostart'), undefined)
+    const navigation = navigations.pop()
+    assert.equal(navigation.type, 'switchTab')
+    assert.equal(navigation.url, '/pages/quiz/quiz')
+  } finally {
+    wx.request = originalRequest
+  }
+})
+
 test('login page applies backend configurable background', async () => {
   const originalRequest = wx.request
   wx.request = options => {
@@ -247,7 +309,8 @@ test('login page applies backend configurable background', async () => {
           code: 0,
           data: {
             pageImages: {
-              backgroundImage: '/uploads/static/assets/images/login/custom-login-bg.jpg'
+              backgroundImage: '/uploads/static/assets/images/login/custom-login-bg.jpg',
+              buttonImage: '/uploads/static/assets/images/login/custom-phone-button.png'
             }
           }
         }
@@ -266,6 +329,10 @@ test('login page applies backend configurable background', async () => {
     assert.equal(
       page.data.assets.backgroundImage,
       'http://127.0.0.1:3000/uploads/static/assets/images/login/custom-login-bg.jpg'
+    )
+    assert.equal(
+      page.data.assets.buttonImage,
+      'http://127.0.0.1:3000/uploads/static/assets/images/login/custom-phone-button.png'
     )
   } finally {
     wx.request = originalRequest
@@ -429,6 +496,66 @@ test('mine profile avatar edit requires login before settings', () => {
   assert.equal(navigations.length, 1)
   assert.equal(navigations[0].type, 'navigateTo')
   assert.equal(navigations[0].url, '/subpkg/settings/settings')
+})
+
+test('mine profile stacks favorite pill and shows latest acquired identity', () => {
+  seedAuthorizedProfile()
+  storage.set('dm_test_records', [
+    {
+      id: 'record-old',
+      identityType: 'jiangnan_shizu_xiaojie',
+      identityName: '江南士族小姐',
+      status: '已完成',
+      createdAt: '2026-08-30 09:00'
+    },
+    {
+      id: 'record-new',
+      identityType: 'zhonggong_huanghou',
+      status: '已完成',
+      createdAt: '2026-09-01 10:00'
+    }
+  ])
+  const markup = fs.readFileSync(path.join(projectRoot, 'pages', 'mine', 'mine.wxml'), 'utf8')
+  const styles = fs.readFileSync(path.join(projectRoot, 'pages', 'mine', 'mine.wxss'), 'utf8')
+
+  assert.match(markup, /获得身份：{{user\.identity}}/)
+  assert.match(markup, /class="profile-pill favorite-pill"/)
+  assert.match(styles, /\.profile-copy\s*\{[\s\S]*?flex-direction: column[\s\S]*?align-items: flex-start/)
+  assert.match(styles, /\.profile-pill\s*\{[\s\S]*?display: flex/)
+
+  requireFresh(path.join(projectRoot, 'pages', 'mine', 'mine.js'))
+  const minePage = makePageInstance(pageDefinition)
+  minePage.onShow()
+
+  assert.equal(minePage.data.user.identity, '中宫皇后')
+  assert.equal(minePage.data.records.find(item => item.action === 'identity').desc, '已解锁 2 个身份')
+})
+
+test('settings page uses left labels, right-aligned values and readonly logged-in phone', async () => {
+  seedAuthorizedProfile()
+  const markup = fs.readFileSync(path.join(projectRoot, 'subpkg', 'settings', 'settings.wxml'), 'utf8')
+  const styles = fs.readFileSync(path.join(projectRoot, 'subpkg', 'settings', 'settings.wxss'), 'utf8')
+
+  assert.doesNotMatch(markup, /open-type="getPhoneNumber"/)
+  assert.doesNotMatch(markup, /bindgetphonenumber="handlePhoneNumber"/)
+  assert.doesNotMatch(markup, /<button class="setting-row/)
+  assert.match(markup, /class="setting-row avatar-row"/)
+  assert.match(markup, /class="avatar-hit-button"[\s\S]*?open-type="chooseAvatar"/)
+  assert.match(markup, /class="setting-row last-row readonly-row"/)
+  assert.match(markup, /class="settings-avatar"/)
+  assert.match(styles, /\.setting-row-main\s*\{[\s\S]*?flex: 0 0 250rpx/)
+  assert.match(styles, /\.setting-value\s*\{[\s\S]*?text-align: right/)
+  assert.match(styles, /\.avatar-hit-button\s*\{[\s\S]*?position: absolute[\s\S]*?opacity: 0/)
+  assert.match(styles, /\.avatar-value\s*\{[\s\S]*?justify-content: flex-end/)
+  assert.match(styles, /\.settings-avatar\s*\{[\s\S]*?width: 104rpx[\s\S]*?height: 104rpx/)
+
+  requireFresh(path.join(projectRoot, 'subpkg', 'settings', 'settings.js'))
+  const settingsPage = makePageInstance(pageDefinition)
+  settingsPage.onLoad()
+  await settingsPage.onShow()
+
+  assert.equal(settingsPage.data.user.phone, '13800000000')
+  assert.equal(settingsPage.data.displayPhone, '138****0000')
 })
 
 test('mine identity entry opens the identity gallery', () => {

@@ -511,6 +511,15 @@ class BusinessStore {
     return this.listTestRecords({})
   }
 
+  async completedQuizRunCount() {
+    const row = first(await this.database.query(`
+      SELECT COUNT(*) AS count
+      FROM quiz_runs
+      WHERE deleted_at IS NULL AND status = 'completed'
+    `))
+    return number(row && row.count, 0)
+  }
+
   async ensureRewardCampaign(tx, config = {}) {
     const settings = (((config || {}).quiz || {}).limitedReward) || {}
     const campaignId = stableUuid('reward-campaign:limited-reward')

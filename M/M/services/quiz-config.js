@@ -5,6 +5,7 @@ const {
   identityCards: defaultIdentityCards
 } = require('../data/quiz')
 const { withAssetUrls } = require('../utils/assets')
+const { getTestRecordCount } = require('../utils/test-records')
 
 const defaultLimitedReward = {
   enabled: true,
@@ -22,6 +23,58 @@ const defaultLimitedReward = {
   sideText: '数量有限 先到先得',
   backgroundImage: '/uploads/static/quiz/limited-reward-background.png',
   rewardImage: ''
+}
+
+const PARTICIPANT_TEXT_SUFFIX = '人已参与'
+
+const normalizeCount = value => {
+  const count = Number(value)
+  return Number.isFinite(count) && count > 0 ? Math.floor(count) : 0
+}
+
+const formatParticipantCount = value => {
+  const count = normalizeCount(value)
+  if (count >= 10000) {
+    const wan = count / 10000
+    const text = (wan >= 100 ? Math.round(wan) : Number(wan.toFixed(1)))
+      .toString()
+    return `${text}w`
+  }
+  return String(count)
+}
+
+const getLocalParticipantCount = () => {
+  try {
+    return getTestRecordCount()
+  } catch (error) {
+    return 0
+  }
+}
+
+const withParticipantAudience = config => {
+  const landing = { ...((config || {}).landing || {}) }
+  const virtualParticipantCount = normalizeCount(
+    landing.virtualParticipantCount
+    ?? landing.participantBaseCount
+    ?? landing.baseParticipantCount
+  )
+  const actualParticipantCount = landing.actualParticipantCount === undefined
+    ? getLocalParticipantCount()
+    : normalizeCount(landing.actualParticipantCount)
+  const totalParticipantCount = virtualParticipantCount + actualParticipantCount
+  const participantTextSuffix = String(landing.participantTextSuffix || PARTICIPANT_TEXT_SUFFIX).trim() || PARTICIPANT_TEXT_SUFFIX
+
+  return {
+    ...config,
+    landing: {
+      ...landing,
+      virtualParticipantCount,
+      actualParticipantCount,
+      totalParticipantCount,
+      participantTextSuffix,
+      audienceText: `${formatParticipantCount(totalParticipantCount)}${participantTextSuffix}`
+    }
+  }
 }
 
 const request = options => new Promise((resolve, reject) => {
@@ -120,7 +173,7 @@ const loadQuizConfig = async () => {
     }
   }
 
-  return withAssetUrls(mergeQuizConfig(inlineConfig, remoteConfig))
+  return withAssetUrls(withParticipantAudience(mergeQuizConfig(inlineConfig, remoteConfig)))
 }
 
 module.exports = {

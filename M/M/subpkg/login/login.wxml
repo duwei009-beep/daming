@@ -29,24 +29,49 @@
       <view class="small-seal">✽</view>
     </view>
 
-    <button
-      class="phone-login-button"
-      open-type="getPhoneNumber"
-      bindgetphonenumber="handlePhoneLogin"
-      loading="{{loading}}"
-      disabled="{{loading}}"
-      hover-class="phone-login-button-hover"
-    >
-      手机号一键登录
-    </button>
+    <view class="phone-login-action">
+      <image class="phone-login-button-image" src="{{assets.buttonImage}}" mode="scaleToFill"></image>
+      <button
+        wx:if="{{agreementChecked}}"
+        class="phone-login-button"
+        open-type="getPhoneNumber"
+        bindgetphonenumber="handlePhoneLogin"
+        loading="{{loading}}"
+        disabled="{{loading}}"
+        hover-class="phone-login-button-hover"
+        aria-label="手机号一键登录"
+      >
+        <text class="phone-login-button-fallback">手机号一键登录</text>
+      </button>
+      <button
+        wx:else
+        class="phone-login-button"
+        bindtap="handleRequireAgreement"
+        hover-class="phone-login-button-hover"
+        aria-label="手机号一键登录"
+      >
+        <text class="phone-login-button-fallback">手机号一键登录</text>
+      </button>
+    </view>
+
+    <view class="guest-login" bindtap="handleGuestLogin" aria-role="button" aria-label="游客先看看">
+      <view class="guest-icon" aria-hidden="true">
+        <view class="guest-icon-head"></view>
+        <view class="guest-icon-body"></view>
+      </view>
+      <text class="guest-login-text">游客先看看</text>
+      <text class="guest-login-arrow">›</text>
+    </view>
 
     <view wx:if="{{loggedPhone}}" class="logged-phone">当前手机号：{{loggedPhone}}</view>
     <view wx:if="{{error}}" class="login-error">{{error}}</view>
   </view>
 
   <view class="agreement" style="bottom: {{safeBottom + 42}}px;">
-    <text class="checkmark">✓</text>
-    <text>登录即表示同意</text>
+    <view class="agreement-check" bindtap="toggleAgreement" aria-role="checkbox" aria-checked="{{agreementChecked}}">
+      <text class="checkmark {{agreementChecked ? 'is-checked' : ''}}">{{agreementChecked ? '✓' : ''}}</text>
+      <text>登录即表示同意</text>
+    </view>
     <text class="link" bindtap="goAgreement">《用户协议》</text>
     <text>与</text>
     <text class="link" bindtap="goPrivacy">《隐私政策》</text>

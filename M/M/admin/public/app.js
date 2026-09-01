@@ -6,10 +6,26 @@ const ensurePlainObject = value => (
   value && typeof value === 'object' && !Array.isArray(value) ? value : {}
 )
 const identityScoreTypes = option => Object.keys(ensurePlainObject((option || {}).identityScores))
+const invalidParticipantStatuses = new Set(['无效', '已删除', '取消', 'deleted', 'abandoned'])
 const nowText = () => {
   const date = new Date()
   const pad = value => String(value).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+const normalizeCount = value => {
+  const count = Number(value)
+  return Number.isFinite(count) && count > 0 ? Math.floor(count) : 0
+}
+
+const formatCompactCount = value => {
+  const count = normalizeCount(value)
+  if (count >= 10000) {
+    const wan = count / 10000
+    const text = (wan >= 100 ? Math.round(wan) : Number(wan.toFixed(1))).toString()
+    return `${text}w`
+  }
+  return String(count)
 }
 
 const ATLAS_DETAIL_BASIC_INFO_FIELDS = [
@@ -42,7 +58,14 @@ const emptyConfig = () => ({
     }
   },
   quiz: {
-    landing: { stats: [] },
+    landing: {
+      stats: [],
+      virtualParticipantCount: 123000,
+      actualParticipantCount: 0,
+      totalParticipantCount: 123000,
+      participantTextSuffix: '人已参与',
+      audienceText: '12.3w人已参与'
+    },
     answerPage: { optionGridStyle: {}, actionStyle: {} },
     questions: [],
     identityCards: [],
@@ -428,7 +451,8 @@ createApp({
         { key: 'upload', label: '图片上传' }
       ],
       loginPageImageFields: [
-        { key: 'backgroundImage', label: '登录页背景图' }
+        { key: 'backgroundImage', label: '登录页背景图' },
+        { key: 'buttonImage', label: '手机号登录按钮图' }
       ],
       quizLandingImageFields: [
         { key: 'backgroundImage', label: '首页背景图' },
@@ -530,6 +554,22 @@ createApp({
     },
     activeMenuItem() {
       return this.visibleMenuItems.find(item => item.key === this.activeMenu) || this.visibleMenuItems[0] || this.menuItems[0]
+    },
+    quizActualParticipantCount() {
+      const remoteCount = normalizeCount(((this.config.quiz || {}).landing || {}).actualParticipantCount)
+      if (remoteCount) return remoteCount
+      return ensureArray(this.management.testRecords)
+        .filter(item => item && !invalidParticipantStatuses.has(String(item.status || '').trim()))
+        .length
+    },
+    quizDisplayedParticipantCount() {
+      const landing = ((this.config.quiz || {}).landing) || {}
+      return normalizeCount(landing.virtualParticipantCount) + this.quizActualParticipantCount
+    },
+    quizParticipantPreviewText() {
+      const landing = ((this.config.quiz || {}).landing) || {}
+      const suffix = String(landing.participantTextSuffix || '人已参与').trim() || '人已参与'
+      return `${formatCompactCount(this.quizDisplayedParticipantCount)}${suffix}`
     },
     detailOptions() {
       return Object.values(this.config.details || {}).filter(item => item && !item.deleted)
@@ -1173,6 +1213,14 @@ createApp({
         questions: ensureArray((next.quiz || {}).questions),
         identityCards: ensureArray((next.quiz || {}).identityCards)
       }
+      next.quiz.landing.virtualParticipantCount = normalizeCount(next.quiz.landing.virtualParticipantCount)
+      next.quiz.landing.actualParticipantCount = normalizeCount(next.quiz.landing.actualParticipantCount)
+      next.quiz.landing.totalParticipantCount = normalizeCount(next.quiz.landing.totalParticipantCount)
+      next.quiz.landing.participantTextSuffix = String(next.quiz.landing.participantTextSuffix || '人已参与').trim() || '人已参与'
+      next.quiz.landing.audienceText = String(
+        next.quiz.landing.audienceText
+        || `${formatCompactCount(next.quiz.landing.totalParticipantCount || next.quiz.landing.virtualParticipantCount)}${next.quiz.landing.participantTextSuffix}`
+      ).trim()
 
       next.login = {
         ...base.login,
