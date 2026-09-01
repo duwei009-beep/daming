@@ -48,7 +48,10 @@ global.wx = {
     if (options && options.success) options.success()
   },
   showToast: options => toasts.push(options),
+  showLoading: options => toasts.push({ type: 'loading', ...options }),
+  hideLoading: () => {},
   showModal: options => options.success && options.success({ confirm: false }),
+  login: options => options.success && options.success({ code: 'mock-login-code' }),
   setClipboardData: options => options.success && options.success(),
   getImageInfo: options => options.success && options.success({ path: options.src, width: 100, height: 100 }),
   getSetting: options => options.success && options.success({ authSetting: {} }),
@@ -75,6 +78,24 @@ const makePageInstance = (definition) => {
     }
   }
   return instance
+}
+
+const seedAuthorizedProfile = () => {
+  storage.set('daming_user_profile', {
+    id: 'openid-test-user',
+    openid: 'openid-test-user',
+    unionid: 'unionid-test-user',
+    name: '微信测试用户',
+    nickname: '微信测试用户',
+    avatar: 'http://127.0.0.1:3000/uploads/avatar.png',
+    avatarUrl: 'http://127.0.0.1:3000/uploads/avatar.png',
+    phone: '13800000000',
+    boundPhone: '13800000000',
+    wechatAuthorizedAt: '2026-08-31 10:00',
+    phoneAuthorizedAt: '2026-08-31 10:00',
+    profileCompletedAt: '2026-08-31 10:00',
+    authSource: 'wechat'
+  })
 }
 
 test.beforeEach(() => {
@@ -118,10 +139,11 @@ test('app and every registered page/component module initialize without runtime 
 })
 
 test('quiz flow starts, records all answers and opens the reveal page', async () => {
+  seedAuthorizedProfile()
   requireFresh(path.join(projectRoot, 'pages', 'quiz', 'quiz.js'))
   const page = makePageInstance(pageDefinition)
   page.onShow()
-  page.startQuiz()
+  await page.startQuiz()
   assert.equal(page.data.started, true)
   assert.equal(page.data.current, 0)
   assert.ok(page.quizRunId)
@@ -143,6 +165,75 @@ test('quiz flow starts, records all answers and opens the reveal page', async ()
   const records = storage.get('dm_test_records')
   assert.equal(records.length, 1)
   assert.equal(records[0].answerCount, questionCount)
+})
+
+test('quiz requires WeChat phone login before starting', async () => {
+  requireFresh(path.join(projectRoot, 'pages', 'quiz', 'quiz.js'))
+  const page = makePageInstance(pageDefinition)
+  page.onShow()
+  await page.startQuiz()
+
+  assert.equal(page.data.started, false)
+  const loginNavigation = navigations.find(item => (
+    item.type === 'navigateTo'
+    && item.url.startsWith('/subpkg/login/login?')
+  ))
+  assert.ok(loginNavigation)
+  assert.match(loginNavigation.url, /autostart=1/)
+})
+
+test('login page signs in with WeChat phone authorization', async () => {
+  const originalRequest = wx.request
+  const originalSetTimeout = global.setTimeout
+  wx.request = options => {
+    if (String(options.url || '').includes('/users/login')) {
+      options.success && options.success({
+        statusCode: 200,
+        data: {
+          code: 0,
+          data: {
+            id: 'openid-phone-user',
+            openid: 'openid-phone-user',
+            phone: '13900001111',
+            boundPhone: '13900001111',
+            wechatAuthorizedAt: '2026-09-01 10:30',
+            phoneAuthorizedAt: '2026-09-01 10:30',
+            authSource: 'wechat'
+          }
+        }
+      })
+      return
+    }
+    originalRequest(options)
+  }
+  global.setTimeout = (callback) => {
+    callback()
+    return 0
+  }
+
+  try {
+    requireFresh(path.join(projectRoot, 'subpkg', 'login', 'login.js'))
+    const page = makePageInstance(pageDefinition)
+    page.onLoad({ redirect: encodeURIComponent('/pages/quiz/quiz'), autostart: '1' })
+    await page.handlePhoneLogin({
+      detail: {
+        errMsg: 'getPhoneNumber:ok',
+        code: 'mock-phone-code'
+      }
+    })
+
+    const profile = storage.get('daming_user_profile')
+    assert.equal(profile.openid, 'openid-phone-user')
+    assert.equal(profile.phone, '13900001111')
+    assert.equal(storage.get('ming_quiz_autostart'), true)
+    assert.deepEqual(navigations.pop(), {
+      type: 'switchTab',
+      url: '/pages/quiz/quiz'
+    })
+  } finally {
+    wx.request = originalRequest
+    global.setTimeout = originalSetTimeout
+  }
 })
 
 test('quiz scoring closes the loop from every answer path to a configured result identity', () => {
@@ -238,7 +329,8 @@ test('reveal-complete page binds the portrait to the calculated identity type', 
   }
 })
 
-test('quiz benefit floating window and benefit CTA navigate to the intended pages', () => {
+test('quiz benefit floating window and benefit CTA navigate to the intended pages', async () => {
+  seedAuthorizedProfile()
   requireFresh(path.join(projectRoot, 'pages', 'quiz', 'quiz.js'))
   const quizPage = makePageInstance(pageDefinition)
   quizPage.openLimitedReward()
@@ -261,6 +353,7 @@ test('quiz benefit floating window and benefit CTA navigate to the intended page
   requireFresh(path.join(projectRoot, 'pages', 'quiz', 'quiz.js'))
   const directQuizPage = makePageInstance(pageDefinition)
   directQuizPage.onShow()
+  await new Promise(resolve => setImmediate(resolve))
   assert.equal(directQuizPage.data.started, true)
   assert.equal(directQuizPage.data.current, 0)
   assert.equal(directQuizPage.data.currentNumber, 1)
@@ -281,13 +374,21 @@ test('customer-service feature opens the feedback contact page', () => {
   assert.equal(navigations[0].url, '/subpkg/feedback/feedback')
 })
 
-test('mine profile avatar and edit entry open settings directly', () => {
+test('mine profile avatar edit requires login before settings', () => {
   const markup = fs.readFileSync(path.join(projectRoot, 'pages', 'mine', 'mine.wxml'), 'utf8')
   assert.match(markup, /class="avatar-wrap"[\s\S]*?bindtap="editProfile"/)
   assert.match(markup, /class="profile-edit-row"[\s\S]*?bindtap="editProfile"/)
 
   requireFresh(path.join(projectRoot, 'pages', 'mine', 'mine.js'))
   const minePage = makePageInstance(pageDefinition)
+  minePage.editProfile()
+  assert.equal(navigations.length, 1)
+  assert.equal(navigations[0].type, 'navigateTo')
+  assert.match(navigations[0].url, /^\/subpkg\/login\/login\?/)
+  assert.match(navigations[0].url, /redirect=%2Fsubpkg%2Fsettings%2Fsettings/)
+
+  navigations.length = 0
+  seedAuthorizedProfile()
   minePage.editProfile()
   assert.equal(navigations.length, 1)
   assert.equal(navigations[0].type, 'navigateTo')

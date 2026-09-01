@@ -6,7 +6,10 @@ const request = options => new Promise((resolve, reject) => {
         resolve(response)
         return
       }
-      reject(new Error(`用户同步失败: HTTP ${response.statusCode}`))
+      const message = response.data && response.data.message
+        ? response.data.message
+        : `用户同步失败: HTTP ${response.statusCode}`
+      reject(new Error(message))
     },
     fail: reject
   })

@@ -112,7 +112,7 @@ class BusinessStore {
     return identityCode
   }
 
-  async findUser(tx, { id, openid, phone }) {
+  async findUser(tx, { id, openid, unionid, phone }) {
     const clauses = []
     const params = []
     if (id) {
@@ -122,6 +122,10 @@ class BusinessStore {
     if (openid) {
       clauses.push('openid = ?')
       params.push(openid)
+    }
+    if (unionid) {
+      clauses.push('unionid = ?')
+      params.push(unionid)
     }
     if (phone) {
       clauses.push('phone = ?')
@@ -142,7 +146,9 @@ class BusinessStore {
     return {
       id: row.id,
       openid: row.openid || '',
-      nickname: row.nickname || '小程序用户',
+      unionid: row.unionid || '',
+      nickname: row.nickname || '',
+      name: row.nickname || '',
       phone: row.phone || '',
       boundPhone: row.phone || '',
       registeredAt: displayDate(row.registered_at || row.created_at),
@@ -153,7 +159,13 @@ class BusinessStore {
       identity: profile.identity || extra.identity || '',
       role: profile.role || '普通用户',
       avatar: row.avatar_url || '',
+      avatarUrl: row.avatar_url || '',
       source: row.source || '',
+      authSource: profile.authSource || row.source || '',
+      wechatAuthorizedAt: profile.wechatAuthorizedAt || '',
+      phoneAuthorizedAt: profile.phoneAuthorizedAt || '',
+      profileCompletedAt: profile.profileCompletedAt || '',
+      phoneCountryCode: profile.phoneCountryCode || '',
       remark: row.remark || '',
       signature: row.signature || profile.signature || ''
     }
@@ -162,21 +174,29 @@ class BusinessStore {
   async upsertUser(payload = {}) {
     return this.database.transaction(async (tx) => {
       const payloadPhone = safeText(payload.boundPhone || payload.phone, 30)
-      const payloadOpenid = safeText(payload.openid || payload.unionid, 128)
+      const payloadOpenid = safeText(payload.openid, 128)
+      const payloadUnionid = safeText(payload.unionid, 128)
       const requestedId = payload.id || payloadOpenid || payloadPhone || `u-${Date.now()}`
       const existing = await this.findUser(tx, {
         id: requestedId,
         openid: payloadOpenid,
+        unionid: payloadUnionid,
         phone: payloadPhone
       })
       const userId = existing ? existing.id : normalizeId(requestedId, 'user')
+      const existingProfile = parseJson(existing && existing.profile_json) || {}
       const profile = {
-        ...(parseJson(existing && existing.profile_json) || {}),
-        favoriteCount: number(payload.favoriteCount, number((parseJson(existing && existing.profile_json) || {}).favoriteCount, 0)),
-        quizCount: number(payload.quizCount ?? payload.testCount, number((parseJson(existing && existing.profile_json) || {}).quizCount, 0)),
-        identity: safeText(payload.identity || (parseJson(existing && existing.profile_json) || {}).identity, 120),
-        role: safeText(payload.role || (parseJson(existing && existing.profile_json) || {}).role || '普通用户', 80),
-        signature: safeText(payload.signature || (parseJson(existing && existing.profile_json) || {}).signature, 500)
+        ...existingProfile,
+        favoriteCount: number(payload.favoriteCount, number(existingProfile.favoriteCount, 0)),
+        quizCount: number(payload.quizCount ?? payload.testCount, number(existingProfile.quizCount, 0)),
+        identity: safeText(payload.identity || existingProfile.identity, 120),
+        role: safeText(payload.role || existingProfile.role || '普通用户', 80),
+        signature: safeText(payload.signature || existingProfile.signature, 500),
+        authSource: safeText(payload.authSource || existingProfile.authSource || '', 40),
+        wechatAuthorizedAt: safeText(payload.wechatAuthorizedAt || existingProfile.wechatAuthorizedAt || '', 40),
+        phoneAuthorizedAt: safeText(payload.phoneAuthorizedAt || existingProfile.phoneAuthorizedAt || '', 40),
+        profileCompletedAt: safeText(payload.profileCompletedAt || existingProfile.profileCompletedAt || '', 40),
+        phoneCountryCode: safeText(payload.phoneCountryCode || existingProfile.phoneCountryCode || '', 12)
       }
       const registeredAt = mysqlDateTime(payload.registeredAt || payload.registerTime || existing?.registered_at || new Date())
       const lastActiveAt = mysqlDateTime(payload.lastActive || payload.lastActiveAt || new Date())
@@ -186,6 +206,7 @@ class BusinessStore {
           UPDATE users
           SET
             openid = COALESCE(NULLIF(?, ''), openid),
+            unionid = COALESCE(NULLIF(?, ''), unionid),
             nickname = ?,
             avatar_url = ?,
             phone = COALESCE(NULLIF(?, ''), phone),
@@ -198,7 +219,8 @@ class BusinessStore {
           WHERE id = ?
         `, [
           payloadOpenid,
-          safeText(payload.nickname || payload.name || existing.nickname || '小程序用户', 80),
+          payloadUnionid,
+          safeText(payload.nickname || payload.name || existing.nickname || '', 80),
           safeText(payload.avatar || payload.avatarUrl || existing.avatar_url || '', 800),
           payloadPhone,
           safeText(payload.signature || existing.signature || profile.signature || '', 500),
@@ -211,13 +233,14 @@ class BusinessStore {
       } else {
         await tx.execute(`
           INSERT INTO users (
-            id, openid, nickname, avatar_url, phone, signature, status, source, remark,
+            id, openid, unionid, nickname, avatar_url, phone, signature, status, source, remark,
             profile_json, registered_at, last_active_at
-          ) VALUES (?, NULLIF(?, ''), ?, ?, ?, ?, 'normal', ?, ?, ?, ?, ?)
+          ) VALUES (?, NULLIF(?, ''), NULLIF(?, ''), ?, ?, ?, ?, 'normal', ?, ?, ?, ?, ?)
         `, [
           userId,
           payloadOpenid,
-          safeText(payload.nickname || payload.name || '小程序用户', 80),
+          payloadUnionid,
+          safeText(payload.nickname || payload.name || '', 80),
           safeText(payload.avatar || payload.avatarUrl || '', 800),
           payloadPhone,
           safeText(payload.signature || '', 500),
@@ -278,7 +301,7 @@ class BusinessStore {
     return this.database.transaction(async (tx) => {
       const answers = Array.isArray(payload.answers) ? payload.answers : []
       const payloadPhone = safeText(payload.boundPhone || payload.phone, 30)
-      const payloadOpenid = safeText(payload.openid || payload.unionid, 128)
+      const payloadOpenid = safeText(payload.openid, 128)
       const requestedUserId = payload.userId || payload.id || payloadOpenid || payloadPhone || `u-${Date.now()}`
       const createdAt = mysqlDateTime(payload.createdAt || payload.finishedAt || payload.time || new Date())
       const recordId = normalizeId(payload.recordId || payload.id || `tr-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`, 'quiz-run')
@@ -874,7 +897,7 @@ class BusinessStore {
       id: row.id,
       userId: row.user_id || '',
       openid: row.openid || '',
-      nickname: row.nickname || '小程序用户',
+      nickname: row.nickname || '',
       phone: row.phone || '',
       type: row.category || '其他',
       content: row.content || '',

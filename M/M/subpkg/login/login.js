@@ -1,0 +1,145 @@
+const { buildDeviceStyle, getDeviceLayout } = require('../../utils/layout')
+const {
+  getStoredProfile,
+  hasWechatPhoneLogin,
+  maskPhone,
+  syncWechatProfile
+} = require('../../services/auth')
+
+const QUIZ_AUTOSTART_KEY = 'ming_quiz_autostart'
+const DEFAULT_REDIRECT = '/pages/quiz/quiz'
+const TAB_PAGES = ['/pages/quiz/quiz', '/pages/atlas/atlas', '/pages/mine/mine']
+
+const decodeOption = value => {
+  try {
+    return decodeURIComponent(String(value || ''))
+  } catch (error) {
+    return String(value || '')
+  }
+}
+
+const normalizeRedirect = value => {
+  const decoded = decodeOption(value).trim()
+  if (!decoded) return DEFAULT_REDIRECT
+  return decoded.charAt(0) === '/' ? decoded : `/${decoded}`
+}
+
+const isTruthy = value => ['1', 'true', 'yes'].includes(String(value || '').toLowerCase())
+
+Page({
+  data: {
+    statusBarHeight: 44,
+    navHeight: 132,
+    viewportHeight: 667,
+    safeBottom: 0,
+    deviceStyle: '',
+    loading: false,
+    error: '',
+    loggedPhone: ''
+  },
+
+  onResize() {
+    this.applyLayout()
+  },
+
+  onLoad(options = {}) {
+    this.redirectUrl = normalizeRedirect(options.redirect)
+    this.shouldAutoStart = isTruthy(options.autostart)
+    this.applyLayout()
+
+    const profile = getStoredProfile()
+    if (hasWechatPhoneLogin(profile)) {
+      this.setData({ loggedPhone: maskPhone(profile.phone || profile.boundPhone) })
+      if (isTruthy(options.autoReturn)) {
+        this.returnAfterLogin()
+      }
+    }
+  },
+
+  applyLayout() {
+    const layout = getDeviceLayout()
+    this.setData({
+      statusBarHeight: layout.statusBarHeight,
+      navHeight: layout.navHeight,
+      viewportHeight: layout.viewportHeight,
+      safeBottom: layout.safeBottom,
+      deviceStyle: buildDeviceStyle(layout)
+    })
+  },
+
+  async handlePhoneLogin(event) {
+    if (this.data.loading) return
+    const detail = event.detail || {}
+    const errMsg = String(detail.errMsg || '')
+
+    if (errMsg && !/ok/i.test(errMsg)) {
+      this.setData({ error: '需要授权微信绑定手机号后才能登录' })
+      return
+    }
+
+    if (!detail.code && !detail.encryptedData) {
+      this.setData({ error: '没有获取到手机号授权，请再试一次' })
+      return
+    }
+
+    this.setData({ loading: true, error: '' })
+    try {
+      const synced = await syncWechatProfile({
+        phoneCode: detail.code || '',
+        encryptedData: detail.encryptedData || '',
+        iv: detail.iv || '',
+        requirePhoneAuth: true,
+        source: 'login-phone-auth'
+      })
+
+      if (!hasWechatPhoneLogin(synced)) {
+        throw new Error('登录资料不完整，请重新授权手机号')
+      }
+
+      this.setData({
+        loading: false,
+        loggedPhone: maskPhone(synced.phone || synced.boundPhone)
+      })
+      wx.showToast({ title: '登录成功', icon: 'success' })
+      setTimeout(() => this.returnAfterLogin(), 420)
+    } catch (error) {
+      console.warn('手机号一键登录失败', error)
+      this.setData({
+        loading: false,
+        error: error && error.message ? error.message : '登录失败，请稍后重试'
+      })
+    }
+  },
+
+  returnAfterLogin() {
+    const url = this.redirectUrl || DEFAULT_REDIRECT
+    const pathOnly = url.split('?')[0]
+    if (this.shouldAutoStart) {
+      wx.setStorageSync(QUIZ_AUTOSTART_KEY, true)
+    }
+
+    if (TAB_PAGES.includes(pathOnly)) {
+      wx.switchTab({ url: pathOnly })
+      return
+    }
+
+    wx.redirectTo({
+      url,
+      fail: () => wx.switchTab({ url: '/pages/quiz/quiz' })
+    })
+  },
+
+  goBack() {
+    wx.navigateBack({
+      fail: () => wx.switchTab({ url: '/pages/quiz/quiz' })
+    })
+  },
+
+  goAgreement() {
+    wx.navigateTo({ url: '/subpkg/legal/agreement' })
+  },
+
+  goPrivacy() {
+    wx.navigateTo({ url: '/subpkg/legal/privacy' })
+  }
+})

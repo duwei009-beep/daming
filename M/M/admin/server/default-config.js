@@ -332,38 +332,7 @@ const createDefaultConfig = publicBaseUrl => ({
       shares: 1,
       sevenDayTrend: [12, 18, 16, 25, 22, 31, 28]
     },
-    users: [
-      {
-        id: 'u001',
-        nickname: '江南小荷',
-        phone: '138****0001',
-        boundPhone: '138****0001',
-        registeredAt: '2026-06-12',
-        identity: '江南士族小姐',
-        role: '普通用户',
-        favoriteCount: 3,
-        quizCount: 6,
-        status: '正常',
-        lastActive: '2026-06-24 08:03',
-        openid: 'demo-openid-001',
-        source: 'miniapp'
-      },
-      {
-        id: 'u002',
-        nickname: '清风入袖',
-        phone: '139****0002',
-        boundPhone: '139****0002',
-        registeredAt: '2026-06-13',
-        identity: '书香世家',
-        role: '普通用户',
-        favoriteCount: 2,
-        quizCount: 4,
-        status: '正常',
-        lastActive: '2026-06-23 19:20',
-        openid: 'demo-openid-002',
-        source: 'miniapp'
-      }
-    ],
+    users: [],
     testRecords: [],
     feedbacks: [],
     roles: [

@@ -17,7 +17,7 @@
       aria-role="button"
       aria-label="编辑个人资料"
     >
-      <image class="avatar" src="{{user.avatar}}" mode="aspectFill"></image>
+      <image class="avatar" src="{{user.avatar || assets.defaultAvatar}}" mode="aspectFill"></image>
       <image
         class="avatar-edit"
         src="{{assets.avatarEdit}}"

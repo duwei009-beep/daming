@@ -153,7 +153,7 @@ test('database user profile form stores signature as a first-class user field', 
   const insert = database.executed.find(entry => /INSERT INTO users/.test(entry.sql))
   assert.ok(insert)
   assert.match(insert.sql, /signature/)
-  assert.equal(insert.params[5], '愿看山河')
+  assert.equal(insert.params[6], '愿看山河')
   assert.equal(user.signature, '愿看山河')
 })
 

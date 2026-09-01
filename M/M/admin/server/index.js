@@ -12,6 +12,7 @@ const { createCosStorage } = require('./cos-storage')
 const { optimizeImageBuffer } = require('./image-optimizer')
 const { loadServerEnv } = require('./env')
 const { withPreferredAssetVariants, preferAssetVariant } = require('./asset-variants')
+const { code2Session, decryptPhoneData, getPhoneNumber, getWechatCredentials } = require('./wechat-auth')
 
 loadServerEnv()
 
@@ -474,6 +475,67 @@ const validateImageUpload = ({ bytes, extension }) => {
 const feedbackTypes = ['功能异常', '体验建议', '内容纠错', '界面问题', '其他']
 const feedbackStatuses = ['待处理', '处理中', '已处理', '已关闭']
 
+const normalizeMiniappAuthPayload = async (payload = {}, config = {}) => {
+  const next = { ...payload }
+  const credentials = getWechatCredentials(config)
+  const loginCode = String(payload.loginCode || payload.code || '').trim()
+  const phoneCode = String(payload.phoneCode || payload.getPhoneNumberCode || '').trim()
+  let sessionKey = ''
+
+  if (loginCode) {
+    const session = await code2Session({
+      ...credentials,
+      loginCode
+    })
+    sessionKey = session.sessionKey || ''
+    next.openid = session.openid || next.openid || ''
+    next.unionid = session.unionid || next.unionid || ''
+    if (!next.id || next.id === 'local-miniapp-user') {
+      next.id = next.openid
+    }
+    next.wechatAuthorizedAt = next.wechatAuthorizedAt || formatDateTime()
+    next.authSource = 'wechat'
+  } else if (payload.requireWechatAuth) {
+    throw new HttpError(400, '请先完成微信授权登录')
+  }
+
+  if (phoneCode || (payload.encryptedData && payload.iv)) {
+    const phoneInfo = phoneCode
+      ? await getPhoneNumber({
+        ...credentials,
+        phoneCode
+      })
+      : decryptPhoneData({
+        appId: credentials.appId,
+        sessionKey,
+        encryptedData: payload.encryptedData,
+        iv: payload.iv
+      })
+    next.phone = phoneInfo.phoneNumber
+    next.boundPhone = phoneInfo.phoneNumber
+    next.phoneCountryCode = phoneInfo.countryCode || ''
+    next.phoneWatermark = phoneInfo.watermark || {}
+    next.phoneAuthorizedAt = next.phoneAuthorizedAt || formatDateTime()
+  } else if (payload.requirePhoneAuth && !payload.phone && !payload.boundPhone) {
+    throw new HttpError(400, '请先授权微信手机号')
+  }
+
+  const nickname = String(next.nickname || next.name || '').trim()
+  const avatar = String(next.avatar || next.avatarUrl || '').trim()
+  const phone = String(next.phone || next.boundPhone || '').trim()
+  if (nickname && avatar && /^1\d{10}$/.test(phone)) {
+    next.profileCompletedAt = next.profileCompletedAt || formatDateTime()
+  }
+
+  delete next.loginCode
+  delete next.code
+  delete next.phoneCode
+  delete next.getPhoneNumberCode
+  delete next.encryptedData
+  delete next.iv
+  return next
+}
+
 const tryServeFile = async (response, root, requestPath) => {
   let relative
   try {
@@ -593,7 +655,7 @@ const buildRewardClaims = (config = {}) => {
       testRecordId: record.id || record.recordId || '',
       userId: record.userId || user.id || '',
       openid: record.openid || user.openid || '',
-      nickname: record.nickname || user.nickname || '小程序用户',
+      nickname: record.nickname || user.nickname || '',
       phone: recordPhone || user.boundPhone || user.phone || '',
       identityName: record.identityName || record.identity || result.title || result.name || user.identity || '-',
       matchPercent: Number.isFinite(rawMatch) ? Math.max(0, Math.min(100, rawMatch)) : 0,
@@ -948,6 +1010,29 @@ const handleMiniappApi = async ({ request, response, url }) => {
     return true
   }
 
+  if (request.method === 'POST' && url.pathname === '/api/miniapp/profile-avatar') {
+    const { baseName } = safeUploadNameParts(url.searchParams.get('filename') || 'avatar')
+    const bytes = await readBody(request, 5 * 1024 * 1024)
+    const detectedType = detectImageType(bytes)
+    if (!detectedType) throw new HttpError(400, '文件内容不是有效的图片格式')
+    const ext = detectedType === 'jpeg' ? '.jpg' : `.${detectedType}`
+    validateImageUpload({ bytes, extension: ext })
+
+    const filename = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}-${baseName}${ext}`
+    const upload = await saveUploadFile({ folder: 'profile/avatar', filename, bytes })
+    sendJson(response, {
+      code: 0,
+      data: {
+        url: upload.url,
+        path: upload.path,
+        size: upload.size,
+        originalSize: upload.originalSize,
+        optimized: upload.optimized
+      }
+    })
+    return true
+  }
+
   if (request.method === 'POST' && url.pathname === '/api/miniapp/feedback-upload') {
     const { baseName, ext } = safeUploadNameParts(url.searchParams.get('filename') || 'feedback.jpg')
     const bytes = await readBody(request, 8 * 1024 * 1024)
@@ -980,9 +1065,9 @@ const handleMiniappApi = async ({ request, response, url }) => {
     const createdAt = formatDateTime()
     const record = {
       id: `fb-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
-      userId: String(payload.userId || payload.id || 'local-miniapp-user'),
+      userId: String(payload.userId || payload.id || payload.openid || payload.clientId || ''),
       openid: String(payload.openid || ''),
-      nickname: String(payload.nickname || payload.name || '小程序用户'),
+      nickname: String(payload.nickname || payload.name || ''),
       phone: String(payload.phone || payload.boundPhone || ''),
       type,
       content,
@@ -1019,14 +1104,15 @@ const handleMiniappApi = async ({ request, response, url }) => {
   }
 
   if (request.method === 'POST' && url.pathname === '/api/miniapp/users/login') {
-    const payload = await readJson(request)
+    const payload = await normalizeMiniappAuthPayload(await readJson(request), config)
     if (businessStore.isAvailable) {
       const syncedUser = await businessStore.upsertUser(payload)
       sendJson(response, { code: 0, data: syncedUser || {} })
       return true
     }
     const payloadPhone = payload.boundPhone || payload.phone || ''
-    const payloadOpenid = payload.openid || payload.unionid || ''
+    const payloadOpenid = payload.openid || ''
+    const payloadUnionid = payload.unionid || ''
     const userId = payload.id || payloadOpenid || payloadPhone || `u-${Date.now()}`
 
     const saved = await store.update((draft) => {
@@ -1042,7 +1128,7 @@ const handleMiniappApi = async ({ request, response, url }) => {
         ...current,
         id: current.id || userId,
         openid: payloadOpenid || current.openid || '',
-        nickname: payload.nickname || payload.name || current.nickname || '小程序用户',
+        nickname: payload.nickname || payload.name || current.nickname || '',
         phone: payloadPhone || current.phone || '',
         boundPhone: payloadPhone || current.boundPhone || current.phone || '',
         registeredAt: current.registeredAt || payload.registeredAt || payload.registerTime || formatDate(),
@@ -1054,6 +1140,12 @@ const handleMiniappApi = async ({ request, response, url }) => {
         role: current.role || payload.role || '普通用户',
         avatar: payload.avatar || current.avatar || '',
         signature: payload.signature || current.signature || '',
+        unionid: payloadUnionid || current.unionid || '',
+        authSource: payload.authSource || current.authSource || '',
+        wechatAuthorizedAt: payload.wechatAuthorizedAt || current.wechatAuthorizedAt || '',
+        phoneAuthorizedAt: payload.phoneAuthorizedAt || current.phoneAuthorizedAt || '',
+        profileCompletedAt: payload.profileCompletedAt || current.profileCompletedAt || '',
+        phoneCountryCode: payload.phoneCountryCode || current.phoneCountryCode || '',
         source: payload.source || current.source || 'miniapp',
         remark: payload.remark || current.remark || ''
       }
@@ -1092,7 +1184,8 @@ const handleMiniappApi = async ({ request, response, url }) => {
       return true
     }
     const payloadPhone = payload.boundPhone || payload.phone || ''
-    const payloadOpenid = payload.openid || payload.unionid || ''
+    const payloadOpenid = payload.openid || ''
+    const payloadUnionid = payload.unionid || ''
     const userId = payload.userId || payload.id || payloadOpenid || payloadPhone || `u-${Date.now()}`
     const createdAt = payload.createdAt || payload.finishedAt || payload.time || formatDateTime()
     const recordId = payload.recordId || `tr-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`
@@ -1153,7 +1246,7 @@ const handleMiniappApi = async ({ request, response, url }) => {
         ...current,
         id: current.id || userId,
         openid: payloadOpenid || current.openid || '',
-        nickname: payload.nickname || payload.name || current.nickname || '小程序用户',
+        nickname: payload.nickname || payload.name || current.nickname || '',
         phone: payloadPhone || current.phone || '',
         boundPhone: payloadPhone || current.boundPhone || current.phone || '',
         registeredAt: current.registeredAt || payload.registeredAt || payload.registerTime || formatDate(),
@@ -1165,6 +1258,12 @@ const handleMiniappApi = async ({ request, response, url }) => {
         role: current.role || payload.role || '普通用户',
         avatar: payload.avatar || current.avatar || '',
         signature: payload.signature || current.signature || '',
+        unionid: payloadUnionid || current.unionid || '',
+        authSource: payload.authSource || current.authSource || '',
+        wechatAuthorizedAt: payload.wechatAuthorizedAt || current.wechatAuthorizedAt || '',
+        phoneAuthorizedAt: payload.phoneAuthorizedAt || current.phoneAuthorizedAt || '',
+        profileCompletedAt: payload.profileCompletedAt || current.profileCompletedAt || '',
+        phoneCountryCode: payload.phoneCountryCode || current.phoneCountryCode || '',
         source: payload.source || current.source || 'miniapp',
         remark: payload.remark || current.remark || ''
       }

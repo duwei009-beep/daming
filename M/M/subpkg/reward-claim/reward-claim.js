@@ -1,7 +1,6 @@
 const { getDeviceLayout } = require('../../utils/layout')
 const { submitRewardClaimInfo } = require('../../services/reward-popup')
-
-const PROFILE_STORAGE_KEY = 'daming_user_profile'
+const { getStoredProfile, hasWechatPhoneLogin } = require('../../services/auth')
 
 const defaultForm = {
   recipientName: '',
@@ -10,14 +9,6 @@ const defaultForm = {
   regionArray: [],
   address: '',
   remark: ''
-}
-
-const readProfile = () => {
-  try {
-    return wx.getStorageSync(PROFILE_STORAGE_KEY) || {}
-  } catch (error) {
-    return {}
-  }
 }
 
 const normalizePhone = value => String(value || '').replace(/\D/g, '').slice(0, 11)
@@ -35,7 +26,8 @@ Page({
 
   onLoad(options = {}) {
     const layout = getDeviceLayout()
-    const profile = readProfile()
+    const storedProfile = getStoredProfile()
+    const profile = hasWechatPhoneLogin(storedProfile) ? storedProfile : {}
     this.setData({
       claimId: decodeURIComponent(options.claimId || ''),
       statusBarHeight: layout.statusBarHeight,

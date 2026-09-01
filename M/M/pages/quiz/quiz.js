@@ -4,6 +4,10 @@ const { loadQuizConfig } = require('../../services/quiz-config')
 const { syncTestRecord } = require('../../services/test-record-sync')
 const { createEventId, trackEvent } = require('../../services/analytics')
 const { getHeaderMetrics } = require('../../utils/layout')
+const {
+  getStoredProfile,
+  hasWechatPhoneLogin
+} = require('../../services/auth')
 
 const landingView = withAssetUrls(landing)
 const answerPageView = withAssetUrls(answerPage)
@@ -28,6 +32,7 @@ const limitedRewardView = withAssetUrls({
 })
 
 const QUIZ_AUTOSTART_KEY = 'ming_quiz_autostart'
+const LOGIN_PAGE = '/subpkg/login/login'
 
 const pad = value => String(value).padStart(2, '0')
 
@@ -373,8 +378,29 @@ Page({
     this.setData({ showBetaBenefitFloat: false })
   },
 
-  startQuiz() {
+  async startQuiz() {
     this.clearAutoNextTimer()
+    const authorized = await this.ensureQuizAuthorization()
+    if (!authorized) return
+    this.beginQuizFlow()
+  },
+
+  async ensureQuizAuthorization() {
+    const profile = getStoredProfile()
+    if (hasWechatPhoneLogin(profile)) {
+      this.currentUser = profile
+      return true
+    }
+
+    const redirect = encodeURIComponent('/pages/quiz/quiz')
+    wx.navigateTo({
+      url: `${LOGIN_PAGE}?redirect=${redirect}&autostart=1&from=quiz`,
+      fail: () => wx.showToast({ title: '请先登录后再开始测试', icon: 'none' })
+    })
+    return false
+  },
+
+  beginQuizFlow() {
     const questionTotal = this.getQuestionTotal()
     this.setData({
       started: true,
@@ -389,8 +415,10 @@ Page({
     })
     this.quizStartedAt = Date.now()
     this.quizRunId = createEventId('quiz')
+    const user = this.currentUser || getStoredProfile()
     trackEvent('quiz_start', {
       runId: this.quizRunId,
+      userId: user.id || '',
       metadata: { questionTotal }
     })
   },
@@ -437,8 +465,10 @@ Page({
     if (next >= this.data.questions.length) {
       const finalType = this.pickType(answers)
       const durationMs = this.quizStartedAt ? Date.now() - this.quizStartedAt : 0
+      const user = this.currentUser || getStoredProfile()
       trackEvent('quiz_complete', {
         runId: this.quizRunId || createEventId('quiz'),
+        userId: user.id || '',
         entityId: finalType,
         durationMs,
         metadata: { answerCount: answers.length }
@@ -508,6 +538,7 @@ Page({
   },
 
   reportTestRecord(finalType, answers) {
+    const user = this.currentUser || getStoredProfile()
     const identity = (this.data.identityCards || []).find(item => item.type === finalType) || {}
     const identityName = identity.title || identity.name || finalType
     const profile = (identity && identity.result) || identity || {}
@@ -528,8 +559,12 @@ Page({
 
     syncTestRecord({
       recordId: `tr-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
-      userId: 'local-miniapp-user',
-      nickname: '小程序用户',
+      userId: user.id || '',
+      openid: user.openid || '',
+      unionid: user.unionid || '',
+      clientId: user.clientId || '',
+      nickname: user.name || user.nickname || '微信用户',
+      phone: user.boundPhone || user.phone || '',
       identityType: finalType,
       identityName,
       avatar: identity.image || '',

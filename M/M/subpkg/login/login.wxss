@@ -1,0 +1,442 @@
+page {
+  height: 100%;
+  background: #fbf0df;
+}
+
+.login-page {
+  position: relative;
+  min-height: var(--viewport-height, 100vh);
+  overflow: hidden;
+  color: #442616;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(255, 249, 236, 0.92), rgba(250, 236, 208, 0.3) 48%, rgba(244, 225, 190, 0.26) 100%),
+    linear-gradient(180deg, #fbf0df 0%, #fff7e9 45%, #f3ddbb 100%);
+  font-family: "MingWenKai", "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+}
+
+.login-page::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.28;
+  pointer-events: none;
+  background-image:
+    linear-gradient(90deg, rgba(175, 124, 62, 0.08) 1rpx, transparent 1rpx),
+    linear-gradient(0deg, rgba(175, 124, 62, 0.06) 1rpx, transparent 1rpx);
+  background-size: 42rpx 42rpx;
+}
+
+.login-back {
+  position: absolute;
+  left: 34rpx;
+  z-index: 5;
+  width: 72rpx;
+  height: 72rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.login-back-arrow {
+  width: 24rpx;
+  height: 24rpx;
+  border-left: 5rpx solid #4b2a18;
+  border-bottom: 5rpx solid #4b2a18;
+  transform: rotate(45deg);
+}
+
+.login-content {
+  position: relative;
+  z-index: 2;
+  box-sizing: border-box;
+  min-height: var(--viewport-height, 100vh);
+  padding-left: 64rpx;
+  padding-right: 64rpx;
+  text-align: center;
+}
+
+.brand-seal {
+  width: 220rpx;
+  height: 220rpx;
+  margin: 0 auto;
+  padding: 12rpx;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #eec46d, #8f4a1b 44%, #f3d995 100%);
+  box-shadow:
+    0 18rpx 28rpx rgba(80, 39, 16, 0.22),
+    inset 0 0 0 5rpx rgba(255, 236, 170, 0.42);
+}
+
+.seal-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 3rpx solid rgba(245, 214, 132, 0.86);
+  background:
+    radial-gradient(circle at 50% 28%, rgba(195, 53, 32, 0.92), rgba(126, 28, 18, 0.98)),
+    linear-gradient(180deg, #b6221a, #7c180f);
+  overflow: hidden;
+}
+
+.seal-inner::before,
+.seal-inner::after {
+  content: "";
+  position: absolute;
+  top: 36rpx;
+  width: 62rpx;
+  height: 52rpx;
+  border: 4rpx solid rgba(238, 199, 104, 0.55);
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0;
+}
+
+.seal-inner::before {
+  left: 22rpx;
+  transform: rotate(-18deg);
+}
+
+.seal-inner::after {
+  right: 22rpx;
+  transform: rotate(18deg);
+}
+
+.seal-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 40rpx;
+  color: #f8d680;
+  font-size: 54rpx;
+  font-weight: 900;
+  line-height: 1.15;
+  text-shadow: 0 3rpx 0 rgba(62, 21, 9, 0.3);
+  writing-mode: vertical-rl;
+  margin: 0 auto;
+}
+
+.seal-gate {
+  position: absolute;
+  left: 42rpx;
+  right: 42rpx;
+  bottom: 28rpx;
+  height: 38rpx;
+  border-top: 8rpx solid rgba(248, 215, 128, 0.86);
+  display: flex;
+  justify-content: space-around;
+  align-items: stretch;
+}
+
+.seal-gate view {
+  width: 10rpx;
+  background: rgba(248, 215, 128, 0.78);
+}
+
+.brand-title {
+  margin-top: 58rpx;
+  color: #482715;
+  font-size: 76rpx;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: 8rpx;
+  text-shadow: 0 2rpx 0 rgba(255, 238, 201, 0.7);
+}
+
+.brand-slogan {
+  margin-top: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22rpx;
+  color: #9f682d;
+  font-size: 27rpx;
+  letter-spacing: 5rpx;
+}
+
+.line-deco {
+  width: 62rpx;
+  height: 2rpx;
+  background: linear-gradient(90deg, transparent, #c9964e, transparent);
+}
+
+.welcome {
+  margin-top: 118rpx;
+}
+
+.welcome-title {
+  color: #4c2b18;
+  font-size: 42rpx;
+  font-weight: 800;
+  letter-spacing: 4rpx;
+}
+
+.welcome-desc {
+  margin-top: 28rpx;
+  color: #9a8170;
+  font-size: 29rpx;
+  letter-spacing: 2rpx;
+}
+
+.small-seal {
+  margin: 40rpx auto 0;
+  width: 54rpx;
+  height: 54rpx;
+  border-radius: 50%;
+  color: #c39348;
+  font-size: 34rpx;
+  line-height: 54rpx;
+}
+
+.phone-login-button {
+  position: relative;
+  width: 100%;
+  height: 112rpx;
+  margin-top: 102rpx;
+  padding: 0;
+  border-radius: 28rpx;
+  color: #fff7e7;
+  background:
+    linear-gradient(180deg, rgba(255, 209, 112, 0.18), transparent 42%),
+    linear-gradient(180deg, #bd3322, #8f1d12);
+  border: 3rpx solid #e5bd71;
+  box-shadow:
+    0 15rpx 26rpx rgba(104, 38, 16, 0.26),
+    inset 0 0 0 4rpx rgba(129, 28, 17, 0.82);
+  font-size: 38rpx;
+  font-weight: 800;
+  letter-spacing: 8rpx;
+  line-height: 106rpx;
+}
+
+.phone-login-button::before,
+.phone-login-button::after {
+  content: "✤";
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #f4d18b;
+  font-size: 42rpx;
+}
+
+.phone-login-button::before {
+  left: 38rpx;
+}
+
+.phone-login-button::after {
+  right: 38rpx;
+}
+
+.phone-login-button::after {
+  border: 0;
+}
+
+.phone-login-button-hover {
+  opacity: 0.92;
+  transform: translateY(1rpx);
+}
+
+.logged-phone,
+.login-error {
+  margin-top: 24rpx;
+  font-size: 24rpx;
+  line-height: 1.5;
+}
+
+.logged-phone {
+  color: #8f6027;
+}
+
+.login-error {
+  color: #b42a1b;
+}
+
+.agreement {
+  position: absolute;
+  z-index: 3;
+  left: 40rpx;
+  right: 40rpx;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  color: #8c7765;
+  font-size: 24rpx;
+  line-height: 1.8;
+}
+
+.checkmark {
+  width: 28rpx;
+  height: 28rpx;
+  margin-right: 8rpx;
+  border: 2rpx solid #b88a4b;
+  border-radius: 50%;
+  color: #b88a4b;
+  font-size: 18rpx;
+  line-height: 26rpx;
+  text-align: center;
+}
+
+.link {
+  color: #a51f14;
+}
+
+.cloud,
+.tower,
+.mountain,
+.crane {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.cloud {
+  width: 210rpx;
+  height: 56rpx;
+  border: 2rpx solid rgba(207, 155, 75, 0.32);
+  border-left: 0;
+  border-right: 0;
+  border-radius: 50%;
+}
+
+.cloud::before,
+.cloud::after {
+  content: "";
+  position: absolute;
+  border: 2rpx solid rgba(207, 155, 75, 0.32);
+  border-radius: 50%;
+}
+
+.cloud::before {
+  left: 24rpx;
+  top: -18rpx;
+  width: 92rpx;
+  height: 52rpx;
+}
+
+.cloud::after {
+  right: 12rpx;
+  bottom: -20rpx;
+  width: 96rpx;
+  height: 42rpx;
+}
+
+.cloud-left {
+  left: -78rpx;
+  top: 240rpx;
+  transform: rotate(8deg);
+}
+
+.cloud-right {
+  right: -72rpx;
+  top: 302rpx;
+  transform: rotate(-6deg) scale(1.18);
+}
+
+.tower {
+  left: -12rpx;
+  top: 450rpx;
+  width: 250rpx;
+  height: 148rpx;
+  opacity: 0.18;
+  background:
+    linear-gradient(12deg, transparent 35%, #7b6247 36%, #7b6247 39%, transparent 40%),
+    linear-gradient(-12deg, transparent 35%, #7b6247 36%, #7b6247 39%, transparent 40%),
+    linear-gradient(180deg, transparent 0 42%, #7b6247 43% 49%, transparent 50%),
+    linear-gradient(90deg, transparent 0 18%, #7b6247 19% 21%, transparent 22% 40%, #7b6247 41% 43%, transparent 44% 62%, #7b6247 63% 65%, transparent 66%);
+}
+
+.mountain-left {
+  left: -80rpx;
+  bottom: -54rpx;
+  width: 440rpx;
+  height: 270rpx;
+  opacity: 0.24;
+  background:
+    radial-gradient(ellipse at 28% 78%, transparent 26%, rgba(92, 80, 60, 0.55) 27%, transparent 29%),
+    linear-gradient(132deg, transparent 44%, rgba(85, 75, 58, 0.62) 45%, transparent 58%);
+}
+
+.mountain-right {
+  right: -150rpx;
+  bottom: -42rpx;
+  width: 540rpx;
+  height: 250rpx;
+  opacity: 0.18;
+  background:
+    radial-gradient(ellipse at 50% 92%, rgba(126, 99, 68, 0.58), transparent 60%),
+    linear-gradient(42deg, transparent 35%, rgba(97, 83, 62, 0.52) 36%, transparent 54%);
+}
+
+.crane {
+  right: 18rpx;
+  bottom: 120rpx;
+  width: 220rpx;
+  height: 120rpx;
+  opacity: 0.65;
+}
+
+.crane-body {
+  position: absolute;
+  right: 64rpx;
+  bottom: 40rpx;
+  width: 74rpx;
+  height: 24rpx;
+  border-radius: 50%;
+  background: rgba(228, 216, 194, 0.9);
+  transform: rotate(-12deg);
+}
+
+.crane-body::after {
+  content: "";
+  position: absolute;
+  right: -38rpx;
+  top: -16rpx;
+  width: 56rpx;
+  height: 4rpx;
+  border-radius: 999rpx;
+  background: #8c6b4d;
+  transform: rotate(-14deg);
+}
+
+.crane-wing {
+  position: absolute;
+  bottom: 58rpx;
+  width: 110rpx;
+  height: 32rpx;
+  border-top: 7rpx solid rgba(172, 157, 128, 0.72);
+}
+
+.wing-left {
+  right: 108rpx;
+  border-radius: 90% 0 0 0;
+  transform: rotate(22deg);
+}
+
+.wing-right {
+  right: 14rpx;
+  border-radius: 0 90% 0 0;
+  transform: rotate(-28deg);
+}
+
+@media (max-height: 700px) {
+  .brand-seal {
+    width: 184rpx;
+    height: 184rpx;
+  }
+
+  .brand-title {
+    margin-top: 42rpx;
+    font-size: 64rpx;
+  }
+
+  .welcome {
+    margin-top: 76rpx;
+  }
+
+  .phone-login-button {
+    margin-top: 68rpx;
+  }
+}

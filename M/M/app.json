@@ -8,6 +8,7 @@
     {
       "root": "subpkg",
       "pages": [
+        "login/login",
         "favorites/favorites",
         "history/history",
         "test-records/test-records",

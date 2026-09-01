@@ -2,6 +2,7 @@ const { assetUrl } = require('../../utils/assets')
 const { loadMineConfig } = require('../../services/mine-config')
 const { submitFeedback, uploadFeedbackImage } = require('./feedback-service')
 const { getDeviceLayout } = require('../../utils/layout')
+const { getStoredProfile } = require('../../services/auth')
 
 const FEEDBACK_TYPES = ['功能异常', '体验建议', '内容纠错', '界面问题', '其他']
 
@@ -17,8 +18,8 @@ Page({
       submitButton: assetUrl('/subpkg/feedback/assets/submit-feedback-button-transparent.png')
     },
     user: {
-      id: 'local-miniapp-user',
-      name: '小程序用户',
+      id: '',
+      name: '',
       phone: '',
       openid: ''
     },
@@ -38,7 +39,11 @@ Page({
       statusBarHeight: layout.statusBarHeight,
       navHeight: layout.navHeight,
       viewportHeight: layout.viewportHeight,
-      safeBottom: layout.safeBottom
+      safeBottom: layout.safeBottom,
+      user: {
+        ...this.data.user,
+        ...getStoredProfile()
+      }
     })
   },
 
@@ -65,7 +70,7 @@ Page({
         },
         user: {
           ...this.data.user,
-          ...(config.user || {})
+          ...getStoredProfile()
         }
       })
     } catch (error) {
@@ -143,9 +148,9 @@ Page({
       )
       const user = this.data.user || {}
       await submitFeedback({
-        userId: user.id || 'local-miniapp-user',
+        userId: user.id || '',
         openid: user.openid || '',
-        nickname: user.name || user.nickname || '小程序用户',
+        nickname: user.name || user.nickname || '微信用户',
         phone: user.boundPhone || user.phone || '',
         type: this.data.selectedType,
         content,

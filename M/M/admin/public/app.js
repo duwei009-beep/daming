@@ -701,7 +701,7 @@ createApp({
         return {
           ...feedback,
           id: feedback.id || `feedback-${index + 1}`,
-          nickname: feedback.nickname || user.nickname || '小程序用户',
+          nickname: feedback.nickname || user.nickname || '',
           phone: feedback.phone || user.boundPhone || user.phone || '',
           type: feedback.type || '其他',
           content: feedback.content || '',

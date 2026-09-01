@@ -1,24 +1,26 @@
 const { assetUrl } = require('../../utils/assets')
 const { loadMineConfig } = require('../../services/mine-config')
-const { syncUserLogin } = require('../../services/user-sync')
 const { getDeviceLayout } = require('../../utils/layout')
-
-const PROFILE_STORAGE_KEY = 'daming_user_profile'
+const {
+  DEFAULT_AVATAR,
+  clearStoredProfile,
+  getStoredProfile,
+  hasWechatPhoneLogin,
+  maskPhone,
+  saveStoredProfile,
+  syncWechatProfile
+} = require('../../services/auth')
 
 const defaultUser = {
-  id: 'local-miniapp-user',
-  name: '江南小荷',
-  avatar: assetUrl('/assets/images/mine/mine-avatar.png'),
+  id: '',
+  name: '',
+  nickname: '',
+  avatar: DEFAULT_AVATAR,
   signature: '',
-  phone: '138****5678'
+  phone: ''
 }
 
-const maskPhone = phone => {
-  const value = String(phone || '').trim()
-  if (!value) return '未绑定'
-  if (/^1\d{10}$/.test(value)) return `${value.slice(0, 3)}****${value.slice(-4)}`
-  return value
-}
+const displayPhone = phone => maskPhone(phone) || '未绑定'
 
 Page({
   data: {
@@ -27,6 +29,7 @@ Page({
     viewportHeight: 667,
     safeBottom: 0,
     pageBg: assetUrl('/assets/images/mine/mine-page-bg.png'),
+    defaultAvatar: DEFAULT_AVATAR,
     settingIcons: {
       avatar: '',
       nickname: '',
@@ -34,7 +37,8 @@ Page({
       phone: ''
     },
     user: { ...defaultUser },
-    displayPhone: maskPhone(defaultUser.phone)
+    displayPhone: displayPhone(defaultUser.phone),
+    savingProfile: false
   },
 
   onResize() {
@@ -59,13 +63,11 @@ Page({
   },
 
   async loadProfile() {
-    let backendUser = {}
     let pageBg = this.data.pageBg
     let settingIcons = { ...this.data.settingIcons }
 
     try {
       const config = await loadMineConfig()
-      backendUser = config.user || {}
       const pageImages = config.pageImages || {}
       pageBg = pageImages.pageBg || pageBg
       settingIcons = {
@@ -78,24 +80,25 @@ Page({
       console.warn('读取个人中心配置失败，使用默认资料', error)
     }
 
-    let storedUser = {}
-    try {
-      storedUser = wx.getStorageSync(PROFILE_STORAGE_KEY) || {}
-    } catch (error) {
-      console.warn('读取本地个人资料失败', error)
-    }
+    const storedUser = getStoredProfile()
 
     const user = {
       ...defaultUser,
-      ...backendUser,
       ...storedUser
     }
+    const isLoggedIn = hasWechatPhoneLogin(user)
+    if (!isLoggedIn) {
+      user.name = ''
+      user.nickname = ''
+    }
+    if (!user.nickname) user.nickname = user.name
+    if (!user.avatar) user.avatar = DEFAULT_AVATAR
 
     this.setData({
       pageBg,
       settingIcons,
       user,
-      displayPhone: maskPhone(user.phone)
+      displayPhone: displayPhone(user.phone || user.boundPhone)
     })
   },
 
@@ -105,33 +108,33 @@ Page({
     })
   },
 
-  chooseAvatar() {
-    if (!wx.chooseMedia) {
-      wx.showToast({ title: '当前微信版本暂不支持更换头像', icon: 'none' })
+  chooseAvatar(event) {
+    const avatar = String(((event.detail || {}).avatarUrl) || '').trim()
+    if (!avatar) {
+      wx.showToast({ title: '未获取到微信头像', icon: 'none' })
       return
     }
+    this.updateProfile({ avatar, avatarUrl: avatar, source: 'settings-avatar-auth' }, '头像已更新')
+  },
 
-    wx.chooseMedia({
-      count: 1,
-      mediaType: ['image'],
-      sourceType: ['album', 'camera'],
-      sizeType: ['compressed'],
-      success: result => {
-        const file = result.tempFiles && result.tempFiles[0]
-        if (!file || !file.tempFilePath) return
-        this.updateProfile({ avatar: file.tempFilePath }, '头像已更新')
+  handleNicknameInput(event) {
+    const name = String((event.detail || {}).value || '').trim().slice(0, 20)
+    this.setData({
+      user: {
+        ...this.data.user,
+        name,
+        nickname: name
       }
     })
   },
 
-  editNickname() {
-    this.openTextEditor({
-      title: '修改昵称',
-      field: 'name',
-      value: this.data.user.name,
-      placeholder: '请输入昵称',
-      maxLength: 20
-    })
+  handleNicknameBlur(event) {
+    const name = String((event.detail || {}).value || this.data.user.name || '').trim().slice(0, 20)
+    if (!name) {
+      wx.showToast({ title: '昵称不能为空', icon: 'none' })
+      return
+    }
+    this.updateProfile({ name, nickname: name, source: 'settings-nickname-auth' }, '昵称已更新')
   },
 
   editSignature() {
@@ -145,22 +148,23 @@ Page({
     })
   },
 
-  editPhone() {
-    wx.showModal({
-      title: '绑定手机号',
-      editable: true,
-      placeholderText: '请输入11位手机号',
-      content: /^1\d{10}$/.test(String(this.data.user.phone || '')) ? this.data.user.phone : '',
-      success: result => {
-        if (!result.confirm) return
-        const phone = String(result.content || '').trim()
-        if (!/^1\d{10}$/.test(phone)) {
-          wx.showToast({ title: '请输入正确的手机号', icon: 'none' })
-          return
-        }
-        this.updateProfile({ phone }, '手机号已更新')
-      }
-    })
+  handlePhoneNumber(event) {
+    const detail = event.detail || {}
+    const errMsg = String(detail.errMsg || '')
+    if (errMsg && !/ok/i.test(errMsg)) {
+      wx.showToast({ title: '需要授权微信手机号', icon: 'none' })
+      return
+    }
+    if (!detail.code && !detail.encryptedData) {
+      wx.showToast({ title: '未获取到手机号授权', icon: 'none' })
+      return
+    }
+    this.updateProfile({
+      phoneCode: detail.code || '',
+      encryptedData: detail.encryptedData || '',
+      iv: detail.iv || '',
+      source: 'settings-phone-auth'
+    }, '手机号已绑定')
   },
 
   openTextEditor({ title, field, value, placeholder, maxLength, allowEmpty = false }) {
@@ -181,33 +185,55 @@ Page({
     })
   },
 
-  updateProfile(changes, message) {
-    const user = {
+  async updateProfile(changes, message) {
+    if (this.data.savingProfile) return
+    const nextUser = {
       ...this.data.user,
       ...changes
     }
 
-    this.setData({
-      user,
-      displayPhone: maskPhone(user.phone)
-    })
-
-    try {
-      wx.setStorageSync(PROFILE_STORAGE_KEY, user)
-    } catch (error) {
-      console.warn('保存个人资料失败', error)
+    if (nextUser.name && nextUser.avatar && /^1\d{10}$/.test(String(nextUser.phone || ''))) {
+      nextUser.profileCompletedAt = nextUser.profileCompletedAt || new Date().toISOString()
     }
 
-    syncUserLogin({
-      id: user.id || defaultUser.id,
-      nickname: user.name || '小程序用户',
-      avatar: user.avatar || '',
-      phone: user.phone || '',
-      signature: user.signature || '',
-      source: 'settings-page'
-    }).catch(error => console.warn('同步个人资料失败', error))
-
-    wx.showToast({ title: message, icon: 'success' })
+    this.setData({ savingProfile: true })
+    wx.showLoading({ title: '保存中', mask: true })
+    try {
+      const nickname = nextUser.name
+        ? nextUser.name
+        : ''
+      const avatar = nextUser.avatar && nextUser.avatar !== DEFAULT_AVATAR
+        ? nextUser.avatar
+        : ''
+      const synced = await syncWechatProfile({
+        ...nextUser,
+        name: nickname,
+        nickname,
+        avatar,
+        avatarUrl: avatar,
+        source: changes.source || 'settings-page'
+      })
+      this.setData({
+        user: {
+          ...this.data.user,
+          ...synced
+        },
+        displayPhone: displayPhone(synced.phone || synced.boundPhone),
+        savingProfile: false
+      })
+      wx.hideLoading()
+      wx.showToast({ title: message, icon: 'success' })
+    } catch (error) {
+      wx.hideLoading()
+      console.warn('同步个人资料失败', error)
+      const localUser = saveStoredProfile(nextUser)
+      this.setData({
+        user: localUser,
+        displayPhone: displayPhone(localUser.phone || localUser.boundPhone),
+        savingProfile: false
+      })
+      wx.showToast({ title: error.message || '保存失败，请稍后重试', icon: 'none' })
+    }
   },
 
   logout() {
@@ -218,13 +244,13 @@ Page({
       success: result => {
         if (!result.confirm) return
         try {
-          wx.removeStorageSync(PROFILE_STORAGE_KEY)
+          clearStoredProfile()
         } catch (error) {
           console.warn('清除个人资料失败', error)
         }
         this.setData({
           user: { ...defaultUser },
-          displayPhone: maskPhone(defaultUser.phone)
+          displayPhone: displayPhone(defaultUser.phone)
         })
         wx.showToast({ title: '已退出登录', icon: 'success' })
       }

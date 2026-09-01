@@ -12,6 +12,7 @@ const {
   normalizeTestRecord,
   readTestRecords
 } = require('../../utils/test-records')
+const { getStoredProfile } = require('../../services/auth')
 
 const DEFAULT_ASSETS = {
   pageBg: assetUrl('/assets/images/mine/mine-page-bg.png'),
@@ -19,7 +20,13 @@ const DEFAULT_ASSETS = {
   clearIcon: assetUrl('/assets/images/mine/mine-history-clear-icon.png')
 }
 
-const USER_ID = 'local-miniapp-user'
+const getUserRecordQuery = () => {
+  const user = getStoredProfile()
+  if (user.id) return { userId: user.id }
+  if (user.openid) return { openid: user.openid }
+  if (user.phone) return { phone: user.phone }
+  return {}
+}
 
 Page({
   data: {
@@ -89,7 +96,8 @@ Page({
     }
 
     try {
-      records = await fetchTestRecords({ userId: USER_ID })
+      const query = getUserRecordQuery()
+      records = Object.keys(query).length ? await fetchTestRecords(query) : []
     } catch (error) {
       console.warn('读取后台测试记录失败，使用本地缓存', error)
       records = readTestRecords()
@@ -140,7 +148,8 @@ Page({
         this.setData({ records: [], filteredRecords: [], total: 0 })
 
         try {
-          await clearRemoteTestRecords({ userId: USER_ID })
+          const query = getUserRecordQuery()
+          if (Object.keys(query).length) await clearRemoteTestRecords(query)
         } catch (error) {
           console.warn('清空后台测试记录失败，仅清空本地记录', error)
         }

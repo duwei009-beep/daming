@@ -4,8 +4,8 @@ const { readTestRecords, mergeTestRecords } = require('../../utils/test-records'
 const { fetchTestRecords } = require('../../services/test-record-sync')
 const { loadQuizConfig } = require('../../services/quiz-config')
 const { identityCards: defaultIdentityCards } = require('../../data/quiz')
+const { getStoredProfile } = require('../../services/auth')
 
-const USER_ID = 'local-miniapp-user'
 const REWARD_STORAGE_KEY = 'daming_identity_collection_reward_claimed'
 const DEFAULT_PORTRAIT = assetUrl('/assets/images/reveal/reveal-complete-portrait.png')
 const LEGACY_IDENTITY_TYPE_ALIASES = {
@@ -34,6 +34,14 @@ const normalizeIdentityType = value => {
 const identityTypeFromRecord = record => cleanText(
   record && (record.identityType || record.type || record.resultType || ((record.result || {}).type))
 )
+
+const getUserRecordQuery = () => {
+  const user = getStoredProfile()
+  if (user.id) return { userId: user.id }
+  if (user.openid) return { openid: user.openid }
+  if (user.phone) return { phone: user.phone }
+  return {}
+}
 
 const validRecord = record => (
   record
@@ -124,7 +132,10 @@ Page({
           }))
         }
       }),
-      fetchTestRecords({ userId: USER_ID }).catch((error) => {
+      (() => {
+        const query = getUserRecordQuery()
+        return Object.keys(query).length ? fetchTestRecords(query) : Promise.resolve([])
+      })().catch((error) => {
         console.warn('读取后台测试记录失败，使用本地记录', error)
         return []
       })

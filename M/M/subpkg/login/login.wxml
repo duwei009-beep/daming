@@ -1,0 +1,63 @@
+<view class="login-page" style="{{deviceStyle}}">
+  <view class="login-back" style="top: {{statusBarHeight + 16}}px;" bindtap="goBack" aria-role="button" aria-label="返回">
+    <view class="login-back-arrow"></view>
+  </view>
+  <view class="cloud cloud-left"></view>
+  <view class="cloud cloud-right"></view>
+  <view class="tower"></view>
+  <view class="mountain mountain-left"></view>
+  <view class="mountain mountain-right"></view>
+  <view class="crane">
+    <view class="crane-body"></view>
+    <view class="crane-wing wing-left"></view>
+    <view class="crane-wing wing-right"></view>
+  </view>
+
+  <view class="login-content" style="padding-top: {{statusBarHeight + 118}}px;">
+    <view class="brand-seal">
+      <view class="seal-inner">
+        <text class="seal-title">大明</text>
+        <view class="seal-gate">
+          <view></view>
+          <view></view>
+          <view></view>
+        </view>
+      </view>
+    </view>
+
+    <view class="brand-title">大明衣冠局</view>
+    <view class="brand-slogan">
+      <text class="line-deco"></text>
+      <text>让更多人看懂真正的汉服</text>
+      <text class="line-deco"></text>
+    </view>
+
+    <view class="welcome">
+      <view class="welcome-title">欢迎来到大明衣冠局</view>
+      <view class="welcome-desc">探索明代服饰之美，传承华夏衣冠文化</view>
+      <view class="small-seal">✽</view>
+    </view>
+
+    <button
+      class="phone-login-button"
+      open-type="getPhoneNumber"
+      bindgetphonenumber="handlePhoneLogin"
+      loading="{{loading}}"
+      disabled="{{loading}}"
+      hover-class="phone-login-button-hover"
+    >
+      手机号一键登录
+    </button>
+
+    <view wx:if="{{loggedPhone}}" class="logged-phone">当前手机号：{{loggedPhone}}</view>
+    <view wx:if="{{error}}" class="login-error">{{error}}</view>
+  </view>
+
+  <view class="agreement" style="bottom: {{safeBottom + 42}}px;">
+    <text class="checkmark">✓</text>
+    <text>登录即表示同意</text>
+    <text class="link" bindtap="goAgreement">《用户协议》</text>
+    <text>与</text>
+    <text class="link" bindtap="goPrivacy">《隐私政策》</text>
+  </view>
+</view>

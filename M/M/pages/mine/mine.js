@@ -5,8 +5,7 @@ const { getTestRecordCount, readTestRecords } = require('../../utils/test-record
 const { loadMineConfig } = require('../../services/mine-config')
 const { syncUserLogin } = require('../../services/user-sync')
 const { getDeviceLayout } = require('../../utils/layout')
-
-const PROFILE_STORAGE_KEY = 'daming_user_profile'
+const { DEFAULT_AVATAR, getStoredProfile, hasWechatPhoneLogin, maskPhone } = require('../../services/auth')
 
 const RECORD_ROUTES = {
   identity: { url: '/subpkg/identity-gallery/identity-gallery', title: '身份图鉴' },
@@ -26,6 +25,7 @@ const FEATURE_ROUTES = {
 
 const pageAssets = {
   pageBg: assetUrl('/assets/images/mine/mine-page-bg.png'),
+  defaultAvatar: DEFAULT_AVATAR,
   avatarEdit: assetUrl('/assets/images/mine/mine-avatar-edit-icon.png'),
   identityPillIcon: assetUrl('/assets/images/mine/mine-identity-pill-icon.png'),
   sectionBg: assetUrl('/assets/images/mine/mine-section-bg.png'),
@@ -55,9 +55,9 @@ Page({
     viewportHeight: 667,
     safeBottom: 0,
     user: {
-      name: '江南小荷',
-      avatar: assetUrl('/assets/images/mine/mine-avatar.png'),
-      identity: '江南士族小姐',
+      name: '未登录',
+      avatar: DEFAULT_AVATAR,
+      identity: '暂未解锁',
       favoriteCount: 0
     },
     favorites: [],
@@ -130,10 +130,6 @@ Page({
           ...this.data.assets,
           ...(config.pageImages || {})
         },
-        user: {
-          ...this.data.user,
-          ...(config.user || {})
-        },
         records: mergeListByKey(this.data.records, config.records, 'action'),
         features: mergeListByKey(this.data.features, config.features, 'action')
       })
@@ -154,14 +150,26 @@ Page({
   },
 
   syncCurrentUser() {
-    const user = this.data.user || {}
+    const storedProfile = getStoredProfile()
+    if (!hasWechatPhoneLogin(storedProfile)) return
+    const user = {
+      ...(this.data.user || {}),
+      ...storedProfile
+    }
     const quizRecord = (this.data.records || []).find(item => item.action === 'quiz')
     const quizCountMatch = quizRecord && quizRecord.desc ? String(quizRecord.desc).match(/\d+/) : null
 
     syncUserLogin({
-      id: user.id || 'local-miniapp-user',
-      nickname: user.name || user.nickname || '小程序用户',
+      id: user.id || '',
+      openid: user.openid || '',
+      unionid: user.unionid || '',
+      nickname: user.name || user.nickname || '',
       avatar: user.avatar || '',
+      phone: user.boundPhone || user.phone || '',
+      authSource: user.authSource || '',
+      wechatAuthorizedAt: user.wechatAuthorizedAt || '',
+      phoneAuthorizedAt: user.phoneAuthorizedAt || '',
+      profileCompletedAt: user.profileCompletedAt || '',
       identity: user.identity || '',
       favoriteCount: Number(user.favoriteCount || 0),
       quizCount: quizCountMatch ? Number(quizCountMatch[0]) : getTestRecordCount(),
@@ -195,19 +203,31 @@ Page({
   },
 
   applyStoredProfile() {
-    try {
-      const storedProfile = wx.getStorageSync(PROFILE_STORAGE_KEY)
-      if (!storedProfile || typeof storedProfile !== 'object') return
-
+    const storedProfile = getStoredProfile()
+    if (!hasWechatPhoneLogin(storedProfile)) {
       this.setData({
         user: {
           ...this.data.user,
-          ...storedProfile
+          id: '',
+          openid: '',
+          name: '未登录',
+          nickname: '未登录',
+          avatar: this.data.user.avatar || DEFAULT_AVATAR
         }
       })
-    } catch (error) {
-      console.warn('读取本地个人资料失败', error)
+      return
     }
+
+    const displayName = storedProfile.name || storedProfile.nickname || maskPhone(storedProfile.phone || storedProfile.boundPhone) || '已登录'
+    this.setData({
+      user: {
+        ...this.data.user,
+        ...storedProfile,
+        name: displayName,
+        nickname: displayName,
+        avatar: storedProfile.avatar || DEFAULT_AVATAR
+      }
+    })
   },
 
   updateHistoryCount() {
@@ -248,6 +268,13 @@ Page({
   },
 
   editProfile() {
+    if (!hasWechatPhoneLogin(getStoredProfile())) {
+      wx.navigateTo({
+        url: `/subpkg/login/login?redirect=${encodeURIComponent('/subpkg/settings/settings')}&from=mine`,
+        fail: () => wx.showToast({ title: '请先登录后再编辑资料', icon: 'none' })
+      })
+      return
+    }
     this.navigateToPage(FEATURE_ROUTES.settings)
   },
 
