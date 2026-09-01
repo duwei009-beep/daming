@@ -1376,6 +1376,11 @@ const handleMiniappApi = async ({ request, response, url }) => {
     return true
   }
 
+  if (request.method === 'GET' && url.pathname === '/api/miniapp/login-config') {
+    sendJson(response, { code: 0, data: await withResponseAssetVariants(config.login || {}) })
+    return true
+  }
+
   if (request.method === 'GET' && url.pathname === '/api/miniapp/mine-config') {
     sendJson(response, { code: 0, data: await withResponseAssetVariants(config.mine || {}) })
     return true
@@ -1947,6 +1952,24 @@ const handleAdminApi = async ({ request, response, url, auth }) => {
         return config
       })
       sendJson(response, { code: 0, data: saved.quiz })
+      return true
+    }
+  }
+
+  if (url.pathname === '/api/admin/login') {
+    if (!requirePermission(response, auth, '系统配置')) return true
+    if (request.method === 'GET') {
+      const config = await store.read()
+      sendJson(response, { code: 0, data: config.login || {} })
+      return true
+    }
+    if (request.method === 'PUT') {
+      const payload = await readJson(request)
+      const saved = await store.update(config => {
+        config.login = payload
+        return config
+      })
+      sendJson(response, { code: 0, data: saved.login || {} })
       return true
     }
   }

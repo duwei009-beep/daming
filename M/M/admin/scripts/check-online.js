@@ -6,12 +6,14 @@ const checks = [
   ['后台健康检查', '/api/health', 'GET'],
   ['后台管理页', '/admin/', 'GET'],
   ['测试页配置', '/api/miniapp/quiz-config', 'GET'],
+  ['登录页配置', '/api/miniapp/login-config', 'GET'],
   ['图鉴配置', '/api/miniapp/atlas-config', 'GET'],
   ['个人中心配置', '/api/miniapp/mine-config', 'GET'],
   ['图鉴详情配置', '/api/miniapp/detail-config?id=mamian', 'GET'],
   ['身份结果配置', '/api/miniapp/result-config?type=jiangnan_shizu_xiaojie', 'GET'],
   ['协议配置', '/api/miniapp/legal-config?type=agreement', 'GET'],
   ['字体文件', '/uploads/static/fonts/ming-wenkai-subset.woff', 'HEAD'],
+  ['登录页背景', '/uploads/static/assets/images/login/login-page-bg.jpg', 'HEAD'],
   ['周边弹窗背景', '/uploads/static/assets/images/reward/reward-popup-bg.png', 'HEAD']
 ]
 

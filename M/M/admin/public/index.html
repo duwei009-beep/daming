@@ -1111,6 +1111,14 @@
             >{{ tab.label }}</button>
           </div>
 
+          <div v-if="settingsPanel === 'login'" class="settings-body">
+            <h4>登录页图片配置</h4>
+            <p class="muted">用于手机号一键登录页面的整屏背景图。建议主体装饰避开中间登录按钮区域，上传后保存当前配置即可生效。</p>
+            <div class="form-grid">
+              <image-upload-field v-for="field in loginPageImageFields" :key="field.key" v-model="config.login.pageImages[field.key]" :label="field.label" folder="login/page" :upload-handler="uploadAdminFile"></image-upload-field>
+            </div>
+          </div>
+
           <div v-if="settingsPanel === 'quiz'" class="settings-body">
             <h4>测试页图片配置</h4>
             <div class="form-grid">

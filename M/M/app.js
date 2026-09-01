@@ -211,6 +211,8 @@ App({
     staticAssetBase: STATIC_ASSET_BASE,
     quizConfigApi: `${API_BASE}/quiz-config`,
     quizConfig: null,
+    loginConfigApi: `${API_BASE}/login-config`,
+    loginConfig: null,
     atlasConfigApi: `${API_BASE}/atlas-config`,
     atlasConfig: null,
     mineConfigApi: `${API_BASE}/mine-config`,

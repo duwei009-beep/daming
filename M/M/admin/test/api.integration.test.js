@@ -142,6 +142,7 @@ test('backend API, authorization, persistence and uploads', async (t) => {
     for (const requestPath of [
       '/api/miniapp/atlas-config',
       '/api/miniapp/quiz-config',
+      '/api/miniapp/login-config',
       '/api/miniapp/mine-config',
       '/api/miniapp/legal-config?type=agreement',
       '/api/miniapp/legal-config?type=privacy',

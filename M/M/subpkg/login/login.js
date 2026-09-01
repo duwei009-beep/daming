@@ -5,9 +5,12 @@ const {
   maskPhone,
   syncWechatProfile
 } = require('../../services/auth')
+const { loadLoginConfig } = require('../../services/login-config')
+const { assetUrl } = require('../../utils/assets')
 
 const QUIZ_AUTOSTART_KEY = 'ming_quiz_autostart'
 const DEFAULT_REDIRECT = '/pages/quiz/quiz'
+const DEFAULT_LOGIN_BACKGROUND = '/uploads/static/assets/images/login/login-page-bg.jpg'
 const TAB_PAGES = ['/pages/quiz/quiz', '/pages/atlas/atlas', '/pages/mine/mine']
 
 const decodeOption = value => {
@@ -35,7 +38,10 @@ Page({
     deviceStyle: '',
     loading: false,
     error: '',
-    loggedPhone: ''
+    loggedPhone: '',
+    assets: {
+      backgroundImage: assetUrl(DEFAULT_LOGIN_BACKGROUND)
+    }
   },
 
   onResize() {
@@ -46,6 +52,7 @@ Page({
     this.redirectUrl = normalizeRedirect(options.redirect)
     this.shouldAutoStart = isTruthy(options.autostart)
     this.applyLayout()
+    this.loadBackendConfig()
 
     const profile = getStoredProfile()
     if (hasWechatPhoneLogin(profile)) {
@@ -53,6 +60,21 @@ Page({
       if (isTruthy(options.autoReturn)) {
         this.returnAfterLogin()
       }
+    }
+  },
+
+  async loadBackendConfig() {
+    try {
+      const config = await loadLoginConfig()
+      const pageImages = config.pageImages || {}
+      this.setData({
+        assets: {
+          ...this.data.assets,
+          backgroundImage: pageImages.backgroundImage || config.backgroundImage || assetUrl(DEFAULT_LOGIN_BACKGROUND)
+        }
+      })
+    } catch (error) {
+      console.warn('读取登录页配置失败', error)
     }
   },
 

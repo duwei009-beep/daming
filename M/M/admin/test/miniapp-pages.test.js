@@ -15,6 +15,7 @@ const defaultGlobalData = {
   apiBase: 'http://127.0.0.1:3000/api/miniapp',
   staticAssetBase: 'http://127.0.0.1:3000/uploads/static',
   quizConfigApi: '',
+  loginConfigApi: 'http://127.0.0.1:3000/api/miniapp/login-config',
   atlasConfigApi: '',
   mineConfigApi: ''
 }
@@ -233,6 +234,41 @@ test('login page signs in with WeChat phone authorization', async () => {
   } finally {
     wx.request = originalRequest
     global.setTimeout = originalSetTimeout
+  }
+})
+
+test('login page applies backend configurable background', async () => {
+  const originalRequest = wx.request
+  wx.request = options => {
+    if (String(options.url || '').includes('/login-config')) {
+      options.success && options.success({
+        statusCode: 200,
+        data: {
+          code: 0,
+          data: {
+            pageImages: {
+              backgroundImage: '/uploads/static/assets/images/login/custom-login-bg.jpg'
+            }
+          }
+        }
+      })
+      return
+    }
+    originalRequest(options)
+  }
+
+  try {
+    requireFresh(path.join(projectRoot, 'subpkg', 'login', 'login.js'))
+    const page = makePageInstance(pageDefinition)
+    page.onLoad({})
+    await new Promise(resolve => setImmediate(resolve))
+
+    assert.equal(
+      page.data.assets.backgroundImage,
+      'http://127.0.0.1:3000/uploads/static/assets/images/login/custom-login-bg.jpg'
+    )
+  } finally {
+    wx.request = originalRequest
   }
 })
 

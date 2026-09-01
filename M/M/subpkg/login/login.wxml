@@ -1,16 +1,7 @@
 <view class="login-page" style="{{deviceStyle}}">
+  <image class="login-background" src="{{assets.backgroundImage}}" mode="aspectFill"></image>
   <view class="login-back" style="top: {{statusBarHeight + 16}}px;" bindtap="goBack" aria-role="button" aria-label="返回">
     <view class="login-back-arrow"></view>
-  </view>
-  <view class="cloud cloud-left"></view>
-  <view class="cloud cloud-right"></view>
-  <view class="tower"></view>
-  <view class="mountain mountain-left"></view>
-  <view class="mountain mountain-right"></view>
-  <view class="crane">
-    <view class="crane-body"></view>
-    <view class="crane-wing wing-left"></view>
-    <view class="crane-wing wing-right"></view>
   </view>
 
   <view class="login-content" style="padding-top: {{statusBarHeight + 118}}px;">

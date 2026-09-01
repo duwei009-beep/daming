@@ -36,6 +36,11 @@ const normalizeAtlasDetailBasicInfo = rows => {
 }
 
 const emptyConfig = () => ({
+  login: {
+    pageImages: {
+      backgroundImage: '/uploads/static/assets/images/login/login-page-bg.jpg'
+    }
+  },
   quiz: {
     landing: { stats: [] },
     answerPage: { optionGridStyle: {}, actionStyle: {} },
@@ -412,6 +417,7 @@ createApp({
         { key: 'logs', label: '操作日志', icon: '志', group: '审计' }
       ],
       settingTabs: [
+        { key: 'login', label: '登录页' },
         { key: 'atlas', label: '图鉴页' },
         { key: 'quiz', label: '测试页' },
         { key: 'reveal', label: '身份揭晓页' },
@@ -420,6 +426,9 @@ createApp({
         { key: 'legal', label: '协议配置' },
         { key: 'qrcode', label: '二维码' },
         { key: 'upload', label: '图片上传' }
+      ],
+      loginPageImageFields: [
+        { key: 'backgroundImage', label: '登录页背景图' }
       ],
       quizLandingImageFields: [
         { key: 'backgroundImage', label: '首页背景图' },
@@ -1165,6 +1174,15 @@ createApp({
         identityCards: ensureArray((next.quiz || {}).identityCards)
       }
 
+      next.login = {
+        ...base.login,
+        ...(next.login || {}),
+        pageImages: {
+          ...base.login.pageImages,
+          ...(((next.login || {}).pageImages) || {})
+        }
+      }
+
       const legacyDetailPageImages = Object.values((next.details || {}))
         .map(item => ensurePlainObject((item || {}).pageImages))
         .find(pageImages => Object.keys(pageImages).length) || {}
@@ -1405,6 +1423,7 @@ createApp({
 
     async saveCurrentSettings() {
       const map = {
+        login: this.saveLogin,
         quiz: this.saveQuiz,
         atlas: this.saveAtlas,
         detail: this.saveDetail,
@@ -1416,6 +1435,20 @@ createApp({
         upload: async () => this.notify('图片上传不需要单独保存')
       }
       await (map[this.settingsPanel] || this.saveAtlas).call(this)
+    },
+
+    async saveLogin() {
+      try {
+        this.config.login = await this.request('/api/admin/login', {
+          method: 'PUT',
+          body: JSON.stringify(this.config.login)
+        })
+        this.recordLog('系统配置', '保存登录页配置')
+        await this.saveManagement({ silent: true })
+        this.notify('登录页配置已保存')
+      } catch (error) {
+        this.notify(error.message, 'error')
+      }
     },
 
     async saveQuiz() {

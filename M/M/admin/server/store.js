@@ -117,6 +117,7 @@ const mergeResultProfiles = (baseProfiles = {}, overrideProfiles = {}) => {
 const mergeConfig = (base, override = {}) => ({
   ...base,
   ...override,
+  login: mergeDeep(base.login || {}, override.login || {}),
   quiz: mergeQuizConfig(base.quiz, override.quiz),
   atlas: {
     ...base.atlas,
