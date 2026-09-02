@@ -187,6 +187,7 @@ page {
 
 .phone-login-action {
   position: relative;
+  z-index: 6;
   left: 50%;
   width: 700rpx;
   height: 192rpx;
@@ -196,7 +197,7 @@ page {
 
 .phone-login-button-image {
   position: absolute;
-  z-index: 1;
+  z-index: 0;
   left: 0;
   top: 0;
   width: 100%;
@@ -207,7 +208,7 @@ page {
 
 .phone-login-button {
   position: absolute;
-  z-index: 2;
+  z-index: 1;
   left: 0;
   top: 0;
   width: 100%;
@@ -224,6 +225,7 @@ page {
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
 }
 
 .phone-login-button::after {
