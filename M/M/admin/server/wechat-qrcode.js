@@ -2,21 +2,7 @@ const fs = require('fs/promises')
 const path = require('path')
 const https = require('https')
 const crypto = require('crypto')
-
-const requestJson = url => new Promise((resolve, reject) => {
-  https.get(url, response => {
-    const chunks = []
-    response.on('data', chunk => chunks.push(chunk))
-    response.on('end', () => {
-      try {
-        const body = Buffer.concat(chunks).toString('utf8')
-        resolve(JSON.parse(body))
-      } catch (error) {
-        reject(error)
-      }
-    })
-  }).on('error', reject)
-})
+const { getAccessToken } = require('./wechat-auth')
 
 const postJsonForBuffer = (url, payload) => new Promise((resolve, reject) => {
   const body = Buffer.from(JSON.stringify(payload))
@@ -41,17 +27,6 @@ const postJsonForBuffer = (url, payload) => new Promise((resolve, reject) => {
   request.write(body)
   request.end()
 })
-
-const getAccessToken = async ({ appId, appSecret }) => {
-  const url = 'https://api.weixin.qq.com/cgi-bin/token'
-    + `?grant_type=client_credential&appid=${encodeURIComponent(appId)}`
-    + `&secret=${encodeURIComponent(appSecret)}`
-  const payload = await requestJson(url)
-  if (!payload.access_token) {
-    throw new Error(payload.errmsg || 'Failed to get WeChat access token')
-  }
-  return payload.access_token
-}
 
 const createPosterQrcode = async ({
   config,

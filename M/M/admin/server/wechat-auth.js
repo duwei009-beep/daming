@@ -70,6 +70,20 @@ const assertWechatOk = (payload, fallbackMessage) => {
   }
 }
 
+const isInvalidAccessTokenPayload = payload => {
+  const errcode = Number(payload && payload.errcode)
+  const errmsg = String((payload && payload.errmsg) || '')
+  return [40001, 40014, 41001, 42001].includes(errcode)
+    || /access_token/i.test(errmsg)
+}
+
+const clearAccessTokenCache = ({ appId, appSecret } = {}) => {
+  const cacheKey = appId && appSecret ? `${appId}:${appSecret}` : ''
+  if (!cacheKey || accessTokenCache.key === cacheKey) {
+    accessTokenCache = { key: '', token: '', expiresAt: 0 }
+  }
+}
+
 const code2Session = async ({ appId, appSecret, loginCode }) => {
   assertCredentials({ appId, appSecret })
   if (!loginCode) throw new Error('缺少微信登录凭证')
@@ -89,21 +103,24 @@ const code2Session = async ({ appId, appSecret, loginCode }) => {
   }
 }
 
-const getAccessToken = async ({ appId, appSecret }) => {
+const getAccessToken = async ({ appId, appSecret, forceRefresh = false }) => {
   assertCredentials({ appId, appSecret })
   const cacheKey = `${appId}:${appSecret}`
   if (
-    accessTokenCache.key === cacheKey
+    !forceRefresh
+    && accessTokenCache.key === cacheKey
     && accessTokenCache.token
     && accessTokenCache.expiresAt > Date.now()
   ) {
     return accessTokenCache.token
   }
 
-  const url = 'https://api.weixin.qq.com/cgi-bin/token'
-    + `?grant_type=client_credential&appid=${encodeURIComponent(appId)}`
-    + `&secret=${encodeURIComponent(appSecret)}`
-  const payload = await requestJson(url)
+  const payload = await postJson('https://api.weixin.qq.com/cgi-bin/stable_token', {
+    grant_type: 'client_credential',
+    appid: appId,
+    secret: appSecret,
+    force_refresh: Boolean(forceRefresh)
+  })
   assertWechatOk(payload, '微信 access_token 获取失败')
   if (!payload.access_token) throw new Error('微信 access_token 获取失败')
 
@@ -117,11 +134,23 @@ const getAccessToken = async ({ appId, appSecret }) => {
 
 const getPhoneNumber = async ({ appId, appSecret, phoneCode }) => {
   if (!phoneCode) throw new Error('缺少手机号授权凭证')
-  const accessToken = await getAccessToken({ appId, appSecret })
-  const payload = await postJson(
-    `https://api.weixin.qq.com/wxa/business/getuserphonenumber?access_token=${encodeURIComponent(accessToken)}`,
-    { code: phoneCode }
-  )
+  let payload = null
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const accessToken = await getAccessToken({
+      appId,
+      appSecret,
+      forceRefresh: attempt > 0
+    })
+    payload = await postJson(
+      `https://api.weixin.qq.com/wxa/business/getuserphonenumber?access_token=${encodeURIComponent(accessToken)}`,
+      { code: phoneCode }
+    )
+    if (attempt === 0 && isInvalidAccessTokenPayload(payload)) {
+      clearAccessTokenCache({ appId, appSecret })
+      continue
+    }
+    break
+  }
   assertWechatOk(payload, '微信手机号授权失败')
   const phoneInfo = payload.phone_info || {}
   const phoneNumber = phoneInfo.purePhoneNumber || phoneInfo.phoneNumber || ''
