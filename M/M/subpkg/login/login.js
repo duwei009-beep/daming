@@ -7,6 +7,7 @@ const {
 } = require('../../services/auth')
 const { loadLoginConfig } = require('../../services/login-config')
 const { assetUrl } = require('../../utils/assets')
+const { commitPendingQuizResult } = require('../../services/pending-quiz-result')
 
 const QUIZ_AUTOSTART_KEY = 'ming_quiz_autostart'
 const DEFAULT_REDIRECT = '/pages/quiz/quiz'
@@ -54,6 +55,7 @@ Page({
   onLoad(options = {}) {
     this.redirectUrl = normalizeRedirect(options.redirect)
     this.shouldAutoStart = isTruthy(options.autostart)
+    this.shouldBindQuizResult = isTruthy(options.bindQuizResult)
     this.applyLayout()
     this.loadBackendConfig()
 
@@ -131,6 +133,21 @@ Page({
         loading: false,
         loggedPhone: maskPhone(synced.phone || synced.boundPhone)
       })
+
+      if (this.shouldBindQuizResult) {
+        try {
+          await commitPendingQuizResult(synced)
+        } catch (error) {
+          console.warn('登录后保存测验身份失败', error)
+          this.setData({
+            error: error && error.message ? error.message : '身份保存失败，请返回重试',
+            loading: false
+          })
+          wx.showToast({ title: '身份保存失败，请返回重试', icon: 'none' })
+          return
+        }
+      }
+
       wx.showToast({ title: '登录成功', icon: 'success' })
       setTimeout(() => this.returnAfterLogin(), 420)
     } catch (error) {

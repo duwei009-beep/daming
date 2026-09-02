@@ -1,5 +1,10 @@
 const { assetUrl } = require('../../utils/assets')
 const { getDeviceLayout } = require('../../utils/layout')
+const {
+  getStoredProfile,
+  hasWechatPhoneLogin
+} = require('../../services/auth')
+const { commitPendingQuizResult } = require('../../services/pending-quiz-result')
 
 const pageAssets = {
   revealBg: assetUrl('/subpkg/assets/images/quiz/quiz-reveal-bg.jpg'),
@@ -11,6 +16,7 @@ const MATCHING_DURATION_MS = 2600
 const COMPLETE_DURATION_MS = 1100
 const FLASH_DURATION_MS = 460
 const AUTO_REVEAL_ENABLED = false
+const LOGIN_PAGE = '/subpkg/login/login'
 const isTruthyFlag = value => ['1', 'true', 'yes'].includes(String(value || '').toLowerCase())
 
 Page({
@@ -47,6 +53,7 @@ Page({
     const layout = getDeviceLayout()
     const type = query.type || wx.getStorageSync('ming_profile_type') || 'bright'
     this.previewStay = isTruthyFlag(query.stay || query.hold || query.debug)
+    this.autoRevealAfterLogin = isTruthyFlag(query.autoReveal)
     this.setData({
       statusBarHeight: layout.statusBarHeight,
       navigationHeight: layout.navigationHeight,
@@ -57,6 +64,12 @@ Page({
 
     if (query.stage === 'complete' || isTruthyFlag(query.complete)) {
       this.enterCompleteStage()
+      if (this.autoRevealAfterLogin) {
+        this.resultTimer = setTimeout(() => {
+          this.resultTimer = null
+          this.revealNow()
+        }, 180)
+      }
       return
     }
 
@@ -107,13 +120,37 @@ Page({
     }, COMPLETE_DURATION_MS)
   },
 
-  revealNow() {
+  async revealNow() {
     if (!this.data.isComplete || this.data.stage === 'flash') return
+    if (this.revealSubmitting) return
     if (this.resultTimer) {
       clearTimeout(this.resultTimer)
       this.resultTimer = null
     }
     const type = this.data.type
+    const profile = getStoredProfile()
+    if (!hasWechatPhoneLogin(profile)) {
+      const redirect = encodeURIComponent(`/subpkg/reveal/reveal?type=${encodeURIComponent(type)}&complete=1&autoReveal=1`)
+      wx.navigateTo({
+        url: `${LOGIN_PAGE}?redirect=${redirect}&from=reveal&bindQuizResult=1`,
+        fail: () => wx.showToast({ title: '请先登录后再揭晓身份', icon: 'none' })
+      })
+      return
+    }
+
+    this.revealSubmitting = true
+    wx.showLoading({ title: '正在保存身份' })
+    try {
+      await commitPendingQuizResult(profile, { type })
+    } catch (error) {
+      console.warn('保存揭晓身份失败', error)
+      wx.hideLoading()
+      wx.showToast({ title: '身份保存失败，请稍后重试', icon: 'none' })
+      this.revealSubmitting = false
+      return
+    }
+    wx.hideLoading()
+    this.revealSubmitting = false
     this.setData({
       stage: 'flash',
       stageClass: 'is-flash',

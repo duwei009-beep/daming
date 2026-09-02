@@ -30,6 +30,7 @@ global.wx = {
   getDeviceInfo: () => ({ platform: 'devtools' }),
   getStorageSync: key => storage.get(key),
   setStorageSync: (key, value) => storage.set(key, value),
+  removeStorageSync: key => storage.delete(key),
   getWindowInfo: () => ({
     windowWidth: 375,
     windowHeight: 812,
@@ -43,6 +44,7 @@ global.wx = {
     data: { code: 0, data: {} }
   }),
   navigateTo: options => navigations.push({ type: 'navigateTo', ...options }),
+  redirectTo: options => navigations.push({ type: 'redirectTo', ...options }),
   switchTab: options => navigations.push({ type: 'switchTab', ...options }),
   navigateBack: options => {
     navigations.push({ type: 'navigateBack', ...options })
@@ -139,7 +141,7 @@ test('app and every registered page/component module initialize without runtime 
   }
 })
 
-test('quiz flow starts, records all answers and opens the reveal page', async () => {
+test('quiz flow starts without login, stores pending result and opens the reveal page', async () => {
   seedAuthorizedProfile()
   requireFresh(path.join(projectRoot, 'pages', 'quiz', 'quiz.js'))
   const page = makePageInstance(pageDefinition)
@@ -163,24 +165,24 @@ test('quiz flow starts, records all answers and opens the reveal page', async ()
   ))
   assert.ok(revealNavigation)
   assert.ok(storage.get('ming_profile_type'))
-  const records = storage.get('dm_test_records')
-  assert.equal(records.length, 1)
-  assert.equal(records[0].answerCount, questionCount)
+  assert.equal(storage.get('dm_test_records'), undefined)
+  const pending = storage.get('ming_pending_quiz_result')
+  assert.ok(pending)
+  assert.equal(pending.answerCount, questionCount)
 })
 
-test('quiz requires WeChat phone login before starting', async () => {
+test('quiz does not require WeChat phone login before starting', async () => {
   requireFresh(path.join(projectRoot, 'pages', 'quiz', 'quiz.js'))
   const page = makePageInstance(pageDefinition)
   page.onShow()
   await page.startQuiz()
 
-  assert.equal(page.data.started, false)
+  assert.equal(page.data.started, true)
   const loginNavigation = navigations.find(item => (
     item.type === 'navigateTo'
     && item.url.startsWith('/subpkg/login/login?')
   ))
-  assert.ok(loginNavigation)
-  assert.match(loginNavigation.url, /autostart=1/)
+  assert.equal(loginNavigation, undefined)
 })
 
 test('login page signs in with WeChat phone authorization', async () => {
@@ -231,6 +233,106 @@ test('login page signs in with WeChat phone authorization', async () => {
       type: 'switchTab',
       url: '/pages/quiz/quiz'
     })
+  } finally {
+    wx.request = originalRequest
+    global.setTimeout = originalSetTimeout
+  }
+})
+
+test('reveal button requires login and phone auth binds the pending quiz result', async () => {
+  storage.set('ming_pending_quiz_result', {
+    recordId: 'tr-pending-1',
+    identityType: 'heroic',
+    identityName: '武职少年',
+    answerCount: 8,
+    answers: [{ questionId: 'q1', question: '第一题', answer: '甲', type: 'heroic' }],
+    result: {
+      type: 'heroic',
+      title: '武职少年',
+      avatar: '/assets/images/quiz/identity-heroic.png',
+      matchPercent: 88
+    },
+    source: 'quiz-page'
+  })
+
+  requireFresh(path.join(projectRoot, 'subpkg', 'reveal', 'reveal.js'))
+  const revealPage = makePageInstance(pageDefinition)
+  revealPage.onLoad({ type: 'heroic', complete: '1' })
+  await revealPage.revealNow()
+
+  const loginNavigation = navigations.pop()
+  assert.equal(loginNavigation.type, 'navigateTo')
+  assert.match(loginNavigation.url, /^\/subpkg\/login\/login\?/)
+  assert.match(loginNavigation.url, /bindQuizResult=1/)
+
+  const originalRequest = wx.request
+  const originalSetTimeout = global.setTimeout
+  const requests = []
+  wx.request = options => {
+    requests.push(options.url)
+    if (String(options.url || '').includes('/users/login')) {
+      options.success && options.success({
+        statusCode: 200,
+        data: {
+          code: 0,
+          data: {
+            id: 'openid-phone-user',
+            openid: 'openid-phone-user',
+            phone: '13900001111',
+            boundPhone: '13900001111',
+            name: '微信测试用户',
+            nickname: '微信测试用户',
+            avatar: 'http://127.0.0.1:3000/uploads/wechat-avatar.png',
+            avatarUrl: 'http://127.0.0.1:3000/uploads/wechat-avatar.png',
+            wechatAuthorizedAt: '2026-09-01 10:30',
+            phoneAuthorizedAt: '2026-09-01 10:30',
+            authSource: 'wechat'
+          }
+        }
+      })
+      return
+    }
+    if (String(options.url || '').includes('/test-records')) {
+      assert.equal(options.data.identityType, 'heroic')
+      assert.equal(options.data.userId, 'openid-phone-user')
+      assert.equal(options.data.phone, '13900001111')
+      assert.equal(options.data.avatar, 'http://127.0.0.1:3000/uploads/wechat-avatar.png')
+      options.success && options.success({
+        statusCode: 200,
+        data: { code: 0, data: { id: options.data.recordId } }
+      })
+      return
+    }
+    originalRequest(options)
+  }
+  global.setTimeout = (callback) => {
+    callback()
+    return 0
+  }
+
+  try {
+    requireFresh(path.join(projectRoot, 'subpkg', 'login', 'login.js'))
+    const loginPage = makePageInstance(pageDefinition)
+    loginPage.onLoad({
+      redirect: encodeURIComponent('/subpkg/reveal/reveal?type=heroic&complete=1&autoReveal=1'),
+      bindQuizResult: '1'
+    })
+    await loginPage.handlePhoneLogin({
+      detail: {
+        errMsg: 'getPhoneNumber:ok',
+        code: 'mock-phone-code'
+      }
+    })
+
+    assert.equal(storage.get('ming_pending_quiz_result'), undefined)
+    assert.ok(requests.some(url => String(url).includes('/users/login')))
+    assert.ok(requests.some(url => String(url).includes('/test-records')))
+    const records = storage.get('dm_test_records')
+    assert.equal(records.length, 1)
+    assert.equal(records[0].identityType, 'heroic')
+    const returnNavigation = navigations.pop()
+    assert.equal(returnNavigation.type, 'redirectTo')
+    assert.equal(returnNavigation.url, '/subpkg/reveal/reveal?type=heroic&complete=1&autoReveal=1')
   } finally {
     wx.request = originalRequest
     global.setTimeout = originalSetTimeout

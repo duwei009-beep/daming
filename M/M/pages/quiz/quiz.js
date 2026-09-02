@@ -1,13 +1,10 @@
 const { landing, answerPage, questions, identityCards } = require('../../data/quiz')
 const { assetUrl, withAssetUrls } = require('../../utils/assets')
 const { loadQuizConfig } = require('../../services/quiz-config')
-const { syncTestRecord } = require('../../services/test-record-sync')
+const { savePendingQuizResult } = require('../../services/pending-quiz-result')
 const { createEventId, trackEvent } = require('../../services/analytics')
 const { getHeaderMetrics } = require('../../utils/layout')
-const {
-  getStoredProfile,
-  hasWechatPhoneLogin
-} = require('../../services/auth')
+const { getStoredProfile } = require('../../services/auth')
 
 const landingView = withAssetUrls(landing)
 const answerPageView = withAssetUrls(answerPage)
@@ -32,7 +29,6 @@ const limitedRewardView = withAssetUrls({
 })
 
 const QUIZ_AUTOSTART_KEY = 'ming_quiz_autostart'
-const LOGIN_PAGE = '/subpkg/login/login'
 
 const pad = value => String(value).padStart(2, '0')
 
@@ -380,24 +376,7 @@ Page({
 
   async startQuiz() {
     this.clearAutoNextTimer()
-    const authorized = await this.ensureQuizAuthorization()
-    if (!authorized) return
     this.beginQuizFlow()
-  },
-
-  async ensureQuizAuthorization() {
-    const profile = getStoredProfile()
-    if (hasWechatPhoneLogin(profile)) {
-      this.currentUser = profile
-      return true
-    }
-
-    const redirect = encodeURIComponent('/pages/quiz/quiz')
-    wx.navigateTo({
-      url: `${LOGIN_PAGE}?redirect=${redirect}&autostart=1&from=quiz`,
-      fail: () => wx.showToast({ title: '请先登录后再开始测试', icon: 'none' })
-    })
-    return false
   },
 
   beginQuizFlow() {
@@ -474,7 +453,7 @@ Page({
         metadata: { answerCount: answers.length }
       })
       wx.setStorageSync('ming_profile_type', finalType)
-      this.reportTestRecord(finalType, answers)
+      this.savePendingTestRecord(finalType, answers)
       wx.navigateTo({ url: '/subpkg/reveal/reveal?type=' + finalType })
       return
     }
@@ -537,7 +516,7 @@ Page({
     return fallbackPickType(answers)
   },
 
-  reportTestRecord(finalType, answers) {
+  buildTestRecord(finalType, answers) {
     const user = this.currentUser || getStoredProfile()
     const identity = (this.data.identityCards || []).find(item => item.type === finalType) || {}
     const identityName = identity.title || identity.name || finalType
@@ -557,7 +536,7 @@ Page({
       }
     })
 
-    syncTestRecord({
+    return {
       recordId: `tr-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
       userId: user.id || '',
       openid: user.openid || '',
@@ -567,7 +546,8 @@ Page({
       phone: user.boundPhone || user.phone || '',
       identityType: finalType,
       identityName,
-      avatar: identity.image || '',
+      avatar: user.avatar || user.avatarUrl || '',
+      avatarUrl: user.avatar || user.avatarUrl || '',
       outfit: primaryOutfit.name || identity.costume || '马面裙',
       feature: (Array.isArray(identity.keywords) && identity.keywords.length)
         ? identity.keywords.join('，')
@@ -590,9 +570,12 @@ Page({
         matchPercent
       },
       source: 'quiz-page'
-    }).catch(error => {
-      console.warn('同步测试记录失败', error)
-    })
+    }
+  },
+
+  savePendingTestRecord(finalType, answers) {
+    const record = this.buildTestRecord(finalType, answers)
+    savePendingQuizResult(record)
   },
 
   returnQuizHome() {
