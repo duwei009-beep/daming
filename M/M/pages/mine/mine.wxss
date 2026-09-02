@@ -356,6 +356,10 @@
   background: rgba(255, 248, 232, 0.44);
 }
 
+.favorite-empty-full {
+  grid-column: 1 / -1;
+}
+
 .records-section {
   min-height: 211rpx;
 }

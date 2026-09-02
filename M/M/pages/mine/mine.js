@@ -52,6 +52,11 @@ const INVALID_RECORD_STATUSES = ['无效', '已删除', '取消']
 
 const cleanText = value => String(value || '').trim()
 
+const emptyPrivateRecords = records => (Array.isArray(records) ? records : []).map(item => ({
+  ...item,
+  desc: ''
+}))
+
 const getIdentityTypeFromRecord = record => cleanText(
   record && (record.identityType || record.type || record.resultType || ((record.result || {}).type))
 )
@@ -123,17 +128,18 @@ Page({
     navHeight: 132,
     viewportHeight: 667,
     safeBottom: 0,
+    isLoggedIn: false,
     user: {
       name: '未登录',
       avatar: DEFAULT_AVATAR,
-      identity: '暂未获得',
+      identity: '',
       favoriteCount: 0
     },
     favorites: [],
     records: [
       {
         title: '身份图鉴',
-        desc: '已解锁 0 个身份',
+        desc: '',
         icon: 'identity',
         iconImage: assetUrl('/assets/images/mine/mine-identity-pill-icon.png'),
         bgClass: 'identity-bg',
@@ -142,7 +148,7 @@ Page({
       },
       {
         title: '浏览历史',
-        desc: '最近浏览 12 条',
+        desc: '',
         icon: 'history',
         iconImage: assetUrl('/assets/images/mine/mine-record-history-icon.png'),
         bgClass: 'history-bg',
@@ -151,7 +157,7 @@ Page({
       },
       {
         title: '测试记录',
-        desc: '已完成 6 次测试',
+        desc: '',
         icon: 'test',
         iconImage: assetUrl('/assets/images/mine/mine-record-test-icon.png'),
         bgClass: 'test-bg',
@@ -262,6 +268,17 @@ Page({
   },
 
   syncFavorites() {
+    if (!hasWechatPhoneLogin(getStoredProfile())) {
+      this.setData({
+        favorites: [],
+        user: {
+          ...this.data.user,
+          favoriteCount: 0
+        }
+      })
+      return
+    }
+
     const favorites = readFavorites()
     this.setData({
       favorites: favorites.slice(0, 3),
@@ -276,13 +293,18 @@ Page({
     const storedProfile = getStoredProfile()
     if (!hasWechatPhoneLogin(storedProfile)) {
       this.setData({
+        isLoggedIn: false,
+        favorites: [],
+        records: emptyPrivateRecords(this.data.records),
         user: {
           ...this.data.user,
           id: '',
           openid: '',
           name: '未登录',
           nickname: '未登录',
-          avatar: this.data.user.avatar || DEFAULT_AVATAR
+          avatar: DEFAULT_AVATAR,
+          identity: '',
+          favoriteCount: 0
         }
       })
       return
@@ -290,6 +312,7 @@ Page({
 
     const displayName = storedProfile.name || storedProfile.nickname || maskPhone(storedProfile.phone || storedProfile.boundPhone) || '已登录'
     this.setData({
+      isLoggedIn: true,
       user: {
         ...this.data.user,
         ...storedProfile,
@@ -301,6 +324,14 @@ Page({
   },
 
   updateHistoryCount() {
+    if (!hasWechatPhoneLogin(getStoredProfile())) {
+      const records = (this.data.records || []).map(item => (
+        item.action === 'history' ? { ...item, desc: '' } : item
+      ))
+      this.setData({ records })
+      return
+    }
+
     const count = getBrowseHistoryCount()
     const records = (this.data.records || []).map(item => (
       item.action === 'history'
@@ -311,6 +342,14 @@ Page({
   },
 
   updateTestRecordCount() {
+    if (!hasWechatPhoneLogin(getStoredProfile())) {
+      const records = (this.data.records || []).map(item => (
+        item.action === 'quiz' ? { ...item, desc: '' } : item
+      ))
+      this.setData({ records })
+      return
+    }
+
     const count = getTestRecordCount()
     const records = (this.data.records || []).map(item => (
       item.action === 'quiz'
@@ -321,6 +360,20 @@ Page({
   },
 
   updateIdentityCollectionCount() {
+    if (!hasWechatPhoneLogin(getStoredProfile())) {
+      const records = (this.data.records || []).map(item => (
+        item.action === 'identity' ? { ...item, desc: '' } : item
+      ))
+      this.setData({
+        records,
+        user: {
+          ...this.data.user,
+          identity: ''
+        }
+      })
+      return
+    }
+
     const testRecords = readTestRecords()
     const unlocked = new Set(
       testRecords
@@ -373,7 +426,17 @@ Page({
     })
   },
 
+  requireLogin(redirect) {
+    if (hasWechatPhoneLogin(getStoredProfile())) return false
+    wx.navigateTo({
+      url: `/subpkg/login/login?redirect=${encodeURIComponent(redirect || '/pages/mine/mine')}&from=mine`,
+      fail: () => wx.showToast({ title: '请先登录后查看', icon: 'none' })
+    })
+    return true
+  },
+
   goFavorites() {
+    if (this.requireLogin('/subpkg/favorites/favorites')) return
     this.navigateToPage({ url: '/subpkg/favorites/favorites', title: '我的收藏' })
   },
 
@@ -389,6 +452,7 @@ Page({
     const action = String(event.currentTarget.dataset.action || '').trim()
     const route = RECORD_ROUTES[action]
     if (route) {
+      if (this.requireLogin(route.url)) return
       this.navigateToPage(route)
       return
     }

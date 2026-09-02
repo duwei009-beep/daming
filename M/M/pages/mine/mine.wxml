@@ -41,18 +41,20 @@
         <text>编辑个人资料</text>
         <text class="profile-arrow"></text>
       </view>
-      <view class="profile-pill identity-pill">
-        <image
-          class="pill-image identity-icon"
-          src="{{assets.identityPillIcon}}"
-          mode="aspectFit"
-        ></image>
-        <text>获得身份：{{user.identity}}</text>
-      </view>
-      <view class="profile-pill favorite-pill">
-        <text class="pill-icon star">★</text>
-        <text>已收藏 {{user.favoriteCount}} 件</text>
-      </view>
+      <block wx:if="{{isLoggedIn}}">
+        <view class="profile-pill identity-pill">
+          <image
+            class="pill-image identity-icon"
+            src="{{assets.identityPillIcon}}"
+            mode="aspectFit"
+          ></image>
+          <text>获得身份：{{user.identity}}</text>
+        </view>
+        <view class="profile-pill favorite-pill">
+          <text class="pill-icon star">★</text>
+          <text>已收藏 {{user.favoriteCount}} 件</text>
+        </view>
+      </block>
     </view>
   </view>
 
@@ -70,7 +72,7 @@
     </view>
 
     <view class="favorite-content">
-      <view class="favorite-summary">
+      <view wx:if="{{isLoggedIn}}" class="favorite-summary">
         <view class="summary-icon">
           <image
             class="summary-icon-img"
@@ -98,8 +100,8 @@
         <image class="favorite-img" src="{{item.image}}" mode="aspectFit" lazy-load="{{true}}"></image>
         <text>{{item.name}}</text>
       </view>
-      <view wx:if="{{!favorites.length}}" class="favorite-empty" catchtap="goFavorites">
-        <text>暂无收藏，去图鉴看看</text>
+      <view wx:if="{{!favorites.length}}" class="favorite-empty {{isLoggedIn ? '' : 'favorite-empty-full'}}" catchtap="goFavorites">
+        <text>{{isLoggedIn ? '暂无收藏，去图鉴看看' : '登录后查看收藏'}}</text>
       </view>
     </view>
   </view>
@@ -136,7 +138,7 @@
         ></image>
         <view class="record-copy">
           <text class="record-title">{{item.title}}</text>
-          <text class="record-desc">{{item.desc}}</text>
+          <text wx:if="{{item.desc}}" class="record-desc">{{item.desc}}</text>
         </view>
       </view>
     </view>

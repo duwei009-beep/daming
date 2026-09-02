@@ -633,6 +633,44 @@ test('mine profile stacks favorite pill and shows latest acquired identity', () 
   assert.equal(minePage.data.records.find(item => item.action === 'identity').desc, '已解锁 2 个身份')
 })
 
+test('mine page keeps private data empty before login', () => {
+  storage.set('ming_profile_type', 'heroic')
+  storage.set('dm_favorites', [
+    { id: 'mamian', name: '马面裙', image: '/uploads/quiz/questions/q01-a.jpg' }
+  ])
+  storage.set('dm_browse_history', [
+    { id: 'mamian', name: '马面裙', visitedAt: Date.now() }
+  ])
+  storage.set('dm_test_records', [
+    {
+      id: 'record-local',
+      identityType: 'zhonggong_huanghou',
+      identityName: '中宫皇后',
+      status: '已完成',
+      createdAt: '2026-09-01 10:00'
+    }
+  ])
+
+  const markup = fs.readFileSync(path.join(projectRoot, 'pages', 'mine', 'mine.wxml'), 'utf8')
+  assert.match(markup, /wx:if="\{\{isLoggedIn\}\}"[\s\S]*?class="profile-pill identity-pill"/)
+  assert.match(markup, /wx:if="\{\{isLoggedIn\}\}" class="favorite-summary"/)
+  assert.match(markup, /wx:if="\{\{item\.desc\}\}" class="record-desc"/)
+
+  requireFresh(path.join(projectRoot, 'pages', 'mine', 'mine.js'))
+  const minePage = makePageInstance(pageDefinition)
+  minePage.onShow()
+
+  assert.equal(minePage.data.isLoggedIn, false)
+  assert.equal(minePage.data.user.identity, '')
+  assert.equal(minePage.data.user.favoriteCount, 0)
+  assert.deepEqual(minePage.data.favorites, [])
+  assert.deepEqual(minePage.data.records.map(item => item.desc), ['', '', ''])
+
+  minePage.goFavorites()
+  assert.equal(navigations[0].type, 'navigateTo')
+  assert.match(navigations[0].url, /^\/subpkg\/login\/login\?/)
+})
+
 test('settings page uses left labels, right-aligned values and readonly logged-in phone', async () => {
   seedAuthorizedProfile()
   const markup = fs.readFileSync(path.join(projectRoot, 'subpkg', 'settings', 'settings.wxml'), 'utf8')
@@ -661,6 +699,7 @@ test('settings page uses left labels, right-aligned values and readonly logged-i
 })
 
 test('mine identity entry opens the identity gallery', () => {
+  seedAuthorizedProfile()
   requireFresh(path.join(projectRoot, 'pages', 'mine', 'mine.js'))
   const minePage = makePageInstance(pageDefinition)
   minePage.handleRecord({ currentTarget: { dataset: { action: 'identity' } } })
