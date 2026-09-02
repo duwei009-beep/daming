@@ -157,6 +157,20 @@ test('database user profile form stores signature as a first-class user field', 
   assert.equal(user.signature, '愿看山河')
 })
 
+test('database user list query stays compatible with MySQL only_full_group_by', async () => {
+  const database = new FakeDatabase()
+  const store = new BusinessStore({ database })
+
+  await store.listUsers()
+
+  const query = database.queries.find(entry => /FROM users u/.test(entry.sql))
+  assert.ok(query)
+  assert.doesNotMatch(query.sql, /GROUP BY\s+u\.id/i)
+  assert.match(query.sql, /SELECT user_id, COUNT\(DISTINCT id\) AS quizCount[\s\S]*GROUP BY user_id/i)
+  assert.match(query.sql, /SELECT user_id, COUNT\(DISTINCT id\) AS favoriteCount[\s\S]*GROUP BY user_id/i)
+  assert.match(query.sql, /SELECT t\.name[\s\S]*ORDER BY qr\.created_at DESC[\s\S]*LIMIT 1/i)
+})
+
 test('database reward claim updates round-trip handler and remark fields', async () => {
   const database = new FakeDatabase()
   const store = new BusinessStore({ database })

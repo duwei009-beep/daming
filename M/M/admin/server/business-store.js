@@ -272,21 +272,30 @@ class BusinessStore {
     const rows = await this.database.query(`
       SELECT
         u.*,
-        COUNT(DISTINCT q.id) AS quizCount,
-        COUNT(DISTINCT f.id) AS favoriteCount,
-        COALESCE(t.name, '') AS identity
+        COALESCE(q.quizCount, 0) AS quizCount,
+        COALESCE(f.favoriteCount, 0) AS favoriteCount,
+        COALESCE((
+          SELECT t.name
+          FROM quiz_runs qr
+          LEFT JOIN identity_types t ON t.code = qr.result_identity_code
+          WHERE qr.user_id = u.id AND qr.deleted_at IS NULL AND qr.result_identity_code IS NOT NULL
+          ORDER BY qr.created_at DESC
+          LIMIT 1
+        ), '') AS identity
       FROM users u
-      LEFT JOIN quiz_runs q ON q.user_id = u.id AND q.deleted_at IS NULL
-      LEFT JOIN user_favorites f ON f.user_id = u.id AND f.deleted_at IS NULL
-      LEFT JOIN identity_types t ON t.code = (
-        SELECT qr.result_identity_code
-        FROM quiz_runs qr
-        WHERE qr.user_id = u.id AND qr.deleted_at IS NULL AND qr.result_identity_code IS NOT NULL
-        ORDER BY qr.created_at DESC
-        LIMIT 1
-      )
+      LEFT JOIN (
+        SELECT user_id, COUNT(DISTINCT id) AS quizCount
+        FROM quiz_runs
+        WHERE deleted_at IS NULL
+        GROUP BY user_id
+      ) q ON q.user_id = u.id
+      LEFT JOIN (
+        SELECT user_id, COUNT(DISTINCT id) AS favoriteCount
+        FROM user_favorites
+        WHERE deleted_at IS NULL
+        GROUP BY user_id
+      ) f ON f.user_id = u.id
       WHERE u.deleted_at IS NULL
-      GROUP BY u.id
       ORDER BY COALESCE(u.last_active_at, u.created_at) DESC
       LIMIT 1000
     `)
