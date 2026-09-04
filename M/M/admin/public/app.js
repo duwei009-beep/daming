@@ -2120,7 +2120,7 @@ createApp({
       payload.topSection.title = String(payload.topSection.title || payload.name || payload.id || '').trim()
       payload.topSection.subtitle = String(payload.topSection.subtitle || '').trim()
       payload.topSection.description = String(payload.topSection.description || '').trim()
-      payload.topSection.imageMode = String(payload.topSection.imageMode || 'aspectFill').trim()
+      payload.topSection.imageMode = String(payload.topSection.imageMode || 'aspectFit').trim()
       payload.topSection.tags = String(payload.tagText || '')
         .split(/[，,、\n]/)
         .map(item => item.trim())
@@ -2264,7 +2264,7 @@ createApp({
       if (!keys.includes(this.activeDetailId)) this.activeDetailId = keys[0] || 'mamian'
       const detail = clone(this.config.details[this.activeDetailId] || { id: this.activeDetailId, name: '', topSection: {}, pageImages: {} })
       detail.topSection = {
-        imageMode: 'aspectFill',
+        imageMode: 'aspectFit',
         images: [],
         ...(detail.topSection || {})
       }
@@ -2360,7 +2360,7 @@ createApp({
         subtitle: '',
         tags: [],
         description: '',
-        imageMode: 'aspectFill',
+        imageMode: 'aspectFit',
         images: [],
         ...(draft.topSection || {})
       }
@@ -2510,7 +2510,7 @@ createApp({
         editorDraft.id = id
         editorDraft.name = String(editorDraft.name || editorDraft.topSection.title || id).trim()
         editorDraft.topSection.title = String(editorDraft.topSection.title || editorDraft.name).trim()
-        editorDraft.topSection.imageMode = String(editorDraft.topSection.imageMode || 'aspectFill').trim()
+        editorDraft.topSection.imageMode = String(editorDraft.topSection.imageMode || 'aspectFit').trim()
         editorDraft.modeKey = String(editorDraft.modeKey || '').trim()
         editorDraft.categoryKey = String(editorDraft.categoryKey || '').trim()
         const category = this.atlasItemCategoryOptions.find(item => item.key === editorDraft.categoryKey)
@@ -2619,7 +2619,7 @@ createApp({
       this.config.details[id] = {
         id,
         name: '新图鉴',
-        topSection: { title: '新图鉴', subtitle: '', description: '', imageMode: 'aspectFill', tags: [], images: [] },
+        topSection: { title: '新图鉴', subtitle: '', description: '', imageMode: 'aspectFit', tags: [], images: [] },
         heroImage: '',
         portraitCaption: '服饰复原正面图',
         sealText: '图鉴',
