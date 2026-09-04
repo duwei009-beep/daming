@@ -188,11 +188,11 @@ page {
 .phone-login-action {
   position: relative;
   z-index: 6;
-  left: 50%;
-  width: 700rpx;
-  height: 192rpx;
+  width: 660rpx;
+  height: 181rpx;
+  margin-left: auto;
+  margin-right: auto;
   margin-top: -112rpx;
-  transform: translateX(-50%);
 }
 
 .phone-login-button-image {
@@ -215,13 +215,15 @@ page {
   height: 100%;
   margin: 0;
   padding: 0;
-  border-radius: 0;
+  min-height: 0;
+  border-radius: 92rpx;
   color: transparent;
   background: transparent;
   border: 0;
   box-shadow: none;
+  font-size: 0;
   line-height: 1;
-  overflow: visible;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -230,14 +232,6 @@ page {
 
 .phone-login-button::after {
   border: 0;
-}
-
-.phone-login-button-fallback {
-  position: absolute;
-  width: 1rpx;
-  height: 1rpx;
-  overflow: hidden;
-  opacity: 0;
 }
 
 .phone-login-button-hover {
@@ -371,8 +365,8 @@ page {
   }
 
   .phone-login-action {
-    width: 660rpx;
-    height: 181rpx;
+    width: 640rpx;
+    height: 176rpx;
     margin-top: -88rpx;
   }
 

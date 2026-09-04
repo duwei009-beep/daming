@@ -441,6 +441,17 @@ test('login page applies backend configurable background', async () => {
   }
 })
 
+test('login phone button keeps image centered with full authorization tap layer', () => {
+  const markup = fs.readFileSync(path.join(projectRoot, 'subpkg', 'login', 'login.wxml'), 'utf8')
+  const styles = fs.readFileSync(path.join(projectRoot, 'subpkg', 'login', 'login.wxss'), 'utf8')
+
+  assert.match(markup, /<view class="phone-login-action">\s*<image class="phone-login-button-image"/)
+  assert.match(markup, /open-type="getPhoneNumber"/)
+  assert.doesNotMatch(markup, /phone-login-button-fallback/)
+  assert.match(styles, /\.phone-login-action\s*\{[\s\S]*width: 660rpx;[\s\S]*margin-left: auto;[\s\S]*margin-right: auto;/)
+  assert.match(styles, /\.phone-login-button\s*\{[\s\S]*width: 100%;[\s\S]*height: 100%;[\s\S]*background: transparent;/)
+})
+
 test('home and atlas pages apply backend configurable brand subtitle', async () => {
   const originalRequest = wx.request
   defaultGlobalData.atlasConfigApi = 'http://127.0.0.1:3000/api/miniapp/atlas-config'
