@@ -441,6 +441,50 @@ test('login page applies backend configurable background', async () => {
   }
 })
 
+test('home and atlas pages apply backend configurable brand subtitle', async () => {
+  const originalRequest = wx.request
+  defaultGlobalData.atlasConfigApi = 'http://127.0.0.1:3000/api/miniapp/atlas-config'
+  wx.request = options => {
+    if (String(options.url || '').includes('/atlas-config')) {
+      options.success && options.success({
+        statusCode: 200,
+        data: {
+          code: 0,
+          data: {
+            brandSubtitle: '后台可改顶部标语',
+            modeFilters: [{ key: 'volume_01', label: '皇室服饰', range: '皇室服饰' }],
+            categoryFilters: [{ key: 'category_01', label: '皇帝冠服', parentKey: 'volume_01' }]
+          }
+        }
+      })
+      return
+    }
+    originalRequest(options)
+  }
+
+  try {
+    const homeMarkup = fs.readFileSync(path.join(projectRoot, 'pages', 'index', 'index.wxml'), 'utf8')
+    const atlasMarkup = fs.readFileSync(path.join(projectRoot, 'pages', 'atlas', 'atlas.wxml'), 'utf8')
+    assert.match(homeMarkup, /\{\{brandSubtitle\}\}/)
+    assert.match(atlasMarkup, /\{\{brandSubtitle\}\}/)
+
+    requireFresh(path.join(projectRoot, 'pages', 'index', 'index.js'))
+    const homePage = makePageInstance(pageDefinition)
+    homePage.onLoad()
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(homePage.data.brandSubtitle, '后台可改顶部标语')
+    assert.equal(homePage.onShareTimeline().title, '大明衣冠局：后台可改顶部标语')
+
+    requireFresh(path.join(projectRoot, 'pages', 'atlas', 'atlas.js'))
+    const atlasPage = makePageInstance(pageDefinition)
+    await atlasPage.loadBackendConfig()
+    assert.equal(atlasPage.data.brandSubtitle, '后台可改顶部标语')
+  } finally {
+    wx.request = originalRequest
+    defaultGlobalData.atlasConfigApi = ''
+  }
+})
+
 test('quiz scoring closes the loop from every answer path to a configured result identity', () => {
   const localQuiz = requireFresh(path.join(projectRoot, 'data', 'quiz.js'))
   const adminConfig = JSON.parse(fs.readFileSync(path.join(projectRoot, 'admin', 'data', 'config.json'), 'utf8'))

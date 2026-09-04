@@ -11,7 +11,7 @@
       </view>
       <view class="atlas-brand-subtitle">
         <text class="gold-line"></text>
-        <text>3 分钟看懂明朝服饰</text>
+        <text>{{brandSubtitle}}</text>
         <text class="gold-line"></text>
       </view>
     </view>

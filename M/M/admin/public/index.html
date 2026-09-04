@@ -1162,6 +1162,10 @@
           </div>
 
           <div v-if="settingsPanel === 'atlas'" class="settings-body">
+            <h4>首页/图鉴页顶部文字</h4>
+            <div class="form-grid">
+              <label><span>顶部标语</span><input v-model="config.atlas.brandSubtitle" placeholder="如：3 分钟看懂明朝服饰"></label>
+            </div>
             <h4>图鉴页图片配置</h4>
             <div class="form-grid">
               <image-upload-field v-for="field in atlasPageImageFields" :key="field.key" v-model="config.atlas.pageImages[field.key]" :label="field.label" folder="atlas/page" :upload-handler="uploadAdminFile"></image-upload-field>

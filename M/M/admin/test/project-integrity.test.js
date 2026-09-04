@@ -87,6 +87,8 @@ test('atlas management editor exposes front-end detail content fields', () => {
     'activeAtlasDraft.basicInfo',
     'activeAtlasDraft.sceneText',
     'activeAtlasDraft.structureParts',
+    '首页/图鉴页顶部文字',
+    'config.atlas.brandSubtitle',
     '图鉴详情页通用视觉配置',
     'config.atlas.detailPageImages[field.key]'
   ]) {

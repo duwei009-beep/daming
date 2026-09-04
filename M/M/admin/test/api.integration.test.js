@@ -584,6 +584,7 @@ test('backend API, authorization, persistence and uploads', async (t) => {
     const updatedAtlas = {
       ...atlas.payload.data,
       integrationMarker: 'atlas-ok',
+      brandSubtitle: '接口测试顶部标语',
       detailPageImages: {
         ...((atlas.payload.data || {}).detailPageImages || {}),
         pageBg: '/uploads/static/detail/page/global-bg.png',
@@ -596,6 +597,10 @@ test('backend API, authorization, persistence and uploads', async (t) => {
       body: updatedAtlas
     })
     assert.equal(atlasSave.payload.data.integrationMarker, 'atlas-ok')
+    assert.equal(atlasSave.payload.data.brandSubtitle, '接口测试顶部标语')
+
+    const miniAtlas = await jsonRequest(baseUrl, '/api/miniapp/atlas-config')
+    assert.equal(miniAtlas.payload.data.brandSubtitle, '接口测试顶部标语')
 
     const quiz = await jsonRequest(baseUrl, '/api/admin/quiz', { headers: adminHeaders() })
     const quizSave = await jsonRequest(baseUrl, '/api/admin/quiz', {

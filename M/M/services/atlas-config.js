@@ -1,6 +1,8 @@
 const { atlasConfig: defaultAtlasConfig } = require('../data/atlas-config')
 const { assetUrl, withAssetUrls } = require('../utils/assets')
 
+const DEFAULT_BRAND_SUBTITLE = defaultAtlasConfig.brandSubtitle || '3 分钟看懂明朝服饰'
+
 const request = options => new Promise((resolve, reject) => {
   wx.request({
     ...options,
@@ -172,6 +174,13 @@ const mergeCategoryFilters = (...configs) => {
   return mergedFilters
 }
 
+const mergeBrandSubtitle = (...configs) => {
+  const source = [...configs]
+    .reverse()
+    .find(config => config && typeof config.brandSubtitle === 'string' && config.brandSubtitle.trim())
+  return source ? source.brandSubtitle.trim() : DEFAULT_BRAND_SUBTITLE
+}
+
 const loadAtlasConfig = async () => {
   const app = getApp()
   const globalData = app && app.globalData ? app.globalData : {}
@@ -192,6 +201,7 @@ const loadAtlasConfig = async () => {
   }
 
   return {
+    brandSubtitle: mergeBrandSubtitle(inlineConfig, remoteConfig),
     modeFilters: mergeModeFilters(inlineConfig, remoteConfig),
     categoryFilters: mergeCategoryFilters(inlineConfig, remoteConfig),
     items: mergeAtlasItems(inlineConfig, remoteConfig),
@@ -203,6 +213,7 @@ const loadAtlasConfig = async () => {
 }
 
 module.exports = {
+  DEFAULT_BRAND_SUBTITLE,
   defaultAtlasConfig,
   loadAtlasConfig
 }

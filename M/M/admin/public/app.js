@@ -88,6 +88,7 @@ const emptyConfig = () => ({
     }
   },
   atlas: {
+    brandSubtitle: '3 分钟看懂明朝服饰',
     pageImages: {},
     detailPageImages: {},
     modeFilters: [],
@@ -1238,6 +1239,7 @@ createApp({
       next.atlas = {
         ...base.atlas,
         ...(next.atlas || {}),
+        brandSubtitle: String(((next.atlas || {}).brandSubtitle) || base.atlas.brandSubtitle || '3 分钟看懂明朝服饰').trim() || '3 分钟看懂明朝服饰',
         pageImages: { ...base.atlas.pageImages, ...(((next.atlas || {}).pageImages) || {}) },
         detailPageImages: {
           ...base.atlas.detailPageImages,

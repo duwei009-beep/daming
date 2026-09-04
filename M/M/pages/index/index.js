@@ -1,4 +1,5 @@
 const { costumes: costumeData } = require('../../data/costumes')
+const { DEFAULT_BRAND_SUBTITLE, loadAtlasConfig } = require('../../services/atlas-config')
 const { assetUrl, withAssetUrls } = require('../../utils/assets')
 const { getDeviceLayout } = require('../../utils/layout')
 
@@ -16,6 +17,7 @@ Page({
     statusBarHeight: 44,
     viewportHeight: 667,
     safeBottom: 0,
+    brandSubtitle: DEFAULT_BRAND_SUBTITLE,
     assets: homeAssets,
     recommended: costumes[0],
     costumes: costumes.slice(0, 4),
@@ -43,18 +45,30 @@ Page({
       viewportHeight: layout.viewportHeight,
       safeBottom: layout.safeBottom
     })
+    this.loadBackendConfig()
+  },
+
+  async loadBackendConfig() {
+    try {
+      const config = await loadAtlasConfig()
+      this.setData({
+        brandSubtitle: config.brandSubtitle || DEFAULT_BRAND_SUBTITLE
+      })
+    } catch (error) {
+      console.warn('读取首页顶部标语失败，使用默认文案', error)
+    }
   },
 
   onShareAppMessage() {
     return {
-      title: '3 分钟看懂明朝服饰，测测你的大明身份',
+      title: `${this.data.brandSubtitle || DEFAULT_BRAND_SUBTITLE}，测测你的大明身份`,
       path: '/pages/quiz/quiz'
     }
   },
 
   onShareTimeline() {
     return {
-      title: '大明衣冠局：3 分钟看懂明朝服饰'
+      title: `大明衣冠局：${this.data.brandSubtitle || DEFAULT_BRAND_SUBTITLE}`
     }
   },
 

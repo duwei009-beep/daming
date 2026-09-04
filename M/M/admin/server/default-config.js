@@ -93,6 +93,7 @@ const createDefaultConfig = publicBaseUrl => ({
     identityCards: defaultQuizIdentityCards
   },
   atlas: {
+    brandSubtitle: defaultAtlasConfig.brandSubtitle || '3 分钟看懂明朝服饰',
     modeFilters: defaultAtlasConfig.modeFilters.map(item => ({ ...item })),
     categoryFilters: defaultAtlasConfig.categoryFilters.map(item => ({ ...item })),
     pageImages: {

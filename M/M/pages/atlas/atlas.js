@@ -1,5 +1,6 @@
 ﻿const { costumes } = require('../../data/costumes')
 const {
+  DEFAULT_BRAND_SUBTITLE,
   defaultAtlasConfig,
   loadAtlasConfig
 } = require('../../services/atlas-config')
@@ -84,6 +85,7 @@ Page({
     headerHeight: 132,
     viewportHeight: 667,
     safeBottom: 0,
+    brandSubtitle: DEFAULT_BRAND_SUBTITLE,
     keyword: '',
     activeMode: defaultActiveMode.key,
     activeModeLabel: defaultActiveMode.label,
@@ -159,6 +161,7 @@ Page({
         categoryFilters,
         visibleCategoryFilters,
         costumes,
+        brandSubtitle: config.brandSubtitle || DEFAULT_BRAND_SUBTITLE,
         activeModeLabel: activeMode.label,
         infoRange: activeMode.range,
         activeModeInfoText: buildActiveModeInfoText(activeMode)

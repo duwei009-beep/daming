@@ -1,4 +1,5 @@
 const atlasConfig = {
+  brandSubtitle: '3 分钟看懂明朝服饰',
   modeFilters: [
     {
       key: 'volume_01',
