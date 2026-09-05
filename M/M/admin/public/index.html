@@ -973,7 +973,7 @@
             <p class="muted">对应详情页首屏左侧服饰主图、右侧竖排标题和时期红标；左侧主图由后台上传，建议按 900 × 1350 px 竖版制作。</p>
             <div class="detail-grid atlas-editor-grid">
               <label>竖排标题<input v-model="activeAtlasDraft.topSection.title" placeholder="如：明初皇后翟衣"></label>
-              <label>主图显示模式<input v-model="activeAtlasDraft.topSection.imageMode" placeholder="aspectFit / aspectFill"></label>
+              <label>主图显示模式<input v-model="activeAtlasDraft.topSection.imageMode" placeholder="aspectFill / aspectFit"></label>
               <image-upload-field v-model="activeAtlasDraft.heroImage" label="左侧服饰主图（详情顶部）" folder="detail/hero" :upload-handler="uploadAdminFile"></image-upload-field>
             </div>
 

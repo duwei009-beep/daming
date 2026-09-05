@@ -127,7 +127,7 @@ const buildTopSection = (costume, override = {}) => {
       ? ensureArray(config.tags).map(cleanText)
       : ensureArray(detail.chips || costume.tags).map(cleanText),
     description: cleanText(config.description || detail.description || costume.slogan || costume.shortIntro),
-    imageMode: cleanText(config.imageMode) || 'aspectFit',
+    imageMode: cleanText(config.imageMode) || 'aspectFill',
     images
   })
 }
@@ -462,7 +462,7 @@ Page({
       subtitle: '',
       tags: [],
       description: '',
-      imageMode: 'aspectFit',
+      imageMode: 'aspectFill',
       images: []
     },
     pageImages: buildPageImages(),

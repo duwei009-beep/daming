@@ -109,7 +109,7 @@ test('atlas management editor exposes front-end detail content fields', () => {
   }
 })
 
-test('atlas detail hero image defaults to full portrait display', () => {
+test('atlas detail hero image defaults to filling the hero frame', () => {
   const markup = fs.readFileSync(
     path.join(projectRoot, 'subpkg', 'detail', 'detail.wxml'),
     'utf8'
@@ -128,10 +128,10 @@ test('atlas detail hero image defaults to full portrait display', () => {
   )
 
   assert.match(markup, /class="hero-image"[\s\S]*mode="\{\{topSection\.imageMode\}\}"/)
-  assert.match(pageScript, /imageMode: cleanText\(config\.imageMode\) \|\| 'aspectFit'/)
-  assert.match(styles, /\.hero-image-wrap\s*\{[\s\S]*padding: 18rpx 14rpx 20rpx;/)
-  assert.match(styles, /\.hero-image\s*\{[\s\S]*object-fit: contain;/)
-  assert.match(adminScript, /imageMode: 'aspectFit'/)
+  assert.match(pageScript, /imageMode: cleanText\(config\.imageMode\) \|\| 'aspectFill'/)
+  assert.match(styles, /\.hero-image-wrap\s*\{[\s\S]*padding: 0;/)
+  assert.match(styles, /\.hero-image\s*\{[\s\S]*object-fit: cover;/)
+  assert.match(adminScript, /imageMode: 'aspectFill'/)
 })
 
 test('every admin image upload field has a size guide', () => {

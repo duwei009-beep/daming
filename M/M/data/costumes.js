@@ -17,7 +17,7 @@ const costumes = [
         subtitle: '明代女子常服',
         tags: ['女子裙装', '端庄大方', '前后有裙门'],
         description: '前后开门，步摇生韵，\n裙襕如画，尽显大明风华。',
-        imageMode: 'aspectFit',
+        imageMode: 'aspectFill',
         images: [
           '/subpkg/assets/images/detail/detail-hero-mamian.png',
           '/assets/images/home/atlas-mamian-card.png',
