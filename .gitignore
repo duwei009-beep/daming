@@ -24,8 +24,10 @@ M/M/admin/server.out.log
 M/M/admin/local-backend.err.log
 M/M/admin/local-backend.out.log
 M/M/admin/logs/
-M/M/output/deploy/
-M/M/output/tmp/
+M/M/output/
+M/M/refs_yishan/
+M/M/皮弁服批注版/
+M/_excluded_from_miniprogram/
 
 # WeChat DevTools local settings
 project.private.config.json
