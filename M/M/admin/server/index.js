@@ -902,7 +902,7 @@ const publicAtlasItems = (details = {}) => Object.values(details || {})
     const categoryKey = item.categoryKey || item.group || ''
     return {
       id: item.id,
-      displayName: item.name || topSection.title || item.id,
+      displayName: topSection.title || item.name || item.id,
       typeLabel: topSection.subtitle || tags[0] || '',
       ribbon: tags[0] || '',
       modeKey: item.modeKey || '',
