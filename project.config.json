@@ -104,7 +104,23 @@
       },
       {
         "type": "folder",
+        "value": "M/M/皮弁服批注版"
+      },
+      {
+        "type": "folder",
         "value": "M/M/tools"
+      },
+      {
+        "type": "folder",
+        "value": "M/M/__pycache__"
+      },
+      {
+        "type": "file",
+        "value": "M/M/.codex_probe.js"
+      },
+      {
+        "type": "file",
+        "value": "M/M/render_miangguan_comparison.ps1"
       },
       {
         "type": "file",
