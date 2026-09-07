@@ -644,11 +644,43 @@ test('backend API, authorization, persistence and uploads', async (t) => {
     assert.equal(detailSave.payload.data.effectGallery[0].label, '正面')
     assert.equal(detailSave.payload.data.sceneItems[0].label, '朝会')
     assert.equal(detailSave.payload.data.structureParts[0].name, '冠')
+    const miniAtlasWithDetail = await jsonRequest(baseUrl, '/api/miniapp/atlas-config')
+    const atlasDetailItem = miniAtlasWithDetail.payload.data.items.find(item => item.id === detailId)
+    assert.ok(atlasDetailItem, 'saved details should appear in public atlas items')
+    assert.equal(atlasDetailItem.image, '/uploads/static/atlas/items/integration.png')
     const miniDetail = await jsonRequest(baseUrl, `/api/miniapp/detail-config?id=${detailId}`)
     assert.equal(miniDetail.payload.data.heroImage, '/uploads/static/detail/hero/integration.png')
     assert.equal(miniDetail.payload.data.basicInfo[0].value, '明代')
     assert.equal(miniDetail.payload.data.pageImages.pageBg, '/uploads/static/detail/page/global-bg.png')
     assert.equal(miniDetail.payload.data.pageImages.favoriteButton, '/uploads/static/detail/page/global-favorite.png')
+    const heroOnlyDetailId = 'integration-detail-hero-only'
+    const heroOnlyDetailSave = await jsonRequest(baseUrl, `/api/admin/details/${heroOnlyDetailId}`, {
+      method: 'PUT',
+      headers: adminHeaders(),
+      body: {
+        name: '接口测试主图兜底',
+        modeKey: 'integration-mode',
+        categoryKey: 'integration-category',
+        group: 'integration-category',
+        heroImage: '/uploads/static/detail/hero/hero-only.png',
+        topSection: {
+          title: '接口测试主图兜底',
+          subtitle: '没有列表封面时使用详情主图',
+          tags: [],
+          images: []
+        }
+      }
+    })
+    assert.equal(heroOnlyDetailSave.payload.data.id, heroOnlyDetailId)
+    const miniAtlasWithHeroOnly = await jsonRequest(baseUrl, '/api/miniapp/atlas-config')
+    const heroOnlyAtlasItem = miniAtlasWithHeroOnly.payload.data.items.find(item => item.id === heroOnlyDetailId)
+    assert.ok(heroOnlyAtlasItem, 'hero-only details should appear in public atlas items')
+    assert.equal(heroOnlyAtlasItem.image, '/uploads/static/detail/hero/hero-only.png')
+    const heroOnlyDetailDelete = await jsonRequest(baseUrl, `/api/admin/details/${heroOnlyDetailId}`, {
+      method: 'DELETE',
+      headers: adminHeaders()
+    })
+    assert.equal(heroOnlyDetailDelete.payload.data.deleted, true)
     const detailDelete = await jsonRequest(baseUrl, `/api/admin/details/${detailId}`, {
       method: 'DELETE',
       headers: adminHeaders()
