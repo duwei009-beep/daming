@@ -676,7 +676,7 @@ test('backend API, authorization, persistence and uploads', async (t) => {
     const heroOnlyAtlasItem = miniAtlasWithHeroOnly.payload.data.items.find(item => item.id === heroOnlyDetailId)
     assert.ok(heroOnlyAtlasItem, 'hero-only details should appear in public atlas items')
     assert.equal(heroOnlyAtlasItem.displayName, '接口测试旧列表名')
-    assert.equal(heroOnlyAtlasItem.image, '/uploads/static/detail/hero/hero-only.png')
+    assert.equal(heroOnlyAtlasItem.image, '')
     const heroOnlyDetailDelete = await jsonRequest(baseUrl, `/api/admin/details/${heroOnlyDetailId}`, {
       method: 'DELETE',
       headers: adminHeaders()

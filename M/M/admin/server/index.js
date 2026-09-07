@@ -908,7 +908,7 @@ const publicAtlasItems = (details = {}) => Object.values(details || {})
       modeKey: item.modeKey || '',
       categoryKey,
       group: categoryKey,
-      image: images[0] || item.heroImage || '',
+      image: images[0] || '',
       visualClass: item.visualClass || ''
     }
   })
