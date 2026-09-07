@@ -5,7 +5,7 @@ const {
   maskPhone,
   syncWechatProfile
 } = require('../../services/auth')
-const { loadLoginConfig } = require('../../services/login-config')
+const { loadLoginConfig } = require('../services/login-config')
 const { assetUrl } = require('../../utils/assets')
 const { commitPendingQuizResult } = require('../../services/pending-quiz-result')
 

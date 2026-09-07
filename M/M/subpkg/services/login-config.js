@@ -1,4 +1,4 @@
-const { withAssetUrls } = require('../utils/assets')
+const { withAssetUrls } = require('../../utils/assets')
 
 const DEFAULT_LOGIN_CONFIG = {
   pageImages: {

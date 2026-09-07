@@ -20,6 +20,24 @@ const walk = (folder, predicate) => {
 }
 
 const relative = file => path.relative(projectRoot, file).replaceAll('\\', '/')
+const MINI_PROGRAM_MEDIA_EXTENSIONS = new Set([
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.gif',
+  '.webp',
+  '.mp3',
+  '.wav',
+  '.aac',
+  '.m4a'
+])
+const MINI_PROGRAM_SOURCE_DIRS = [
+  'pages',
+  'subpkg',
+  'components',
+  'custom-tab-bar',
+  'assets'
+]
 
 test('all JavaScript and JSON files are parseable', () => {
   const jsFiles = walk(projectRoot, file => (
@@ -321,6 +339,8 @@ test('mini-program main package stays below the WeChat code-quality limit', () =
 
   assert.ok(ignoredFoldersInPackage.has('assets'), 'Root assets should be served by the backend, not bundled')
   assert.ok(ignoredFoldersInPackage.has('data'), 'Backend seed data should not be bundled into the mini-program')
+  assert.ok(!fs.existsSync(path.join(projectRoot, 'services', 'login-config.js')), 'Subpackage-only login config service should not stay in the main package')
+  assert.ok(fs.existsSync(path.join(projectRoot, 'subpkg', 'services', 'login-config.js')), 'Login config service should live inside the login subpackage')
   assert.ok(!fs.existsSync(path.join(projectRoot, 'services', 'legal-config.js')), 'Unused root services/legal-config.js should stay removed')
 
   const tabSource = fs.readFileSync(path.join(projectRoot, 'custom-tab-bar', 'index.js'), 'utf8')
@@ -340,6 +360,18 @@ test('mini-program main package stays below the WeChat code-quality limit', () =
     mainPackageBytes < limit,
     `Estimated main package is ${(mainPackageBytes / 1024 / 1024).toFixed(2)}MB`
   )
+})
+
+test('mini-program image and audio resources stay below the WeChat code-quality limit', () => {
+  const limit = 200 * 1024
+  const oversized = MINI_PROGRAM_SOURCE_DIRS
+    .map(folder => path.join(projectRoot, folder))
+    .filter(folder => fs.existsSync(folder))
+    .flatMap(folder => walk(folder, file => MINI_PROGRAM_MEDIA_EXTENSIONS.has(path.extname(file).toLowerCase())))
+    .filter(file => fs.statSync(file).size > limit)
+    .map(file => `${relative(file)} ${(fs.statSync(file).size / 1024).toFixed(1)}KB`)
+
+  assert.deepEqual(oversized, [])
 })
 
 test('every registered mini-program page has a complete file set', () => {
