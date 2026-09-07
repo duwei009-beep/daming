@@ -73,7 +73,7 @@ const createAtlasItems = items => items.map((item) => {
     modeKey: item.modeKey || '',
     categoryKey: item.categoryKey || group,
     group,
-    image: item.image || base.atlasImage || '',
+    image: item.image || '',
     visualClass: item.visualClass || base.visualClass || ''
   })
 })

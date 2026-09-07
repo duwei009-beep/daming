@@ -80,6 +80,14 @@ const cleanText = value => {
   return String(value).trim()
 }
 
+const hasOwn = (object, key) => (
+  object
+  && typeof object === 'object'
+  && Object.prototype.hasOwnProperty.call(object, key)
+)
+
+const hasAnyOwn = (object, keys = []) => keys.some(key => hasOwn(object, key))
+
 const ensureArray = value => {
   if (!value) return []
   return Array.isArray(value) ? value.filter(Boolean) : [value]
@@ -112,7 +120,7 @@ const buildTopSection = (costume, override = {}) => {
     ...(override || {})
   }
   const configuredImages = ensureArray(config.images)
-  const images = uniqueImages(configuredImages.length ? configuredImages : [
+  const images = uniqueImages(hasOwn(override, 'images') ? configuredImages : [
     config.heroImage,
     detail.heroImage,
     costume.atlasImage,
@@ -121,12 +129,18 @@ const buildTopSection = (costume, override = {}) => {
   ])
 
   return withAssetUrls({
-    title: cleanText(config.title || detail.title || costume.name),
-    subtitle: cleanText(config.subtitle || costume.category || costume.dynasty),
-    tags: ensureArray(config.tags).length
-      ? ensureArray(config.tags).map(cleanText)
+    title: hasOwn(override, 'title')
+      ? cleanText(override.title)
+      : cleanText(config.title || detail.title || costume.name),
+    subtitle: hasOwn(override, 'subtitle')
+      ? cleanText(override.subtitle)
+      : cleanText(config.subtitle || costume.category || costume.dynasty),
+    tags: hasOwn(override, 'tags')
+      ? ensureArray(override.tags).map(cleanText).filter(Boolean)
       : ensureArray(detail.chips || costume.tags).map(cleanText),
-    description: cleanText(config.description || detail.description || costume.slogan || costume.shortIntro),
+    description: hasOwn(override, 'description')
+      ? cleanText(override.description)
+      : cleanText(config.description || detail.description || costume.slogan || costume.shortIntro),
     imageMode: cleanText(config.imageMode) || 'aspectFill',
     images
   })
@@ -194,7 +208,9 @@ const buildBasicInfo = (costume, topSection, config = {}) => {
     .map(normalizeInfoRow)
     .filter(item => item && item.label && item.value)
 
+  if (Array.isArray(config.basicInfo)) return configured
   if (configured.length) return configured
+  if (costume.isBackendOnly) return []
 
   const meta = ensureArray(detail.meta)
   const partNames = ensureArray(config.structureParts || detail.structureParts || costume.parts)
@@ -261,16 +277,22 @@ const getInfoValue = (rows, labels, fallback = '') => {
   return cleanText(matched && matched.value) || fallback
 }
 
-const buildDisplayInfo = (basicInfo, topSection, structureParts) => ({
-  period: getInfoValue(basicInfo, ['时期', '朝代'], '明代'),
-  identity: getInfoValue(basicInfo, ['身份'], topSection.subtitle || '明代人物'),
-  scene: getInfoValue(basicInfo, ['场景'], '日常、礼仪'),
-  composition: getInfoValue(
-    basicInfo,
-    ['组成'],
-    ensureArray(structureParts).map(item => item.name).filter(Boolean).join('、')
-  )
-})
+const buildDisplayInfo = (basicInfo, topSection, structureParts, options = {}) => {
+  const fallback = options.strict ? '' : null
+
+  return {
+    period: getInfoValue(basicInfo, ['时期', '朝代'], fallback === null ? '明代' : fallback),
+    identity: getInfoValue(basicInfo, ['身份'], fallback === null ? topSection.subtitle || '明代人物' : fallback),
+    scene: getInfoValue(basicInfo, ['场景'], fallback === null ? '日常、礼仪' : fallback),
+    composition: getInfoValue(
+      basicInfo,
+      ['组成'],
+      fallback === null
+        ? ensureArray(structureParts).map(item => item.name).filter(Boolean).join('、')
+        : fallback
+    )
+  }
+}
 
 const buildSceneText = (displayInfo, config = {}) => cleanText(
   config.sceneText
@@ -356,6 +378,12 @@ const buildEffectGallery = (costume, topSection, config = {}) => {
   ])
   const configured = ensureArray(config.effectGallery || detail.effectGallery)
 
+  if (Array.isArray(config.effectGallery)) {
+    return configured
+      .map((item, index) => normalizeGalleryItem(item, index, fallbackImages))
+      .filter(item => item.label || item.image)
+  }
+
   if (configured.length) {
     return configured
       .map((item, index) => normalizeGalleryItem(item, index, fallbackImages))
@@ -412,14 +440,30 @@ const buildDetailView = (costume, config = {}) => {
   const structureParts = buildStructureParts(costume, config, topSection.images || [])
   const gallery = buildEffectGallery(costume, topSection, config)
   const basicInfo = buildBasicInfo(costume, topSection, { ...config, structureParts })
-  const displayInfo = buildDisplayInfo(basicInfo, topSection, structureParts)
+  const strictBackendConfig = costume.isBackendOnly || Array.isArray(config.basicInfo)
+  const displayInfo = buildDisplayInfo(basicInfo, topSection, structureParts, {
+    strict: strictBackendConfig
+  })
   const pageImages = buildPageImages(config.pageImages || {})
   const detailInfoCards = buildDetailInfoCards(displayInfo, pageImages)
-  const heroImage = cleanText(config.heroImage)
-    || (topSection.images && topSection.images[0])
-    || assetUrl(cleanText(costume.atlasImage))
-    || (gallery[0] && gallery[0].image)
-    || ''
+  const heroImage = hasOwn(config, 'heroImage')
+    ? cleanText(config.heroImage)
+    : (
+        (topSection.images && topSection.images[0])
+        || assetUrl(cleanText(costume.atlasImage))
+        || (gallery[0] && gallery[0].image)
+        || ''
+      )
+  const wearerText = hasOwn(config, 'wearerText')
+    ? cleanText(config.wearerText)
+    : (
+        costume.isBackendOnly
+          ? ''
+          : `${displayInfo.identity}可在${displayInfo.scene}等场合穿着，体现服饰形制与礼仪秩序。`
+      )
+  const sceneText = hasAnyOwn(config, ['sceneText', 'whenText', 'sceneDescription'])
+    ? cleanText(config.sceneText || config.whenText || config.sceneDescription || '')
+    : (costume.isBackendOnly ? '' : buildSceneText(displayInfo, config))
 
   return {
     pageImages,
@@ -432,12 +476,11 @@ const buildDetailView = (costume, config = {}) => {
     periodBadge: cleanText(config.periodBadge) || displayInfo.period,
     wearerInitial: displayInfo.identity.slice(0, 1) || '人',
     portraitCaption: cleanText(config.portraitCaption) || '服饰复原正面图',
-    wearerText: cleanText(config.wearerText)
-      || `${displayInfo.identity}可在${displayInfo.scene}等场合穿着，体现服饰形制与礼仪秩序。`,
-    sceneText: buildSceneText(displayInfo, config),
+    wearerText,
+    sceneText,
     sceneItems: ensureArray(config.sceneItems).length
       ? ensureArray(config.sceneItems).map(normalizeSceneItem).filter(item => item.label)
-      : buildSceneItems(displayInfo.scene),
+      : (strictBackendConfig && !displayInfo.scene ? [] : buildSceneItems(displayInfo.scene)),
     structureParts,
     effectGallery: gallery,
     evidenceCards: buildEvidenceCards(costume, config),
@@ -445,6 +488,28 @@ const buildDetailView = (costume, config = {}) => {
     sealText: cleanText(config.sealText) || '图鉴',
     primaryActionText: cleanText(config.primaryActionText) || '查看完整溯源',
     secondaryActionText: cleanText(config.secondaryActionText) || '收藏图鉴'
+  }
+}
+
+const resolveDetailCostume = rawId => {
+  const requestedId = cleanText(rawId) || 'mamian'
+  const costume = getCostumeById(requestedId)
+  if (costume && costume.id === requestedId) return costume
+
+  return {
+    id: requestedId,
+    name: '',
+    dynasty: '',
+    category: '',
+    atlasImage: '',
+    visualClass: '',
+    slogan: '',
+    shortIntro: '',
+    tags: [],
+    detail: {},
+    parts: [],
+    learnCards: [],
+    isBackendOnly: true
   }
 }
 
@@ -503,7 +568,7 @@ Page({
 
   onLoad(query) {
     const layout = getDeviceLayout()
-    const costume = getCostumeById(query && query.id)
+    const costume = resolveDetailCostume(query && query.id)
     const detailView = buildDetailView(costume)
 
     this.setData({

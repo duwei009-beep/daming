@@ -496,6 +496,108 @@ test('home and atlas pages apply backend configurable brand subtitle', async () 
   }
 })
 
+test('atlas list uses only backend configured atlas cover image', async () => {
+  const originalRequest = wx.request
+  defaultGlobalData.atlasConfigApi = 'http://127.0.0.1:3000/api/miniapp/atlas-config'
+  wx.request = options => {
+    if (String(options.url || '').includes('/atlas-config')) {
+      options.success && options.success({
+        statusCode: 200,
+        data: {
+          code: 0,
+          data: {
+            items: [
+              {
+                id: 'mamian',
+                displayName: '后台图鉴名称',
+                modeKey: 'volume_01',
+                categoryKey: 'category_msrl4jhk',
+                group: 'category_msrl4jhk',
+                image: ''
+              }
+            ]
+          }
+        }
+      })
+      return
+    }
+    originalRequest(options)
+  }
+
+  try {
+    requireFresh(path.join(projectRoot, 'pages', 'atlas', 'atlas.js'))
+    const page = makePageInstance(pageDefinition)
+    page.onLoad()
+    await new Promise(resolve => setImmediate(resolve))
+
+    const item = page.data.costumes.find(entry => entry.id === 'mamian')
+    assert.ok(item)
+    assert.equal(item.displayName, '后台图鉴名称')
+    assert.equal(item.image, '')
+  } finally {
+    wx.request = originalRequest
+    defaultGlobalData.atlasConfigApi = ''
+  }
+})
+
+test('detail page loads backend-created atlas detail by requested id', async () => {
+  const originalRequest = wx.request
+  const requestedUrls = []
+  defaultGlobalData.detailConfigApi = 'http://127.0.0.1:3000/api/miniapp/detail-config'
+  wx.request = options => {
+    const url = String(options.url || '')
+    requestedUrls.push(url)
+    if (url.includes('/detail-config')) {
+      options.success && options.success({
+        statusCode: 200,
+        data: {
+          code: 0,
+          data: {
+            id: 'backend-only-detail',
+            name: '后台图鉴名称',
+            heroImage: 'http://127.0.0.1:3000/uploads/detail/hero.png',
+            topSection: {
+              title: '后台竖排标题',
+              subtitle: '',
+              tags: [],
+              description: '',
+              imageMode: 'aspectFill',
+              images: []
+            },
+            basicInfo: [
+              { icon: '历', label: '时期', value: '洪武元年' },
+              { icon: '身', label: '身份', value: '皇帝' }
+            ],
+            wearerText: '',
+            sceneText: '',
+            structureParts: []
+          }
+        }
+      })
+      return
+    }
+    originalRequest(options)
+  }
+
+  try {
+    requireFresh(path.join(projectRoot, 'subpkg', 'detail', 'detail.js'))
+    const page = makePageInstance(pageDefinition)
+    page.onLoad({ id: 'backend-only-detail' })
+    await new Promise(resolve => setImmediate(resolve))
+
+    assert.ok(requestedUrls.some(url => url.includes('id=backend-only-detail')))
+    assert.equal(page.data.costumeId, 'backend-only-detail')
+    assert.equal(page.data.topSection.title, '后台竖排标题')
+    assert.equal(page.data.heroImage, 'http://127.0.0.1:3000/uploads/detail/hero.png')
+    assert.deepEqual(page.data.detailInfoCards.map(item => item.value), ['洪武元年', '皇帝'])
+    assert.equal(page.data.wearerText, '')
+    assert.equal(page.data.sceneText, '')
+  } finally {
+    wx.request = originalRequest
+    defaultGlobalData.detailConfigApi = ''
+  }
+})
+
 test('quiz scoring closes the loop from every answer path to a configured result identity', () => {
   const localQuiz = requireFresh(path.join(projectRoot, 'data', 'quiz.js'))
   const adminConfig = JSON.parse(fs.readFileSync(path.join(projectRoot, 'admin', 'data', 'config.json'), 'utf8'))
