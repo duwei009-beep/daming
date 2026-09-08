@@ -135,22 +135,58 @@ const mergeQuizConfig = (...configs) => configs.reduce((result, config) => {
   identityCards: defaultIdentityCards
 })
 
-const loadQuizConfig = async () => {
+const withQueryParam = (url, key, value) => {
+  if (!url) return ''
+  const separator = url.indexOf('?') === -1 ? '?' : '&'
+  return `${url}${separator}${encodeURIComponent(key)}=${encodeURIComponent(value)}`
+}
+
+const loadRemoteQuizConfig = async ({
+  cacheKey,
+  url,
+  errorMessage
+}) => loadCachedConfig({
+  cacheKey,
+  url,
+  onError: error => console.warn(errorMessage, error)
+})
+
+const getQuizGlobalData = () => {
   const app = getApp()
-  const globalData = app && app.globalData ? app.globalData : {}
+  return app && app.globalData ? app.globalData : {}
+}
+
+const loadQuizConfig = async () => {
+  const globalData = getQuizGlobalData()
   const inlineConfig = globalData.quizConfig || {}
   const apiUrl = globalData.quizConfigApi || ''
-  let remoteConfig = {}
-
-  remoteConfig = await loadCachedConfig({
+  const remoteConfig = await loadRemoteQuizConfig({
     cacheKey: 'quiz-config',
     url: apiUrl,
-    onError: error => console.warn('读取线上测试页配置失败，已使用本地默认测试配置', error)
+    errorMessage: '读取线上测试页配置失败，已使用本地默认测试配置'
   })
 
   return withAssetUrls(withParticipantAudience(mergeQuizConfig(inlineConfig, remoteConfig)))
 }
 
+const loadQuizLandingConfig = async () => {
+  const globalData = getQuizGlobalData()
+  const inlineConfig = globalData.quizConfig || {}
+  const apiUrl = globalData.quizLandingConfigApi || withQueryParam(globalData.quizConfigApi || '', 'scope', 'landing')
+  const remoteConfig = await loadRemoteQuizConfig({
+    cacheKey: 'quiz-landing-config',
+    url: apiUrl,
+    errorMessage: '读取线上测试首页配置失败，已使用本地默认测试首页配置'
+  })
+  const config = mergeQuizConfig(inlineConfig, remoteConfig)
+
+  return withAssetUrls(withParticipantAudience({
+    landing: config.landing,
+    limitedReward: config.limitedReward
+  }))
+}
+
 module.exports = {
-  loadQuizConfig
+  loadQuizConfig,
+  loadQuizLandingConfig
 }

@@ -1444,11 +1444,24 @@ const handleMiniappApi = async ({ request, response, url }) => {
   }
 
   if (request.method === 'GET' && url.pathname === '/api/miniapp/quiz-config') {
+    const quizConfig = await quizConfigForResponse(config)
+    const limitedReward = await getLimitedRewardStateForResponse(config)
+    if (url.searchParams.get('scope') === 'landing') {
+      sendJson(response, {
+        code: 0,
+        data: await withResponseAssetVariants({
+          landing: quizConfig.landing || {},
+          limitedReward
+        })
+      })
+      return true
+    }
+
     sendJson(response, {
       code: 0,
       data: await withResponseAssetVariants({
-        ...(await quizConfigForResponse(config)),
-        limitedReward: await getLimitedRewardStateForResponse(config)
+        ...quizConfig,
+        limitedReward
       })
     })
     return true

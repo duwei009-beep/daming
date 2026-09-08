@@ -212,6 +212,7 @@ App({
     apiBase: API_BASE,
     analyticsApi: `${API_BASE}/analytics/events`,
     staticAssetBase: STATIC_ASSET_BASE,
+    quizLandingConfigApi: `${API_BASE}/quiz-config?scope=landing`,
     quizConfigApi: `${API_BASE}/quiz-config`,
     quizConfig: null,
     loginConfigApi: `${API_BASE}/login-config`,

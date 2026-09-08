@@ -1,6 +1,6 @@
 const { landing, answerPage, questions, identityCards } = require('../../data/quiz')
 const { assetUrl, withAssetUrls } = require('../../utils/assets')
-const { loadQuizConfig } = require('../../services/quiz-config')
+const { loadQuizConfig, loadQuizLandingConfig } = require('../../services/quiz-config')
 const { savePendingQuizResult } = require('../../services/pending-quiz-result')
 const { createEventId, trackEvent } = require('../../services/analytics')
 const { getHeaderMetrics } = require('../../utils/layout')
@@ -267,10 +267,42 @@ Page({
       viewportHeight: layout.viewportHeight,
       safeBottom: layout.safeBottom
     })
-    this.loadBackendConfig()
+    this.loadLandingConfig()
+    if (typeof setTimeout === 'function') {
+      this.quizConfigPreloadTimer = setTimeout(() => {
+        this.quizConfigPreloadTimer = null
+        this.loadBackendConfig()
+      }, 1500)
+    }
+  },
+
+  async loadLandingConfig() {
+    try {
+      const config = await loadQuizLandingConfig()
+      this.setData({
+        landing: config.landing || this.data.landing,
+        limitedReward: {
+          ...this.data.limitedReward,
+          ...(config.limitedReward || {})
+        }
+      })
+    } catch (error) {
+      console.warn('读取测试页首屏配置失败，使用默认配置', error)
+    }
   },
 
   async loadBackendConfig() {
+    if (this._quizConfigLoadingPromise) return this._quizConfigLoadingPromise
+
+    this._quizConfigLoadingPromise = this.applyBackendConfig()
+      .finally(() => {
+        this._quizConfigLoadingPromise = null
+      })
+
+    return this._quizConfigLoadingPromise
+  },
+
+  async applyBackendConfig() {
     try {
       const config = await loadQuizConfig()
       const nextLanding = config.landing || this.data.landing
@@ -326,20 +358,24 @@ Page({
 
   onUnload() {
     this.clearAutoNextTimer()
+    if (this.quizConfigPreloadTimer) {
+      clearTimeout(this.quizConfigPreloadTimer)
+      this.quizConfigPreloadTimer = null
+    }
   },
 
-  onShow() {
-    const shouldAutoStart = wx.getStorageSync(QUIZ_AUTOSTART_KEY) === true
-    if (shouldAutoStart) {
-      wx.setStorageSync(QUIZ_AUTOSTART_KEY, false)
-    }
+  shouldResetLandingState() {
+    return Boolean(
+      this.data.started
+      || this.data.current
+      || this.data.currentNumber !== 1
+      || this.data.selectedOptionIndex !== -1
+      || this.data.isOptionLocked
+      || (this.data.answers || []).length
+    )
+  },
 
-    const tabBar = this.getTabBar && this.getTabBar()
-    if (tabBar) {
-      tabBar.setData({ selected: 0 })
-    }
-
-    this.clearAutoNextTimer()
+  resetLandingState() {
     const questionTotal = this.getQuestionTotal()
     this.setData({
       started: false,
@@ -354,12 +390,33 @@ Page({
     })
     this.quizStartedAt = 0
     this.quizRunId = ''
+  },
+
+  trackHomeView() {
+    const currentTime = Date.now()
+    if (this._lastHomeViewTrackAt && currentTime - this._lastHomeViewTrackAt < 5000) return
+
+    this._lastHomeViewTrackAt = currentTime
     this.homeViewId = createEventId('home')
     trackEvent('home_view', { entityId: this.homeViewId })
+  },
 
-    if (this._hasLoadedConfig) {
-      this.loadBackendConfig()
+  onShow() {
+    const shouldAutoStart = wx.getStorageSync(QUIZ_AUTOSTART_KEY) === true
+    if (shouldAutoStart) {
+      wx.setStorageSync(QUIZ_AUTOSTART_KEY, false)
     }
+
+    const tabBar = this.getTabBar && this.getTabBar()
+    if (tabBar) {
+      tabBar.setData({ selected: 0 })
+    }
+
+    this.clearAutoNextTimer()
+    if (shouldAutoStart || this.shouldResetLandingState()) {
+      this.resetLandingState()
+    }
+    this.trackHomeView()
 
     if (shouldAutoStart) {
       this.startQuiz()
@@ -376,6 +433,13 @@ Page({
 
   async startQuiz() {
     this.clearAutoNextTimer()
+    if (this.quizConfigPreloadTimer) {
+      clearTimeout(this.quizConfigPreloadTimer)
+      this.quizConfigPreloadTimer = null
+    }
+    if (!this._hasLoadedConfig) {
+      await this.loadBackendConfig()
+    }
     this.beginQuizFlow()
   },
 
@@ -580,18 +644,7 @@ Page({
 
   returnQuizHome() {
     this.clearAutoNextTimer()
-    const questionTotal = this.getQuestionTotal()
-    this.setData({
-      started: false,
-      current: 0,
-      currentNumber: 1,
-      questionTotal,
-      currentQuestion: this.getQuestionView(0),
-      selectedOptionIndex: -1,
-      isOptionLocked: false,
-      ...this.getProgressView(1, questionTotal),
-      answers: []
-    })
+    this.resetLandingState()
   },
 
   restart() {

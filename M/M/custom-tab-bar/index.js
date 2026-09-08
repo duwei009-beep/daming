@@ -28,6 +28,16 @@ Component({
     switching: false
   },
 
+  lifetimes: {
+    attached() {
+      this.syncSelectedWithRoute()
+    },
+
+    ready() {
+      this.syncSelectedWithRoute()
+    }
+  },
+
   pageLifetimes: {
     show() {
       this.syncSelectedWithRoute()
@@ -70,11 +80,10 @@ Component({
 
       wx.switchTab({
         url: path,
-        success: () => {
+        complete: () => {
           this.setData({ switching: false })
         },
         fail: (error) => {
-          this.setData({ switching: false })
           this.syncSelectedWithRoute()
           console.error('切换底部导航失败', { path, error })
           wx.showModal({

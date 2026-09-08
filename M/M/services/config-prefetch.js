@@ -1,27 +1,52 @@
 const { prefetchCachedConfig } = require('../utils/config-cache')
 const { assetUrl } = require('../utils/assets')
 
-const COMMON_STATIC_IMAGES = [
+const FIRST_SCREEN_STATIC_IMAGES = [
   '/assets/images/quiz/quiz-landing-bg.jpg',
   '/assets/images/quiz/quiz-paper-layer-bg.jpg',
+  '/assets/images/quiz/quiz-cta-button.png',
+  '/assets/images/quiz/quiz-title-divider.png',
+  '/assets/images/quiz/quiz-cta-divider.png',
   '/assets/images/quiz/quiz-audience-icon.png',
-  '/assets/images/quiz/quiz-hot-badge.png',
+  '/assets/images/quiz/quiz-hot-badge.png'
+]
+
+const SECONDARY_STATIC_IMAGES = [
+  '/assets/images/quiz/quiz-answer-bg.jpg',
+  '/assets/images/quiz/quiz-answer-intro-frame.png',
+  '/assets/images/quiz/quiz-option-frame-extracted.png',
+  '/assets/images/quiz/quiz-selected-icon.png',
   '/assets/images/home/top-bg.jpg',
   '/assets/images/home/recommend-bg.jpg',
   '/assets/images/home/quiz-card-bg.jpg',
+  '/assets/images/home/atlas-card-frame.png',
   '/assets/images/mine/mine-page-bg.jpg',
+  '/assets/images/mine/mine-section-bg.png',
   '/assets/images/login/login-page-bg.jpg',
   '/assets/images/login/login-phone-button.png'
 ]
 
+const COMMON_STATIC_IMAGES = [
+  ...FIRST_SCREEN_STATIC_IMAGES,
+  ...SECONDARY_STATIC_IMAGES
+]
+
 const preloadedImages = new Set()
-let imagePreloadCursor = 0
+const queuedImages = new Set()
+const imagePreloadQueue = []
 let imagePreloadRunning = false
 let lastConfigWarmAt = 0
 
 const CONFIG_WARM_THROTTLE_MS = 15 * 1000
 
 const safeUrl = value => String(value || '').trim()
+
+const withQueryParam = (url, key, value) => {
+  const target = safeUrl(url)
+  if (!target) return ''
+  const separator = target.indexOf('?') === -1 ? '?' : '&'
+  return `${target}${separator}${encodeURIComponent(key)}=${encodeURIComponent(value)}`
+}
 
 const preloadImage = src => {
   const url = safeUrl(src)
@@ -37,20 +62,19 @@ const preloadImage = src => {
   })
 }
 
-const preloadImagesGradually = (paths = COMMON_STATIC_IMAGES) => {
+const runImagePreloadQueue = () => {
   if (imagePreloadRunning) return
   imagePreloadRunning = true
 
   const runNext = () => {
-    const path = paths[imagePreloadCursor]
-    imagePreloadCursor += 1
-    if (!path) {
+    const url = imagePreloadQueue.shift()
+    if (!url) {
       imagePreloadRunning = false
-      imagePreloadCursor = 0
       return
     }
 
-    preloadImage(assetUrl(path))
+    queuedImages.delete(url)
+    preloadImage(url)
     if (typeof setTimeout === 'function') {
       setTimeout(runNext, 120)
       return
@@ -61,6 +85,19 @@ const preloadImagesGradually = (paths = COMMON_STATIC_IMAGES) => {
   runNext()
 }
 
+const preloadImagesGradually = (paths = COMMON_STATIC_IMAGES) => {
+  paths
+    .map(path => safeUrl(assetUrl(path)))
+    .filter(Boolean)
+    .forEach((url) => {
+      if (preloadedImages.has(url) || queuedImages.has(url)) return
+      queuedImages.add(url)
+      imagePreloadQueue.push(url)
+    })
+
+  runImagePreloadQueue()
+}
+
 const warmCommonConfigs = globalData => {
   const currentTime = Date.now()
   if (currentTime - lastConfigWarmAt < CONFIG_WARM_THROTTLE_MS) return
@@ -68,13 +105,14 @@ const warmCommonConfigs = globalData => {
 
   const data = globalData || {}
   const jobs = [
-    ['quiz-config', data.quizConfigApi],
-    ['atlas-config', data.atlasConfigApi],
-    ['mine-config', data.mineConfigApi],
-    ['login-config', data.loginConfigApi]
+    ['quiz-landing-config', data.quizLandingConfigApi || withQueryParam(data.quizConfigApi, 'scope', 'landing'), 0],
+    ['atlas-config', data.atlasConfigApi, 850],
+    ['mine-config', data.mineConfigApi, 1200],
+    ['login-config', data.loginConfigApi, 1550],
+    ['quiz-config', data.quizConfigApi, 2400]
   ]
 
-  jobs.forEach(([cacheKey, url], index) => {
+  jobs.forEach(([cacheKey, url, delayMs]) => {
     if (!url) return
 
     const start = () => {
@@ -86,12 +124,12 @@ const warmCommonConfigs = globalData => {
       })
     }
 
-    if (index === 0 || typeof setTimeout !== 'function') {
+    if (!delayMs || typeof setTimeout !== 'function') {
       start()
       return
     }
 
-    setTimeout(start, 500 + (index * 350))
+    setTimeout(start, delayMs)
   })
 }
 
@@ -99,7 +137,8 @@ const warmCommonAppResources = globalData => {
   warmCommonConfigs(globalData)
 
   if (typeof setTimeout === 'function') {
-    setTimeout(() => preloadImagesGradually(), 350)
+    setTimeout(() => preloadImagesGradually(FIRST_SCREEN_STATIC_IMAGES), 350)
+    setTimeout(() => preloadImagesGradually(SECONDARY_STATIC_IMAGES), 1800)
     return
   }
   preloadImagesGradually()
@@ -107,6 +146,8 @@ const warmCommonAppResources = globalData => {
 
 module.exports = {
   COMMON_STATIC_IMAGES,
+  FIRST_SCREEN_STATIC_IMAGES,
+  SECONDARY_STATIC_IMAGES,
   warmCommonAppResources,
   warmCommonConfigs
 }

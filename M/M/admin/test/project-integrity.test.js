@@ -355,9 +355,13 @@ test('mini-program main package stays below the WeChat code-quality limit', () =
   assert.ok(!fs.existsSync(path.join(projectRoot, 'services', 'legal-config.js')), 'Unused root services/legal-config.js should stay removed')
 
   const tabSource = fs.readFileSync(path.join(projectRoot, 'custom-tab-bar', 'index.js'), 'utf8')
+  const tabMarkup = fs.readFileSync(path.join(projectRoot, 'custom-tab-bar', 'index.wxml'), 'utf8')
   assert.doesNotMatch(tabSource, /assetUrl\(/, 'Tab bar icons should be packaged locally to avoid online switching flicker')
   assert.match(tabSource, /\/custom-tab-bar\/assets\/tab-quiz\.png/)
   assert.match(tabSource, /\/custom-tab-bar\/assets\/tab-mine-selected\.png/)
+  assert.match(tabMarkup, /tab-icon-default/)
+  assert.match(tabMarkup, /tab-icon-active/)
+  assert.doesNotMatch(tabMarkup, /selected === index \? item\.selectedIconPath : item\.iconPath/)
 
   for (const file of [
     'tab-quiz.png',

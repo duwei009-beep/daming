@@ -179,6 +179,13 @@ test('backend API, authorization, persistence and uploads', async (t) => {
     assert.equal(quizConfig.payload.data.landing.actualParticipantCount, 0)
     assert.equal(quizConfig.payload.data.landing.totalParticipantCount, 123000)
     assert.equal(quizConfig.payload.data.landing.audienceText, '12.3w人已参与')
+    const landingConfig = await jsonRequest(baseUrl, '/api/miniapp/quiz-config?scope=landing')
+    assert.equal(landingConfig.response.status, 200)
+    assert.equal(landingConfig.payload.code, 0)
+    assert.ok(landingConfig.payload.data.landing)
+    assert.ok(landingConfig.payload.data.limitedReward)
+    assert.equal(landingConfig.payload.data.questions, undefined)
+    assert.equal(landingConfig.payload.data.identityCards, undefined)
     const qrcode = await jsonRequest(baseUrl, '/api/miniapp/poster-qrcode', {
       method: 'POST',
       body: { scene: 'test' }

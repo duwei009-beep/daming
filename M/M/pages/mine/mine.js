@@ -208,19 +208,10 @@ Page({
         records: mergeListByKey(this.data.records, config.records, 'action'),
         features: mergeListByKey(this.data.features, config.features, 'action')
       })
-      this.applyStoredProfile()
-      this.syncFavorites()
-      this.updateHistoryCount()
-      this.updateTestRecordCount()
-      this.updateIdentityCollectionCount()
-      this.syncCurrentUser()
+      this.refreshPrivateView({ force: true, syncRemote: true })
     } catch (error) {
       console.warn('读取个人中心后台配置失败，使用默认配置', error)
-      this.syncFavorites()
-      this.updateHistoryCount()
-      this.updateTestRecordCount()
-      this.updateIdentityCollectionCount()
-      this.syncCurrentUser()
+      this.refreshPrivateView({ force: true, syncRemote: true })
     }
   },
 
@@ -260,11 +251,46 @@ Page({
     if (tabBar) {
       tabBar.setData({ selected: 2 })
     }
+    this.refreshPrivateView()
+  },
+
+  getPrivateViewSnapshot() {
+    const storedProfile = getStoredProfile()
+    const isLoggedIn = hasWechatPhoneLogin(storedProfile)
+    if (!isLoggedIn) return 'guest'
+
+    const favorites = readFavorites()
+    const testRecords = readTestRecords()
+    const currentType = wx.getStorageSync('ming_profile_type') || ''
+
+    return JSON.stringify({
+      id: storedProfile.id || '',
+      openid: storedProfile.openid || '',
+      name: storedProfile.name || storedProfile.nickname || '',
+      avatar: storedProfile.avatar || '',
+      phone: storedProfile.phone || storedProfile.boundPhone || '',
+      favoriteCount: getFavoriteCount(),
+      favoriteIds: favorites.map(item => item && item.id).filter(Boolean),
+      historyCount: getBrowseHistoryCount(),
+      testRecordCount: getTestRecordCount(),
+      currentType,
+      latestIdentity: getLatestIdentityName(testRecords, currentType)
+    })
+  },
+
+  refreshPrivateView(options = {}) {
+    const snapshot = this.getPrivateViewSnapshot()
+    if (!options.force && snapshot === this._privateViewSnapshot) return
+
+    this._privateViewSnapshot = snapshot
     this.applyStoredProfile()
     this.syncFavorites()
     this.updateHistoryCount()
     this.updateTestRecordCount()
     this.updateIdentityCollectionCount()
+    if (options.syncRemote) {
+      this.syncCurrentUser()
+    }
   },
 
   syncFavorites() {

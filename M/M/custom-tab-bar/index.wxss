@@ -35,7 +35,8 @@
     font-size: 21rpx;
   }
 
-  .tab-icon {
+  .tab-icon,
+  .tab-icon-stack {
     width: 42rpx;
     height: 42rpx;
   }
@@ -59,6 +60,34 @@
   width: 52rpx;
   height: 52rpx;
   pointer-events: none;
+}
+
+.tab-icon-stack {
+  position: relative;
+  width: 52rpx;
+  height: 52rpx;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.tab-icon-stack .tab-icon {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 1;
+  transform: translateZ(0);
+}
+
+.tab-icon-active {
+  opacity: 0;
+}
+
+.tab-item.active .tab-icon-default {
+  opacity: 0;
+}
+
+.tab-item.active .tab-icon-active {
+  opacity: 1;
 }
 
 .tab-item text {

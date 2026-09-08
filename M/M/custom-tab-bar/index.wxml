@@ -8,11 +8,18 @@
     hover-class="tab-item-pressed"
     catchtap="switchTab"
   >
-    <image
-      class="tab-icon"
-      src="{{selected === index ? item.selectedIconPath : item.iconPath}}"
-      mode="aspectFit"
-    />
+    <view class="tab-icon-stack">
+      <image
+        class="tab-icon tab-icon-default"
+        src="{{item.iconPath}}"
+        mode="aspectFit"
+      />
+      <image
+        class="tab-icon tab-icon-active"
+        src="{{item.selectedIconPath}}"
+        mode="aspectFit"
+      />
+    </view>
     <text>{{item.text}}</text>
   </view>
 </view>
