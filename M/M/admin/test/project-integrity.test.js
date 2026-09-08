@@ -38,6 +38,17 @@ const MINI_PROGRAM_SOURCE_DIRS = [
   'custom-tab-bar',
   'assets'
 ]
+const MINI_PROGRAM_LOCAL_ONLY_DIRS = [
+  'output',
+  'tmp',
+  'refs_yishan',
+  '皮弁服批注版',
+  '__pycache__'
+]
+const MINI_PROGRAM_LOCAL_ONLY_FILES = [
+  '.codex_probe.js',
+  'render_miangguan_comparison.ps1'
+]
 
 test('all JavaScript and JSON files are parseable', () => {
   const jsFiles = walk(projectRoot, file => (
@@ -344,8 +355,22 @@ test('mini-program main package stays below the WeChat code-quality limit', () =
   assert.ok(!fs.existsSync(path.join(projectRoot, 'services', 'legal-config.js')), 'Unused root services/legal-config.js should stay removed')
 
   const tabSource = fs.readFileSync(path.join(projectRoot, 'custom-tab-bar', 'index.js'), 'utf8')
-  assert.match(tabSource, /assetUrl\('\/assets\/images\/tab-quiz\.png'\)/)
-  assert.match(tabSource, /assetUrl\('\/assets\/images\/tab-mine-selected\.png'\)/)
+  assert.doesNotMatch(tabSource, /assetUrl\(/, 'Tab bar icons should be packaged locally to avoid online switching flicker')
+  assert.match(tabSource, /\/custom-tab-bar\/assets\/tab-quiz\.png/)
+  assert.match(tabSource, /\/custom-tab-bar\/assets\/tab-mine-selected\.png/)
+
+  for (const file of [
+    'tab-quiz.png',
+    'tab-quiz-selected.png',
+    'tab-atlas.png',
+    'tab-atlas-selected.png',
+    'tab-mine.png',
+    'tab-mine-selected.png'
+  ]) {
+    const absolute = path.join(projectRoot, 'custom-tab-bar', 'assets', file)
+    assert.ok(fs.existsSync(absolute), `Missing packaged tab icon: ${file}`)
+    assert.ok(fs.statSync(absolute).size <= 200 * 1024, `Packaged tab icon is too large: ${file}`)
+  }
 
   const mainPackageFiles = walk(projectRoot).filter(file => (
     !isIgnoredByPackOptions(file)
@@ -372,6 +397,21 @@ test('mini-program image and audio resources stay below the WeChat code-quality 
     .map(file => `${relative(file)} ${(fs.statSync(file).size / 1024).toFixed(1)}KB`)
 
   assert.deepEqual(oversized, [])
+})
+
+test('mini-program root keeps generated and reference files outside DevTools scan scope', () => {
+  const leftovers = [
+    ...MINI_PROGRAM_LOCAL_ONLY_DIRS
+      .map(name => path.join(projectRoot, name))
+      .filter(file => fs.existsSync(file))
+      .map(file => relative(file)),
+    ...MINI_PROGRAM_LOCAL_ONLY_FILES
+      .map(name => path.join(projectRoot, name))
+      .filter(file => fs.existsSync(file))
+      .map(file => relative(file))
+  ]
+
+  assert.deepEqual(leftovers, [])
 })
 
 test('every registered mini-program page has a complete file set', () => {
