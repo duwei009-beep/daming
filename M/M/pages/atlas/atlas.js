@@ -2,7 +2,8 @@
 const {
   DEFAULT_BRAND_SUBTITLE,
   defaultAtlasConfig,
-  loadAtlasConfig
+  loadAtlasConfig,
+  readCachedAtlasConfig
 } = require('../../services/atlas-config')
 const { assetUrl, withAssetUrls } = require('../../utils/assets')
 const { getHeaderMetrics } = require('../../utils/layout')
@@ -37,6 +38,37 @@ const buildVisibleCategoryFilters = (activeMode, categoryFilters) => {
 
 const getScopedCategoryKeys = (activeMode, categoryFilters) => buildVisibleCategoryFilters(activeMode, categoryFilters)
   .map(item => item.key)
+
+const filterVisibleCostumes = ({
+  keyword = '',
+  activeMode = '',
+  activeCategory = '',
+  categoryFilters = [],
+  costumes = []
+}) => {
+  const normalizedKeyword = String(keyword || '').trim()
+  const scopedCategoryKeys = getScopedCategoryKeys(activeMode, categoryFilters)
+  const hasParentConfig = categoryFilters.some(item => item && item.key !== 'all' && item.parentKey)
+
+  return costumes.filter((item) => {
+    const modeMatched = !item.modeKey || item.modeKey === activeMode
+    const categoryMatched = !activeCategory
+      ? (
+          modeMatched
+          && (
+            !hasParentConfig
+            || !item.group
+            || !scopedCategoryKeys.length
+            || scopedCategoryKeys.includes(item.group)
+          )
+        )
+      : modeMatched && item.group === activeCategory
+    const keywordMatched = !normalizedKeyword
+      || item.displayName.indexOf(normalizedKeyword) !== -1
+      || item.typeLabel.indexOf(normalizedKeyword) !== -1
+    return categoryMatched && keywordMatched
+  })
+}
 
 const findFirstModeWithChildren = (modeFilters, categoryFilters) => modeFilters.find(mode => (
   mode && mode.key && categoryFilters.some(category => category && category.parentKey === mode.key)
@@ -78,25 +110,66 @@ const createAtlasItems = items => items.map((item) => {
   })
 })
 
+const buildAtlasState = (config = {}, previous = {}) => {
+  const modeFilters = createModeFilters(config.modeFilters && config.modeFilters.length ? config.modeFilters : defaultModeFilters)
+  const categoryFilters = createModeFilters(config.categoryFilters && config.categoryFilters.length ? config.categoryFilters : defaultCategoryFilters)
+  const activeMode = modeFilters.find(item => item.key === previous.activeMode)
+    || findFirstModeWithChildren(modeFilters, categoryFilters)
+    || modeFilters[0]
+  const visibleCategoryFilters = buildVisibleCategoryFilters(activeMode.key, categoryFilters)
+  const safeActiveCategory = visibleCategoryFilters.some(item => item.key === previous.activeCategory)
+    ? previous.activeCategory
+    : ((visibleCategoryFilters[0] || {}).key || '')
+  const backendItems = createAtlasItems(config.items || [])
+  const costumes = backendItems.length ? backendItems : atlasItems
+  const visibleCostumes = filterVisibleCostumes({
+    keyword: previous.keyword || '',
+    activeMode: activeMode.key,
+    activeCategory: safeActiveCategory,
+    categoryFilters,
+    costumes
+  })
+
+  return {
+    assets: {
+      ...pageAssets,
+      ...(config.pageImages || {})
+    },
+    activeMode: activeMode.key,
+    activeCategory: safeActiveCategory,
+    modeFilters,
+    categoryFilters,
+    visibleCategoryFilters,
+    costumes,
+    visibleCostumes,
+    brandSubtitle: config.brandSubtitle || DEFAULT_BRAND_SUBTITLE,
+    activeModeLabel: activeMode.label,
+    infoRange: activeMode.range,
+    activeModeInfoText: buildActiveModeInfoText(activeMode)
+  }
+}
+
+const initialAtlasState = buildAtlasState(readCachedAtlasConfig())
+
 Page({
   data: {
-    assets: pageAssets,
+    assets: initialAtlasState.assets,
     statusBarHeight: 44,
     headerHeight: 132,
     viewportHeight: 667,
     safeBottom: 0,
-    brandSubtitle: DEFAULT_BRAND_SUBTITLE,
+    brandSubtitle: initialAtlasState.brandSubtitle,
     keyword: '',
-    activeMode: defaultActiveMode.key,
-    activeModeLabel: defaultActiveMode.label,
-    infoRange: defaultActiveMode.range,
-    activeModeInfoText: buildActiveModeInfoText(defaultActiveMode),
-    activeCategory: defaultActiveCategory,
-    modeFilters: defaultModeFilters,
-    categoryFilters: defaultCategoryFilters,
-    visibleCategoryFilters: defaultVisibleCategoryFilters,
-    costumes: atlasItems,
-    visibleCostumes: atlasItems
+    activeMode: initialAtlasState.activeMode,
+    activeModeLabel: initialAtlasState.activeModeLabel,
+    infoRange: initialAtlasState.infoRange,
+    activeModeInfoText: initialAtlasState.activeModeInfoText,
+    activeCategory: initialAtlasState.activeCategory,
+    modeFilters: initialAtlasState.modeFilters,
+    categoryFilters: initialAtlasState.categoryFilters,
+    visibleCategoryFilters: initialAtlasState.visibleCategoryFilters,
+    costumes: initialAtlasState.costumes,
+    visibleCostumes: initialAtlasState.visibleCostumes
   },
 
   onResize() {
@@ -138,34 +211,7 @@ Page({
   async loadBackendConfig() {
     try {
       const config = await loadAtlasConfig()
-      const modeFilters = createModeFilters(config.modeFilters)
-      const categoryFilters = createModeFilters(config.categoryFilters)
-      const activeMode = modeFilters.find(item => item.key === this.data.activeMode)
-        || findFirstModeWithChildren(modeFilters, categoryFilters)
-        || modeFilters[0]
-      const visibleCategoryFilters = buildVisibleCategoryFilters(activeMode.key, categoryFilters)
-      const safeActiveCategory = visibleCategoryFilters.some(item => item.key === this.data.activeCategory)
-        ? this.data.activeCategory
-        : ((visibleCategoryFilters[0] || {}).key || '')
-      const backendItems = createAtlasItems(config.items || [])
-      const costumes = backendItems.length ? backendItems : atlasItems
-
-      this.setData({
-        assets: {
-          ...this.data.assets,
-          ...(config.pageImages || {})
-        },
-        activeMode: activeMode.key,
-        activeCategory: safeActiveCategory,
-        modeFilters,
-        categoryFilters,
-        visibleCategoryFilters,
-        costumes,
-        brandSubtitle: config.brandSubtitle || DEFAULT_BRAND_SUBTITLE,
-        activeModeLabel: activeMode.label,
-        infoRange: activeMode.range,
-        activeModeInfoText: buildActiveModeInfoText(activeMode)
-      }, () => this.updateList())
+      this.setData(buildAtlasState(config, this.data))
     } catch (error) {
       console.warn('读取图鉴后台配置失败，使用默认分类文字', error)
     }
@@ -193,24 +239,12 @@ Page({
   },
 
   updateList() {
-    const keyword = this.data.keyword.trim()
-    const scopedCategoryKeys = getScopedCategoryKeys(this.data.activeMode, this.data.categoryFilters)
-    const hasParentConfig = this.data.categoryFilters.some(item => item && item.key !== 'all' && item.parentKey)
-    const visibleCostumes = this.data.costumes.filter((item) => {
-      const modeMatched = !item.modeKey || item.modeKey === this.data.activeMode
-      const categoryMatched = !this.data.activeCategory
-        ? (
-            modeMatched
-            && (
-              !hasParentConfig
-              || !item.group
-              || !scopedCategoryKeys.length
-              || scopedCategoryKeys.includes(item.group)
-            )
-          )
-        : modeMatched && item.group === this.data.activeCategory
-      const keywordMatched = !keyword || item.displayName.indexOf(keyword) !== -1 || item.typeLabel.indexOf(keyword) !== -1
-      return categoryMatched && keywordMatched
+    const visibleCostumes = filterVisibleCostumes({
+      keyword: this.data.keyword,
+      activeMode: this.data.activeMode,
+      activeCategory: this.data.activeCategory,
+      categoryFilters: this.data.categoryFilters,
+      costumes: this.data.costumes
     })
     this.setData({ visibleCostumes })
   },

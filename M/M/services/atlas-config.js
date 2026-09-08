@@ -1,6 +1,6 @@
 const { atlasConfig: defaultAtlasConfig } = require('../data/atlas-config')
 const { assetUrl, withAssetUrls } = require('../utils/assets')
-const { loadCachedConfig } = require('../utils/config-cache')
+const { loadCachedConfig, readCachedConfig } = require('../utils/config-cache')
 
 const DEFAULT_BRAND_SUBTITLE = defaultAtlasConfig.brandSubtitle || '3 分钟看懂明朝服饰'
 
@@ -162,11 +162,38 @@ const mergeBrandSubtitle = (...configs) => {
   return source ? source.brandSubtitle.trim() : DEFAULT_BRAND_SUBTITLE
 }
 
-const loadAtlasConfig = async () => {
-  const app = getApp()
+const getAtlasRuntimeConfig = () => {
+  const app = typeof getApp === 'function' ? getApp() : null
   const globalData = app && app.globalData ? app.globalData : {}
-  const inlineConfig = globalData.atlasConfig || {}
-  const apiUrl = globalData.atlasConfigApi || ''
+  return {
+    inlineConfig: globalData.atlasConfig || {},
+    apiUrl: globalData.atlasConfigApi || ''
+  }
+}
+
+const mergeAtlasConfig = (inlineConfig = {}, remoteConfig = {}) => ({
+  brandSubtitle: mergeBrandSubtitle(inlineConfig, remoteConfig),
+  modeFilters: mergeModeFilters(inlineConfig, remoteConfig),
+  categoryFilters: mergeCategoryFilters(inlineConfig, remoteConfig),
+  items: mergeAtlasItems(inlineConfig, remoteConfig),
+  pageImages: withAssetUrls({
+    ...(inlineConfig.pageImages || {}),
+    ...(remoteConfig.pageImages || {})
+  })
+})
+
+const readCachedAtlasConfig = () => {
+  const { inlineConfig, apiUrl } = getAtlasRuntimeConfig()
+  const cachedConfig = readCachedConfig({
+    cacheKey: 'atlas-config',
+    url: apiUrl
+  })
+
+  return mergeAtlasConfig(inlineConfig, cachedConfig)
+}
+
+const loadAtlasConfig = async () => {
+  const { inlineConfig, apiUrl } = getAtlasRuntimeConfig()
   let remoteConfig = {}
 
   remoteConfig = await loadCachedConfig({
@@ -175,20 +202,12 @@ const loadAtlasConfig = async () => {
     onError: error => console.warn('读取线上图鉴配置失败，已使用本地图鉴默认配置', error)
   })
 
-  return {
-    brandSubtitle: mergeBrandSubtitle(inlineConfig, remoteConfig),
-    modeFilters: mergeModeFilters(inlineConfig, remoteConfig),
-    categoryFilters: mergeCategoryFilters(inlineConfig, remoteConfig),
-    items: mergeAtlasItems(inlineConfig, remoteConfig),
-    pageImages: withAssetUrls({
-      ...(inlineConfig.pageImages || {}),
-      ...(remoteConfig.pageImages || {})
-    })
-  }
+  return mergeAtlasConfig(inlineConfig, remoteConfig)
 }
 
 module.exports = {
   DEFAULT_BRAND_SUBTITLE,
   defaultAtlasConfig,
-  loadAtlasConfig
+  loadAtlasConfig,
+  readCachedAtlasConfig
 }

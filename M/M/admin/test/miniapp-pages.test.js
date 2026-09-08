@@ -457,13 +457,13 @@ test('login phone button keeps image centered with full authorization tap layer'
 
   assert.match(markup, /<image wx:if="\{\{assets\.logoImage\}\}" class="brand-logo-image"/)
   assert.match(markup, /<view wx:else class="brand-seal"/)
-  assert.equal((markup.match(/class="phone-login-button-image"/g) || []).length, 2)
-  assert.match(markup, /class="phone-login-button"[\s\S]*?<image class="phone-login-button-image"/)
+  assert.equal((markup.match(/class="phone-login-button-image"/g) || []).length, 1)
+  assert.match(markup, /<view class="phone-login-action">\s*<image class="phone-login-button-image"[^>]*mode="aspectFit"/)
   assert.match(markup, /open-type="getPhoneNumber"/)
   assert.doesNotMatch(markup, /phone-login-button-fallback/)
   assert.match(styles, /\.phone-login-action\s*\{[\s\S]*width: 660rpx;[\s\S]*margin-left: auto;[\s\S]*margin-right: auto;/)
   assert.match(styles, /\.brand-logo-image\s*\{[\s\S]*width: 220rpx[\s\S]*height: 220rpx/)
-  assert.match(styles, /\.phone-login-button\s*\{[\s\S]*display: block;[\s\S]*width: 100%;[\s\S]*height: 100%;[\s\S]*background: transparent;/)
+  assert.match(styles, /\.phone-login-button\s*\{[\s\S]*position: absolute;[\s\S]*display: block;[\s\S]*width: 100% !important;[\s\S]*height: 100% !important;[\s\S]*opacity: 0\.01;/)
   assert.match(styles, /\.phone-login-button-image\s*\{[\s\S]*position: absolute[\s\S]*pointer-events: none/)
 })
 
@@ -505,6 +505,67 @@ test('home and atlas pages apply backend configurable brand subtitle', async () 
     const atlasPage = makePageInstance(pageDefinition)
     await atlasPage.loadBackendConfig()
     assert.equal(atlasPage.data.brandSubtitle, '后台可改顶部标语')
+  } finally {
+    wx.request = originalRequest
+    defaultGlobalData.atlasConfigApi = ''
+  }
+})
+
+test('atlas page paints from cached backend config before async refresh', async () => {
+  const originalRequest = wx.request
+  defaultGlobalData.atlasConfigApi = 'http://127.0.0.1:3000/api/miniapp/atlas-config'
+  wx.request = options => {
+    if (String(options.url || '').includes('/atlas-config')) {
+      options.success && options.success({
+        statusCode: 200,
+        data: {
+          code: 0,
+          data: {
+            brandSubtitle: '缓存里的图鉴标语',
+            pageImages: {
+              topBg: '/uploads/static/atlas/page/cached-top-bg.jpg'
+            },
+            modeFilters: [{ key: 'volume_cached', label: '缓存分卷', range: '缓存分卷' }],
+            categoryFilters: [{ key: 'category_cached', label: '缓存分类', parentKey: 'volume_cached' }],
+            items: [
+              {
+                id: 'cached-detail',
+                displayName: '缓存图鉴名称',
+                modeKey: 'volume_cached',
+                categoryKey: 'category_cached',
+                group: 'category_cached',
+                image: '/uploads/static/atlas/list/cached-cover.png'
+              }
+            ]
+          }
+        }
+      })
+      return
+    }
+    originalRequest(options)
+  }
+
+  try {
+    const { loadCachedConfig } = require(path.join(projectRoot, 'utils', 'config-cache'))
+    await loadCachedConfig({
+      cacheKey: 'atlas-config',
+      url: defaultGlobalData.atlasConfigApi
+    })
+
+    const styles = fs.readFileSync(path.join(projectRoot, 'pages', 'atlas', 'atlas.wxss'), 'utf8')
+    assert.match(styles, /page\s*\{[\s\S]*#7A1E12[\s\S]*#FFFCF4[\s\S]*#F8EEDC/)
+
+    requireFresh(path.join(projectRoot, 'pages', 'atlas', 'atlas.js'))
+    const atlasPage = makePageInstance(pageDefinition)
+
+    assert.equal(
+      atlasPage.data.assets.topBg,
+      'http://127.0.0.1:3000/uploads/static/atlas/page/cached-top-bg.jpg'
+    )
+    assert.equal(atlasPage.data.brandSubtitle, '缓存里的图鉴标语')
+    assert.equal(atlasPage.data.activeMode, 'volume_cached')
+    assert.equal(atlasPage.data.visibleCostumes.length, 1)
+    assert.equal(atlasPage.data.visibleCostumes[0].displayName, '缓存图鉴名称')
   } finally {
     wx.request = originalRequest
     defaultGlobalData.atlasConfigApi = ''

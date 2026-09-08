@@ -136,6 +136,16 @@ const loadCachedConfig = async ({
   }
 }
 
+const readCachedConfig = ({
+  cacheKey,
+  url
+}) => {
+  if (!url) return {}
+  const storageKey = buildStorageKey(cacheKey, url)
+  const cached = readCachedEntry(storageKey)
+  return cached ? cached.data : {}
+}
+
 const prefetchCachedConfig = options => {
   loadCachedConfig(options).catch(error => {
     if (options && typeof options.onError === 'function') options.onError(error)
@@ -150,6 +160,7 @@ const resetConfigCacheForTest = () => {
 module.exports = {
   loadCachedConfig,
   prefetchCachedConfig,
+  readCachedConfig,
   refreshCachedConfig,
   resetConfigCacheForTest
 }

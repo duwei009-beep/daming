@@ -1,3 +1,11 @@
+page {
+  min-height: 100%;
+  background:
+    linear-gradient(180deg, #7A1E12 0, #7A1E12 276rpx, transparent 276rpx),
+    repeating-linear-gradient(45deg, rgba(122, 30, 18, 0.026) 0, rgba(122, 30, 18, 0.026) 2rpx, transparent 2rpx, transparent 16rpx),
+    linear-gradient(135deg, #FFFCF4, #F8EEDC);
+}
+
 .atlas-page {
   position: relative;
   min-height: var(--viewport-height, 100vh);

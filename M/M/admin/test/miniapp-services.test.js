@@ -306,7 +306,7 @@ test('remote quiz configuration merges defaults and resolves every asset URL', a
 })
 
 test('config cache deduplicates in-flight requests and serves repeated loads instantly', async () => {
-  const { loadCachedConfig } = require(path.join(projectRoot, 'utils', 'config-cache'))
+  const { loadCachedConfig, readCachedConfig } = require(path.join(projectRoot, 'utils', 'config-cache'))
   const pending = []
   let requestCount = 0
   requestHandler = options => {
@@ -337,6 +337,10 @@ test('config cache deduplicates in-flight requests and serves repeated loads ins
   })
   assert.equal(requestCount, 1)
   assert.deepEqual(cached, { title: '缓存后的配置' })
+  assert.deepEqual(readCachedConfig({
+    cacheKey: 'test-config',
+    url: 'https://example.test/api/config'
+  }), { title: '缓存后的配置' })
 })
 
 test('config cache returns stale data immediately and refreshes in background', async () => {

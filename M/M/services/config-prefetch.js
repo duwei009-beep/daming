@@ -106,7 +106,7 @@ const warmCommonConfigs = globalData => {
   const data = globalData || {}
   const jobs = [
     ['quiz-landing-config', data.quizLandingConfigApi || withQueryParam(data.quizConfigApi, 'scope', 'landing'), 0],
-    ['atlas-config', data.atlasConfigApi, 850],
+    ['atlas-config', data.atlasConfigApi, 180],
     ['mine-config', data.mineConfigApi, 1200],
     ['login-config', data.loginConfigApi, 1550],
     ['quiz-config', data.quizConfigApi, 2400]
