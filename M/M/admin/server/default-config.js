@@ -69,7 +69,8 @@ const createDefaultConfig = publicBaseUrl => ({
   login: {
     pageImages: {
       backgroundImage: '/uploads/static/assets/images/login/login-page-bg.jpg',
-      buttonImage: '/uploads/static/assets/images/login/login-phone-button.png'
+      buttonImage: '/uploads/static/assets/images/login/login-phone-button.png',
+      logoImage: ''
     }
   },
   quiz: {

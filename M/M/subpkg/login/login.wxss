@@ -65,6 +65,14 @@ page {
     inset 0 0 0 5rpx rgba(255, 236, 170, 0.42);
 }
 
+.brand-logo-image {
+  display: block;
+  width: 220rpx;
+  height: 220rpx;
+  margin: 0 auto;
+  filter: drop-shadow(0 18rpx 20rpx rgba(80, 39, 16, 0.18));
+}
+
 .seal-inner {
   position: relative;
   width: 100%;
@@ -197,7 +205,7 @@ page {
 
 .phone-login-button-image {
   position: absolute;
-  z-index: 0;
+  z-index: 1;
   left: 0;
   top: 0;
   width: 100%;
@@ -207,10 +215,9 @@ page {
 }
 
 .phone-login-button {
-  position: absolute;
-  z-index: 1;
-  left: 0;
-  top: 0;
+  position: relative;
+  z-index: 2;
+  display: block;
   width: 100%;
   height: 100%;
   margin: 0;
@@ -224,9 +231,6 @@ page {
   font-size: 0;
   line-height: 1;
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   cursor: pointer;
 }
 
@@ -350,7 +354,8 @@ page {
 }
 
 @media (max-height: 700px) {
-  .brand-seal {
+  .brand-seal,
+  .brand-logo-image {
     width: 184rpx;
     height: 184rpx;
   }

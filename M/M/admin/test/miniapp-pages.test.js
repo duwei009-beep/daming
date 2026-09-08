@@ -406,7 +406,7 @@ test('login guest entry skips authorization and opens home tab', () => {
   }
 })
 
-test('login page applies backend configurable background', async () => {
+test('login page applies backend configurable background, logo and button', async () => {
   const originalRequest = wx.request
   wx.request = options => {
     if (String(options.url || '').includes('/login-config')) {
@@ -417,7 +417,8 @@ test('login page applies backend configurable background', async () => {
           data: {
             pageImages: {
               backgroundImage: '/uploads/static/assets/images/login/custom-login-bg.jpg',
-              buttonImage: '/uploads/static/assets/images/login/custom-phone-button.png'
+              buttonImage: '/uploads/static/assets/images/login/custom-phone-button.png',
+              logoImage: '/uploads/static/assets/images/login/custom-login-logo.png'
             }
           }
         }
@@ -441,6 +442,10 @@ test('login page applies backend configurable background', async () => {
       page.data.assets.buttonImage,
       'http://127.0.0.1:3000/uploads/static/assets/images/login/custom-phone-button.png'
     )
+    assert.equal(
+      page.data.assets.logoImage,
+      'http://127.0.0.1:3000/uploads/static/assets/images/login/custom-login-logo.png'
+    )
   } finally {
     wx.request = originalRequest
   }
@@ -450,11 +455,16 @@ test('login phone button keeps image centered with full authorization tap layer'
   const markup = fs.readFileSync(path.join(projectRoot, 'subpkg', 'login', 'login.wxml'), 'utf8')
   const styles = fs.readFileSync(path.join(projectRoot, 'subpkg', 'login', 'login.wxss'), 'utf8')
 
-  assert.match(markup, /<view class="phone-login-action">\s*<image class="phone-login-button-image"/)
+  assert.match(markup, /<image wx:if="\{\{assets\.logoImage\}\}" class="brand-logo-image"/)
+  assert.match(markup, /<view wx:else class="brand-seal"/)
+  assert.equal((markup.match(/class="phone-login-button-image"/g) || []).length, 2)
+  assert.match(markup, /class="phone-login-button"[\s\S]*?<image class="phone-login-button-image"/)
   assert.match(markup, /open-type="getPhoneNumber"/)
   assert.doesNotMatch(markup, /phone-login-button-fallback/)
   assert.match(styles, /\.phone-login-action\s*\{[\s\S]*width: 660rpx;[\s\S]*margin-left: auto;[\s\S]*margin-right: auto;/)
-  assert.match(styles, /\.phone-login-button\s*\{[\s\S]*width: 100%;[\s\S]*height: 100%;[\s\S]*background: transparent;/)
+  assert.match(styles, /\.brand-logo-image\s*\{[\s\S]*width: 220rpx[\s\S]*height: 220rpx/)
+  assert.match(styles, /\.phone-login-button\s*\{[\s\S]*display: block;[\s\S]*width: 100%;[\s\S]*height: 100%;[\s\S]*background: transparent;/)
+  assert.match(styles, /\.phone-login-button-image\s*\{[\s\S]*position: absolute[\s\S]*pointer-events: none/)
 })
 
 test('home and atlas pages apply backend configurable brand subtitle', async () => {
@@ -845,6 +855,7 @@ test('settings page uses left labels, right-aligned values and readonly logged-i
   assert.match(markup, /class="avatar-hit-button"[\s\S]*?open-type="chooseAvatar"/)
   assert.match(markup, /class="setting-row last-row readonly-row"/)
   assert.match(markup, /class="settings-avatar"/)
+  assert.match(markup, /wx:if="\{\{isLoggedIn\}\}" class="logout-button"/)
   assert.match(styles, /\.setting-row-main\s*\{[\s\S]*?flex: 0 0 250rpx/)
   assert.match(styles, /\.setting-value\s*\{[\s\S]*?text-align: right/)
   assert.match(styles, /\.avatar-hit-button\s*\{[\s\S]*?position: absolute[\s\S]*?opacity: 0/)
@@ -858,6 +869,40 @@ test('settings page uses left labels, right-aligned values and readonly logged-i
 
   assert.equal(settingsPage.data.user.phone, '13800000000')
   assert.equal(settingsPage.data.displayPhone, '138****0000')
+  assert.equal(settingsPage.data.isLoggedIn, true)
+})
+
+test('settings logout clears login state and hides logout action', async () => {
+  seedAuthorizedProfile()
+  const originalShowModal = wx.showModal
+  let logoutConfirmCount = 0
+  wx.showModal = options => {
+    logoutConfirmCount += 1
+    options.success && options.success({ confirm: true })
+  }
+
+  try {
+    requireFresh(path.join(projectRoot, 'subpkg', 'settings', 'settings.js'))
+    const settingsPage = makePageInstance(pageDefinition)
+    settingsPage.onLoad()
+    await settingsPage.onShow()
+
+    assert.equal(settingsPage.data.isLoggedIn, true)
+    settingsPage.logout()
+
+    assert.equal(storage.get('daming_user_profile'), undefined)
+    assert.equal(settingsPage.data.isLoggedIn, false)
+    assert.equal(settingsPage.data.displayPhone, '未绑定')
+    assert.equal(settingsPage.data.user.phone, '')
+    assert.equal(logoutConfirmCount, 1)
+    assert.equal(toasts.pop().title, '已退出登录')
+
+    settingsPage.logout()
+    assert.equal(settingsPage.data.isLoggedIn, false)
+    assert.equal(logoutConfirmCount, 1)
+  } finally {
+    wx.showModal = originalShowModal
+  }
 })
 
 test('mine identity entry opens the identity gallery', () => {

@@ -54,7 +54,9 @@ const normalizeAtlasDetailBasicInfo = rows => {
 const emptyConfig = () => ({
   login: {
     pageImages: {
-      backgroundImage: '/uploads/static/assets/images/login/login-page-bg.jpg'
+      backgroundImage: '/uploads/static/assets/images/login/login-page-bg.jpg',
+      buttonImage: '/uploads/static/assets/images/login/login-phone-button.png',
+      logoImage: ''
     }
   },
   quiz: {
@@ -452,6 +454,7 @@ createApp({
         { key: 'upload', label: '图片上传' }
       ],
       loginPageImageFields: [
+        { key: 'logoImage', label: '登录页 Logo' },
         { key: 'backgroundImage', label: '登录页背景图' },
         { key: 'buttonImage', label: '手机号登录按钮图' }
       ],

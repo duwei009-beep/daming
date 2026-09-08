@@ -5,7 +5,8 @@
   </view>
 
   <view class="login-content" style="padding-top: {{statusBarHeight + 118}}px;">
-    <view class="brand-seal">
+    <image wx:if="{{assets.logoImage}}" class="brand-logo-image" src="{{assets.logoImage}}" mode="aspectFit"></image>
+    <view wx:else class="brand-seal">
       <view class="seal-inner">
         <text class="seal-title">大明</text>
         <view class="seal-gate">
@@ -30,7 +31,6 @@
     </view>
 
     <view class="phone-login-action">
-      <image class="phone-login-button-image" src="{{assets.buttonImage}}" mode="scaleToFill" aria-hidden="true"></image>
       <button
         wx:if="{{agreementChecked}}"
         class="phone-login-button"
@@ -40,14 +40,18 @@
         disabled="{{loading}}"
         hover-class="phone-login-button-hover"
         aria-label="手机号一键登录"
-      ></button>
+      >
+        <image class="phone-login-button-image" src="{{assets.buttonImage}}" mode="scaleToFill" aria-hidden="true"></image>
+      </button>
       <button
         wx:else
         class="phone-login-button"
         bindtap="handleRequireAgreement"
         hover-class="phone-login-button-hover"
         aria-label="手机号一键登录"
-      ></button>
+      >
+        <image class="phone-login-button-image" src="{{assets.buttonImage}}" mode="scaleToFill" aria-hidden="true"></image>
+      </button>
     </view>
 
     <view class="guest-login" bindtap="handleGuestLogin" aria-role="button" aria-label="游客先看看">

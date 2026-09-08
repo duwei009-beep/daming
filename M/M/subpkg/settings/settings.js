@@ -38,6 +38,7 @@ Page({
     },
     user: { ...defaultUser },
     displayPhone: displayPhone(defaultUser.phone),
+    isLoggedIn: false,
     savingProfile: false
   },
 
@@ -101,7 +102,8 @@ Page({
       pageBg,
       settingIcons,
       user,
-      displayPhone: displayPhone(user.phone || user.boundPhone)
+      displayPhone: displayPhone(user.phone || user.boundPhone),
+      isLoggedIn
     })
   },
 
@@ -203,6 +205,7 @@ Page({
           ...synced
         },
         displayPhone: displayPhone(synced.phone || synced.boundPhone),
+        isLoggedIn: hasWechatPhoneLogin(synced),
         savingProfile: false
       })
       wx.hideLoading()
@@ -214,6 +217,7 @@ Page({
       this.setData({
         user: localUser,
         displayPhone: displayPhone(localUser.phone || localUser.boundPhone),
+        isLoggedIn: hasWechatPhoneLogin(localUser),
         savingProfile: false
       })
       wx.showToast({ title: error.message || '保存失败，请稍后重试', icon: 'none' })
@@ -221,6 +225,16 @@ Page({
   },
 
   logout() {
+    if (!this.data.isLoggedIn) {
+      this.setData({
+        user: { ...defaultUser },
+        displayPhone: displayPhone(defaultUser.phone),
+        isLoggedIn: false,
+        savingProfile: false
+      })
+      return
+    }
+
     wx.showModal({
       title: '退出登录',
       content: '退出后将清除本机保存的个人资料，确认退出吗？',
@@ -234,7 +248,9 @@ Page({
         }
         this.setData({
           user: { ...defaultUser },
-          displayPhone: displayPhone(defaultUser.phone)
+          displayPhone: displayPhone(defaultUser.phone),
+          isLoggedIn: false,
+          savingProfile: false
         })
         wx.showToast({ title: '已退出登录', icon: 'success' })
       }
