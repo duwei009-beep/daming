@@ -1,22 +1,4 @@
-const request = options => new Promise((resolve, reject) => {
-  wx.request({
-    ...options,
-    success(response) {
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        resolve(response)
-        return
-      }
-      reject(new Error(`结果页配置请求失败: HTTP ${response.statusCode}`))
-    },
-    fail: reject
-  })
-})
-
-const getPayload = response => {
-  const body = response && response.data
-  if (!body || typeof body !== 'object') return {}
-  return body.data && typeof body.data === 'object' ? body.data : body
-}
+const { loadCachedConfig } = require('../../utils/config-cache')
 
 const pickByType = (config, type) => {
   if (!config || typeof config !== 'object') return {}
@@ -108,17 +90,12 @@ const loadResultConfig = async type => {
     result: {}
   }
 
-  if (apiUrl) {
-    try {
-      const response = await request({
-        url: buildRequestUrl(apiUrl, type),
-        method: 'GET'
-      })
-      remoteConfig = normalizeResultConfig(getPayload(response), type)
-    } catch (error) {
-      console.warn('读取线上身份结果配置失败，已使用本地默认身份结果配置', error)
-    }
-  }
+  const remotePayload = await loadCachedConfig({
+    cacheKey: `result-config-${type}`,
+    url: apiUrl ? buildRequestUrl(apiUrl, type) : '',
+    onError: error => console.warn('读取线上身份结果配置失败，已使用本地默认身份结果配置', error)
+  })
+  remoteConfig = normalizeResultConfig(remotePayload, type)
 
   return mergeResultConfig(inlineConfig, remoteConfig)
 }

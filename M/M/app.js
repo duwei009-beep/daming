@@ -5,6 +5,7 @@ const SERVER_BASE = getServerBase()
 const API_BASE = `${SERVER_BASE}/api/miniapp`
 const STATIC_ASSET_BASE = getStaticAssetBase()
 const { beginSession, flushEvents } = require('./services/analytics')
+const { warmCommonAppResources } = require('./services/config-prefetch')
 
 const DEFAULT_SHARE_TITLE = '大明衣冠局：测一测你的大明身份'
 const DEFAULT_SHARE_PATH = '/pages/quiz/quiz'
@@ -179,7 +180,8 @@ App({
   onLaunch(options) {
     installGlobalPageShare()
     this.analyticsLaunchOptions = options || {}
-    this.fontReady = loadAppFont(STATIC_ASSET_BASE, { delayMs: 1200 })
+    warmCommonAppResources(this.globalData)
+    this.fontReady = loadAppFont(STATIC_ASSET_BASE, { delayMs: 3500 })
   },
 
   onShow(options) {
@@ -195,6 +197,7 @@ App({
       inviterId: query.inviter || inviteScene.inviterId
     })
     this.analyticsLaunchOptions = null
+    warmCommonAppResources(this.globalData)
   },
 
   onHide() {

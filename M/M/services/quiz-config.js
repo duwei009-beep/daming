@@ -6,6 +6,7 @@ const {
 } = require('../data/quiz')
 const { withAssetUrls } = require('../utils/assets')
 const { getTestRecordCount } = require('../utils/test-records')
+const { loadCachedConfig } = require('../utils/config-cache')
 
 const defaultLimitedReward = {
   enabled: true,
@@ -77,26 +78,6 @@ const withParticipantAudience = config => {
   }
 }
 
-const request = options => new Promise((resolve, reject) => {
-  wx.request({
-    ...options,
-    success(response) {
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        resolve(response)
-        return
-      }
-      reject(new Error(`测试页配置请求失败: HTTP ${response.statusCode}`))
-    },
-    fail: reject
-  })
-})
-
-const getPayload = response => {
-  const body = response && response.data
-  if (!body || typeof body !== 'object') return {}
-  return body.data && typeof body.data === 'object' ? body.data : body
-}
-
 const isPlainObject = value => (
   value
   && typeof value === 'object'
@@ -161,17 +142,11 @@ const loadQuizConfig = async () => {
   const apiUrl = globalData.quizConfigApi || ''
   let remoteConfig = {}
 
-  if (apiUrl) {
-    try {
-      const response = await request({
-        url: apiUrl,
-        method: 'GET'
-      })
-      remoteConfig = getPayload(response)
-    } catch (error) {
-      console.warn('读取线上测试页配置失败，已使用本地默认测试配置', error)
-    }
-  }
+  remoteConfig = await loadCachedConfig({
+    cacheKey: 'quiz-config',
+    url: apiUrl,
+    onError: error => console.warn('读取线上测试页配置失败，已使用本地默认测试配置', error)
+  })
 
   return withAssetUrls(withParticipantAudience(mergeQuizConfig(inlineConfig, remoteConfig)))
 }

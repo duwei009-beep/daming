@@ -1,27 +1,8 @@
 const { atlasConfig: defaultAtlasConfig } = require('../data/atlas-config')
 const { assetUrl, withAssetUrls } = require('../utils/assets')
+const { loadCachedConfig } = require('../utils/config-cache')
 
 const DEFAULT_BRAND_SUBTITLE = defaultAtlasConfig.brandSubtitle || '3 分钟看懂明朝服饰'
-
-const request = options => new Promise((resolve, reject) => {
-  wx.request({
-    ...options,
-    success(response) {
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        resolve(response)
-        return
-      }
-      reject(new Error(`图鉴配置请求失败: HTTP ${response.statusCode}`))
-    },
-    fail: reject
-  })
-})
-
-const getPayload = response => {
-  const body = response && response.data
-  if (!body || typeof body !== 'object') return {}
-  return body.data && typeof body.data === 'object' ? body.data : body
-}
 
 const normalizeModeFilter = (item = {}) => ({
   key: item.key,
@@ -188,17 +169,11 @@ const loadAtlasConfig = async () => {
   const apiUrl = globalData.atlasConfigApi || ''
   let remoteConfig = {}
 
-  if (apiUrl) {
-    try {
-      const response = await request({
-        url: apiUrl,
-        method: 'GET'
-      })
-      remoteConfig = getPayload(response)
-    } catch (error) {
-      console.warn('读取线上图鉴配置失败，已使用本地图鉴默认配置', error)
-    }
-  }
+  remoteConfig = await loadCachedConfig({
+    cacheKey: 'atlas-config',
+    url: apiUrl,
+    onError: error => console.warn('读取线上图鉴配置失败，已使用本地图鉴默认配置', error)
+  })
 
   return {
     brandSubtitle: mergeBrandSubtitle(inlineConfig, remoteConfig),

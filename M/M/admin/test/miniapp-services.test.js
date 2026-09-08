@@ -37,6 +37,11 @@ test.beforeEach(() => {
   storage.clear()
   appGlobalData = {}
   requestHandler = null
+  try {
+    require(path.join(projectRoot, 'utils', 'config-cache')).resetConfigCacheForTest()
+  } catch (error) {
+    // Cache utility may not have been loaded yet.
+  }
   delete wx.getAccountInfoSync
   delete wx.getDeviceInfo
   delete wx.getSystemInfoSync
@@ -298,6 +303,76 @@ test('remote quiz configuration merges defaults and resolves every asset URL', a
   )
   assert.ok(config.questions.length > 0)
   assert.ok(config.identityCards.length > 0)
+})
+
+test('config cache deduplicates in-flight requests and serves repeated loads instantly', async () => {
+  const { loadCachedConfig } = require(path.join(projectRoot, 'utils', 'config-cache'))
+  const pending = []
+  let requestCount = 0
+  requestHandler = options => {
+    requestCount += 1
+    pending.push(options)
+  }
+
+  const first = loadCachedConfig({
+    cacheKey: 'test-config',
+    url: 'https://example.test/api/config'
+  })
+  const second = loadCachedConfig({
+    cacheKey: 'test-config',
+    url: 'https://example.test/api/config'
+  })
+
+  assert.equal(requestCount, 1)
+  pending[0].success({
+    statusCode: 200,
+    data: { code: 0, data: { title: '缓存后的配置' } }
+  })
+  assert.deepEqual(await first, { title: '缓存后的配置' })
+  assert.deepEqual(await second, { title: '缓存后的配置' })
+
+  const cached = await loadCachedConfig({
+    cacheKey: 'test-config',
+    url: 'https://example.test/api/config'
+  })
+  assert.equal(requestCount, 1)
+  assert.deepEqual(cached, { title: '缓存后的配置' })
+})
+
+test('config cache returns stale data immediately and refreshes in background', async () => {
+  const { loadCachedConfig } = require(path.join(projectRoot, 'utils', 'config-cache'))
+  const pending = []
+  let requestCount = 0
+  requestHandler = options => {
+    requestCount += 1
+    pending.push(options)
+  }
+
+  const first = loadCachedConfig({
+    cacheKey: 'stale-config',
+    url: 'https://example.test/api/stale-config',
+    backgroundRefreshMs: 0
+  })
+
+  pending[0].success({
+    statusCode: 200,
+    data: { code: 0, data: { title: '旧配置' } }
+  })
+  assert.deepEqual(await first, { title: '旧配置' })
+
+  const second = await loadCachedConfig({
+    cacheKey: 'stale-config',
+    url: 'https://example.test/api/stale-config',
+    backgroundRefreshMs: -1
+  })
+
+  assert.deepEqual(second, { title: '旧配置' })
+  assert.equal(requestCount, 2)
+
+  pending[1].success({
+    statusCode: 200,
+    data: { code: 0, data: { title: '新配置' } }
+  })
 })
 
 test('test-record sync posts, fetches and clears with scoped user identifiers', async () => {

@@ -108,6 +108,11 @@ test.beforeEach(() => {
   pageDefinition = null
   componentDefinition = null
   appDefinition = null
+  try {
+    require(path.join(projectRoot, 'utils', 'config-cache')).resetConfigCacheForTest()
+  } catch (error) {
+    // Some tests load individual modules before the cache utility exists in require cache.
+  }
 })
 
 test('app and every registered page/component module initialize without runtime errors', () => {

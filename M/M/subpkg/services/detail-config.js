@@ -1,22 +1,4 @@
-const request = options => new Promise((resolve, reject) => {
-  wx.request({
-    ...options,
-    success(response) {
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        resolve(response)
-        return
-      }
-      reject(new Error(`图鉴详情配置请求失败: HTTP ${response.statusCode}`))
-    },
-    fail: reject
-  })
-})
-
-const getPayload = response => {
-  const body = response && response.data
-  if (!body || typeof body !== 'object') return {}
-  return body.data && typeof body.data === 'object' ? body.data : body
-}
+const { loadCachedConfig } = require('../../utils/config-cache')
 
 const findConfigById = (config, id) => {
   if (!config || typeof config !== 'object') return {}
@@ -104,17 +86,12 @@ const loadDetailConfig = async id => {
     pageImages: {}
   }
 
-  if (apiUrl) {
-    try {
-      const response = await request({
-        url: buildRequestUrl(apiUrl, id),
-        method: 'GET'
-      })
-      remoteConfig = normalizeDetailConfig(findConfigById(getPayload(response), id))
-    } catch (error) {
-      console.warn('读取线上图鉴详情配置失败，已使用本地图鉴详情默认配置', error)
-    }
-  }
+  const remotePayload = await loadCachedConfig({
+    cacheKey: `detail-config-${id}`,
+    url: apiUrl ? buildRequestUrl(apiUrl, id) : '',
+    onError: error => console.warn('读取线上图鉴详情配置失败，已使用本地图鉴详情默认配置', error)
+  })
+  remoteConfig = normalizeDetailConfig(findConfigById(remotePayload, id))
 
   return {
     ...inlineConfig,
