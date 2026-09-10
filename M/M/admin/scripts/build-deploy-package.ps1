@@ -113,6 +113,44 @@ if (Test-Path -LiteralPath $ZipPath) {
   Remove-Item -LiteralPath $ZipPath -Force
 }
 
-Compress-Archive -Path (Join-Path $StagingRoot "*") -DestinationPath $ZipPath -Force
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+$ResolvedStagingRoot = (Resolve-Path -LiteralPath $StagingRoot).Path.TrimEnd(
+  [System.IO.Path]::DirectorySeparatorChar,
+  [System.IO.Path]::AltDirectorySeparatorChar
+)
+$ZipFile = [System.IO.File]::Open($ZipPath, [System.IO.FileMode]::CreateNew)
+try {
+  $ZipArchive = New-Object System.IO.Compression.ZipArchive(
+    $ZipFile,
+    [System.IO.Compression.ZipArchiveMode]::Create
+  )
+  try {
+    Get-ChildItem -LiteralPath $StagingRoot -Recurse -File |
+      Sort-Object FullName |
+      ForEach-Object {
+        $ResolvedFile = (Resolve-Path -LiteralPath $_.FullName).Path
+        $RootPrefix = $ResolvedStagingRoot + [System.IO.Path]::DirectorySeparatorChar
+        if (-not $ResolvedFile.StartsWith($RootPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+          throw "Unexpected deploy package path: $ResolvedFile"
+        }
+
+        $EntryName = $ResolvedFile.Substring($RootPrefix.Length)
+        $EntryName = $EntryName.Replace([System.IO.Path]::DirectorySeparatorChar, '/')
+        $EntryName = $EntryName.Replace([System.IO.Path]::AltDirectorySeparatorChar, '/')
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+          $ZipArchive,
+          $ResolvedFile,
+          $EntryName,
+          [System.IO.Compression.CompressionLevel]::Optimal
+        ) | Out-Null
+      }
+  } finally {
+    $ZipArchive.Dispose()
+  }
+} finally {
+  $ZipFile.Dispose()
+}
 
 Write-Output "Created deploy package: $ZipPath"
