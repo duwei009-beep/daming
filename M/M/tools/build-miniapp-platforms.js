@@ -128,11 +128,33 @@ const toPosixRelative = (root, file) => path
   .split(path.sep)
   .join('/')
 
+const douyinTabIcons = {
+  'pages/quiz/quiz': {
+    iconPath: 'custom-tab-bar/assets/tab-quiz.png',
+    selectedIconPath: 'custom-tab-bar/assets/tab-quiz-selected.png'
+  },
+  'pages/atlas/atlas': {
+    iconPath: 'custom-tab-bar/assets/tab-atlas.png',
+    selectedIconPath: 'custom-tab-bar/assets/tab-atlas-selected.png'
+  },
+  'pages/mine/mine': {
+    iconPath: 'custom-tab-bar/assets/tab-mine.png',
+    selectedIconPath: 'custom-tab-bar/assets/tab-mine-selected.png'
+  }
+}
+
 const transformDouyinAppJson = content => {
   const config = JSON.parse(content)
   delete config.style
   delete config.lazyCodeLoading
   delete config.sitemapLocation
+  if (config.tabBar) {
+    delete config.tabBar.custom
+    config.tabBar.list = (config.tabBar.list || []).map(item => ({
+      ...item,
+      ...(douyinTabIcons[item.pagePath] || {})
+    }))
+  }
   return `${JSON.stringify(config, null, 2)}\n`
 }
 

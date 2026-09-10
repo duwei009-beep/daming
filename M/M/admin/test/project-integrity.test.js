@@ -525,6 +525,30 @@ test('platform packages can initialize when optional local data is excluded', ()
   }
 })
 
+test('douyin platform package uses native tabBar icons', () => {
+  const platformRoot = path.join(projectRoot, 'miniapp-platforms', 'douyin')
+  const appConfig = JSON.parse(fs.readFileSync(path.join(platformRoot, 'app.json'), 'utf8'))
+  assert.equal(Object.prototype.hasOwnProperty.call(appConfig.tabBar || {}, 'custom'), false)
+
+  const expectedIcons = {
+    'pages/quiz/quiz': ['custom-tab-bar/assets/tab-quiz.png', 'custom-tab-bar/assets/tab-quiz-selected.png'],
+    'pages/atlas/atlas': ['custom-tab-bar/assets/tab-atlas.png', 'custom-tab-bar/assets/tab-atlas-selected.png'],
+    'pages/mine/mine': ['custom-tab-bar/assets/tab-mine.png', 'custom-tab-bar/assets/tab-mine-selected.png']
+  }
+
+  for (const item of ((appConfig.tabBar || {}).list || [])) {
+    const expected = expectedIcons[item.pagePath]
+    assert.ok(expected, `Unexpected Douyin tab page: ${item.pagePath}`)
+    assert.equal(item.iconPath, expected[0])
+    assert.equal(item.selectedIconPath, expected[1])
+    for (const icon of expected) {
+      const absolute = path.join(platformRoot, icon)
+      assert.ok(fs.existsSync(absolute), `Missing Douyin tab icon: ${icon}`)
+      assert.ok(fs.statSync(absolute).size <= 200 * 1024, `Douyin tab icon is too large: ${icon}`)
+    }
+  }
+})
+
 test('every registered mini-program page has a complete file set', () => {
   const appConfig = JSON.parse(fs.readFileSync(path.join(projectRoot, 'app.json'), 'utf8'))
   const pagePaths = [

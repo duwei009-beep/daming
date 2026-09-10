@@ -40,7 +40,6 @@
     "reward-claim-popup": "/components/reward-claim-popup/reward-claim-popup"
   },
   "tabBar": {
-    "custom": true,
     "color": "#9B8A76",
     "selectedColor": "#9E2F1C",
     "backgroundColor": "#FFF8EC",
@@ -48,15 +47,21 @@
     "list": [
       {
         "pagePath": "pages/quiz/quiz",
-        "text": "测试"
+        "text": "测试",
+        "iconPath": "custom-tab-bar/assets/tab-quiz.png",
+        "selectedIconPath": "custom-tab-bar/assets/tab-quiz-selected.png"
       },
       {
         "pagePath": "pages/atlas/atlas",
-        "text": "图鉴"
+        "text": "图鉴",
+        "iconPath": "custom-tab-bar/assets/tab-atlas.png",
+        "selectedIconPath": "custom-tab-bar/assets/tab-atlas-selected.png"
       },
       {
         "pagePath": "pages/mine/mine",
-        "text": "我的"
+        "text": "我的",
+        "iconPath": "custom-tab-bar/assets/tab-mine.png",
+        "selectedIconPath": "custom-tab-bar/assets/tab-mine-selected.png"
       }
     ]
   }
