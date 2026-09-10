@@ -315,6 +315,9 @@ function readMenuButtonRect`
   next = next.replace(
     /  return \{\r?\n    windowWidth,\r?\n    windowHeight,\r?\n    viewportHeight: windowHeight,\r?\n    screenHeight,\r?\n    statusBarHeight,\r?\n    navigationHeight,\r?\n    navHeight: statusBarHeight \+ navigationHeight,\r?\n    safeBottom,\r?\n    safeTop,\r?\n    safeLeft,\r?\n    safeRight,\r?\n    pageMaxWidth,\r?\n    contentMaxWidth,\r?\n    pageScale: Math\.min\(1, windowWidth \/ DEFAULT_WINDOW_WIDTH\),\r?\n    rpxScale: windowWidth \/ 750,\r?\n    isNarrowWidth: windowWidth <= 360,\r?\n    isCompactWidth: windowWidth <= 340,\r?\n    isShortScreen: windowHeight <= 640,\r?\n    isTallScreen: windowHeight >= 780,\r?\n    isLandscape: windowWidth > windowHeight\r?\n  \}/,
     `  const rpxScale = windowWidth / 750
+  const nativeTabBarHeightRpx = Math.ceil(DEFAULT_NATIVE_TAB_BAR_HEIGHT / rpxScale)
+  const safeBottomRpx = Math.ceil(safeBottom / rpxScale)
+  const flowBottomReserveRpx = nativeTabBarHeightRpx + safeBottomRpx + 32
   const viewportRpx = Math.round(windowHeight / rpxScale)
   const visibleHeightWithoutNativeTabRpx = Math.max(
     0,
@@ -350,6 +353,9 @@ function readMenuButtonRect`
     navigationHeight,
     navHeight: statusBarHeight + navigationHeight,
     nativeTabBarHeight: DEFAULT_NATIVE_TAB_BAR_HEIGHT,
+    nativeTabBarHeightRpx,
+    safeBottomRpx,
+    flowBottomReserveRpx,
     safeBottom,
     safeTop,
     safeLeft,
@@ -389,7 +395,7 @@ function readMenuButtonRect`
     )
     next = next.replace(
       "    `--nav-height: ${layout.navHeight}px`,\n",
-      "    `--nav-height: ${layout.navHeight}px`,\n    `--native-tab-bar-height: ${layout.nativeTabBarHeight || DEFAULT_NATIVE_TAB_BAR_HEIGHT}px`,\n"
+      "    `--nav-height: ${layout.navHeight}px`,\n    `--native-tab-bar-height: ${layout.nativeTabBarHeight || DEFAULT_NATIVE_TAB_BAR_HEIGHT}px`,\n    `--native-tab-bar-height-rpx: ${layout.nativeTabBarHeightRpx || 0}rpx`,\n    `--safe-bottom-rpx: ${layout.safeBottomRpx || 0}rpx`,\n    `--flow-bottom-reserve-rpx: ${layout.flowBottomReserveRpx || 0}rpx`,\n"
     )
     next = next.replace(
       "    `--page-scale: ${layout.pageScale}`\n",
@@ -414,6 +420,9 @@ function buildDeviceState(layout = getDeviceLayout()) {
     viewportRpx: layout.viewportRpx,
     visibleHeightWithoutNativeTabRpx: layout.visibleHeightWithoutNativeTabRpx,
     nativeTabBarHeight: layout.nativeTabBarHeight,
+    nativeTabBarHeightRpx: layout.nativeTabBarHeightRpx,
+    safeBottomRpx: layout.safeBottomRpx,
+    flowBottomReserveRpx: layout.flowBottomReserveRpx,
     safeTop: layout.safeTop,
     safeBottom: layout.safeBottom,
     safeLeft: layout.safeLeft,
@@ -458,6 +467,27 @@ const transformDouyinQuizStyle = content => {
     /(\.quiz-paper-layer \{[\s\S]*?bottom: )24rpx;/,
     (_, prefix) => `${prefix}8rpx;`
   )
+  if (!next.includes('.quiz-flow-scroll')) {
+    next = next.replace(
+      /\.quiz-flow \{\r?\n  position: relative;\r?\n  height: var\(--viewport-height, 100vh\);\r?\n  min-height: var\(--viewport-height, 100vh\);\r?\n  padding: 0;\r?\n  overflow: hidden;\r?\n  background: #F7E4C2;\r?\n\}/,
+      `.quiz-flow-scroll {
+  position: relative;
+  height: var(--viewport-height, 100vh);
+  min-height: var(--viewport-height, 100vh);
+  overflow: hidden;
+  background: #F7E4C2;
+}
+
+.quiz-flow {
+  position: relative;
+  height: calc(1460rpx + var(--flow-bottom-reserve-rpx, 172rpx));
+  min-height: calc(1460rpx + var(--flow-bottom-reserve-rpx, 172rpx));
+  padding: 0;
+  overflow: visible;
+  background: #F7E4C2;
+}`
+    )
+  }
   if (!next.includes('.quiz-page.douyin-ultra-tall-screen .quiz-paper-layer')) {
     next = next.replace(
       /(\.quiz-paper-layer \{[\s\S]*?pointer-events: auto;\r?\n\})/,
@@ -635,7 +665,7 @@ const transformDouyinAppScript = content => {
   if (!next.includes('deviceClass: layout.deviceClass')) {
     next = next.replace(
       '      isLandscape: layout.isLandscape,\n      deviceStyle: buildDeviceStyle(layout)',
-      '      isLandscape: layout.isLandscape,\n      isUltraTallScreen: layout.isUltraTallScreen,\n      viewportRpx: layout.viewportRpx,\n      visibleHeightWithoutNativeTabRpx: layout.visibleHeightWithoutNativeTabRpx,\n      nativeTabBarHeight: layout.nativeTabBarHeight,\n      deviceClass: layout.deviceClass || \'\',\n      deviceStyle: buildDeviceStyle(layout)'
+      '      isLandscape: layout.isLandscape,\n      isUltraTallScreen: layout.isUltraTallScreen,\n      viewportRpx: layout.viewportRpx,\n      visibleHeightWithoutNativeTabRpx: layout.visibleHeightWithoutNativeTabRpx,\n      nativeTabBarHeight: layout.nativeTabBarHeight,\n      nativeTabBarHeightRpx: layout.nativeTabBarHeightRpx,\n      safeBottomRpx: layout.safeBottomRpx,\n      flowBottomReserveRpx: layout.flowBottomReserveRpx,\n      deviceClass: layout.deviceClass || \'\',\n      deviceStyle: buildDeviceStyle(layout)'
     )
   }
   return next
@@ -656,6 +686,18 @@ const transformDouyinContent = (relativePath, content) => {
         'class="quiz-page {{started ? \'is-flow\' : \'is-landing\'}}"',
         'class="quiz-page {{started ? \'is-flow\' : \'is-landing\'}} {{deviceClass}}"'
       )
+      if (!next.includes('class="quiz-flow-scroll"')) {
+        next = next.replace(
+          /  <view tt:else class="quiz-flow">([\s\S]*)\r?\n  <\/view>\r?\n<\/view>\r?\n\r?\n<reward-claim-popup \/>/,
+          (_, flowContent) => `  <scroll-view tt:else class="quiz-flow-scroll" scroll-y enhanced show-scrollbar="{{false}}">
+    <view class="quiz-flow">${flowContent}
+    </view>
+  </scroll-view>
+</view>
+
+<reward-claim-popup />`
+        )
+      }
     }
   }
 

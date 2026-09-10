@@ -1220,12 +1220,20 @@
     linear-gradient(-18deg, transparent 0 44%, #CFA66A 45% 48%, transparent 49%);
 }
 
-.quiz-flow {
+.quiz-flow-scroll {
   position: relative;
   height: var(--viewport-height, 100vh);
   min-height: var(--viewport-height, 100vh);
-  padding: 0;
   overflow: hidden;
+  background: #F7E4C2;
+}
+
+.quiz-flow {
+  position: relative;
+  height: calc(1460rpx + var(--flow-bottom-reserve-rpx, 172rpx));
+  min-height: calc(1460rpx + var(--flow-bottom-reserve-rpx, 172rpx));
+  padding: 0;
+  overflow: visible;
   background: #F7E4C2;
 }
 

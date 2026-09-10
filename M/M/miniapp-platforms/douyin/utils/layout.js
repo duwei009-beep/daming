@@ -58,7 +58,7 @@ function getDeviceLayout() {
   const windowWidth = toPositiveNumber(info.windowWidth, toPositiveNumber(safeAreaWidth, DEFAULT_WINDOW_WIDTH))
   const windowHeight = toPositiveNumber(info.windowHeight, toPositiveNumber(safeAreaHeight, DEFAULT_WINDOW_HEIGHT))
   const screenWidth = toPositiveNumber(info.screenWidth, windowWidth)
-  const screenHeight = toPositiveNumber(info.screenHeight, windowHeight)
+  const screenHeight = Number(info.screenHeight) || windowHeight
   const statusBarHeight = Number(info.statusBarHeight) || DEFAULT_STATUS_BAR_HEIGHT
   const menuRect = readMenuButtonRect()
 
@@ -83,7 +83,11 @@ function getDeviceLayout() {
     : 0
   const contentMaxWidth = Math.min(DEFAULT_PAGE_MAX_WIDTH, windowWidth)
   const pageMaxWidth = windowWidth
+
   const rpxScale = windowWidth / 750
+  const nativeTabBarHeightRpx = Math.ceil(DEFAULT_NATIVE_TAB_BAR_HEIGHT / rpxScale)
+  const safeBottomRpx = Math.ceil(safeBottom / rpxScale)
+  const flowBottomReserveRpx = nativeTabBarHeightRpx + safeBottomRpx + 32
   const viewportRpx = Math.round(windowHeight / rpxScale)
   const visibleHeightWithoutNativeTabRpx = Math.max(
     0,
@@ -119,6 +123,9 @@ function getDeviceLayout() {
     navigationHeight,
     navHeight: statusBarHeight + navigationHeight,
     nativeTabBarHeight: DEFAULT_NATIVE_TAB_BAR_HEIGHT,
+    nativeTabBarHeightRpx,
+    safeBottomRpx,
+    flowBottomReserveRpx,
     safeBottom,
     safeTop,
     safeLeft,
@@ -171,6 +178,9 @@ function buildDeviceStyle(layout = getDeviceLayout()) {
     `--navigation-height: ${layout.navigationHeight}px`,
     `--nav-height: ${layout.navHeight}px`,
     `--native-tab-bar-height: ${layout.nativeTabBarHeight || DEFAULT_NATIVE_TAB_BAR_HEIGHT}px`,
+    `--native-tab-bar-height-rpx: ${layout.nativeTabBarHeightRpx || 0}rpx`,
+    `--safe-bottom-rpx: ${layout.safeBottomRpx || 0}rpx`,
+    `--flow-bottom-reserve-rpx: ${layout.flowBottomReserveRpx || 0}rpx`,
     `--safe-top: ${layout.safeTop}px`,
     `--safe-bottom: ${layout.safeBottom}px`,
     `--safe-left: ${layout.safeLeft}px`,
@@ -181,6 +191,7 @@ function buildDeviceStyle(layout = getDeviceLayout()) {
     `--screen-aspect: ${layout.aspectRatio || 0}`
   ].join('; ') + ';'
 }
+
 
 function buildDeviceState(layout = getDeviceLayout()) {
   return {
@@ -194,6 +205,9 @@ function buildDeviceState(layout = getDeviceLayout()) {
     viewportRpx: layout.viewportRpx,
     visibleHeightWithoutNativeTabRpx: layout.visibleHeightWithoutNativeTabRpx,
     nativeTabBarHeight: layout.nativeTabBarHeight,
+    nativeTabBarHeightRpx: layout.nativeTabBarHeightRpx,
+    safeBottomRpx: layout.safeBottomRpx,
+    flowBottomReserveRpx: layout.flowBottomReserveRpx,
     safeTop: layout.safeTop,
     safeBottom: layout.safeBottom,
     safeLeft: layout.safeLeft,

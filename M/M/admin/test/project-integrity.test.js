@@ -571,9 +571,15 @@ test('douyin platform package uses standard navigation layout compatibility', ()
   assert.match(layoutSource, /statusBarHeight: 0/)
   assert.match(layoutSource, /navigationHeight: 0/)
   assert.match(layoutSource, /navHeight: 0/)
+  assert.match(layoutSource, /flowBottomReserveRpx/)
 
+  const quizMarkup = fs.readFileSync(path.join(platformRoot, 'pages', 'quiz', 'quiz.ttml'), 'utf8')
+  assert.match(quizMarkup, /<scroll-view tt:else class="quiz-flow-scroll"/)
   const quizStyle = fs.readFileSync(path.join(platformRoot, 'pages', 'quiz', 'quiz.ttss'), 'utf8')
   assert.doesNotMatch(quizStyle, /- 96rpx - var\(--safe-bottom/)
+  assert.match(quizStyle, /\.quiz-flow-scroll/)
+  assert.match(quizStyle, /var\(--flow-bottom-reserve-rpx, 172rpx\)/)
+  assert.match(quizStyle, /\.quiz-flow \{[\s\S]*?overflow: visible;/)
 
   const globalStyle = fs.readFileSync(path.join(platformRoot, 'app.ttss'), 'utf8')
   for (const selector of ['.mine-nav', '.feedback-nav', '.reveal-navigation', '.result-back', '.login-back']) {

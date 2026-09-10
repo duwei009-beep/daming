@@ -62,7 +62,8 @@
 
   </scroll-view>
 
-  <view tt:else class="quiz-flow">
+  <scroll-view tt:else class="quiz-flow-scroll" scroll-y enhanced show-scrollbar="{{false}}">
+    <view class="quiz-flow">
     <image class="quiz-answer-bg" src="{{answerPage.backgroundImage}}" mode="aspectFill"></image>
     <view
       class="quiz-flow-back"
@@ -228,7 +229,8 @@
         <image class="answer-action-image" src="{{answerPage.actionStyle.middleNextImage}}" mode="scaleToFill"></image>
       </view>
     </view>
-  </view>
+    </view>
+  </scroll-view>
 </view>
 
 <reward-claim-popup />
