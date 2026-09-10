@@ -3,6 +3,7 @@ const DEFAULT_WINDOW_HEIGHT = 667
 const DEFAULT_STATUS_BAR_HEIGHT = 20
 const DEFAULT_NAVIGATION_HEIGHT = 44
 const DEFAULT_PAGE_MAX_WIDTH = 480
+const DEFAULT_NATIVE_TAB_BAR_HEIGHT = 56
 const USE_DOUYIN_STANDARD_NAVIGATION = true
 
 function toPositiveNumber(value, fallback) {
@@ -15,14 +16,27 @@ function clamp(value, min, max) {
 }
 
 function readWindowInfo() {
+  let systemInfo = {}
+  try {
+    if (typeof tt.getSystemInfoSync === 'function') {
+      systemInfo = tt.getSystemInfoSync() || {}
+    }
+  } catch (error) {
+    systemInfo = {}
+  }
+
   try {
     if (typeof tt.getWindowInfo === 'function') {
-      return tt.getWindowInfo() || {}
+      return {
+        ...systemInfo,
+        ...(tt.getWindowInfo() || {})
+      }
     }
-    return tt.getSystemInfoSync() || {}
   } catch (error) {
-    return {}
+    return systemInfo
   }
+
+  return systemInfo
 }
 
 function readMenuButtonRect() {
@@ -44,7 +58,7 @@ function getDeviceLayout() {
   const windowWidth = toPositiveNumber(info.windowWidth, toPositiveNumber(safeAreaWidth, DEFAULT_WINDOW_WIDTH))
   const windowHeight = toPositiveNumber(info.windowHeight, toPositiveNumber(safeAreaHeight, DEFAULT_WINDOW_HEIGHT))
   const screenWidth = toPositiveNumber(info.screenWidth, windowWidth)
-  const screenHeight = Number(info.screenHeight) || windowHeight
+  const screenHeight = toPositiveNumber(info.screenHeight, windowHeight)
   const statusBarHeight = Number(info.statusBarHeight) || DEFAULT_STATUS_BAR_HEIGHT
   const menuRect = readMenuButtonRect()
 
@@ -69,15 +83,42 @@ function getDeviceLayout() {
     : 0
   const contentMaxWidth = Math.min(DEFAULT_PAGE_MAX_WIDTH, windowWidth)
   const pageMaxWidth = windowWidth
+  const rpxScale = windowWidth / 750
+  const viewportRpx = Math.round(windowHeight / rpxScale)
+  const visibleHeightWithoutNativeTabRpx = Math.max(
+    0,
+    Math.round((windowHeight - DEFAULT_NATIVE_TAB_BAR_HEIGHT - safeBottom) / rpxScale)
+  )
+  const aspectRatio = windowHeight / windowWidth
+  const isNarrowWidth = windowWidth <= 360
+  const isCompactWidth = windowWidth <= 340
+  const isShortScreen = windowHeight <= 640 || viewportRpx <= 1220
+  const isTallScreen = windowHeight >= 780 || aspectRatio >= 2
+  const isUltraTallScreen = aspectRatio >= 2.12
+  const isLandscape = windowWidth > windowHeight
+  const deviceClass = [
+    'douyin-device',
+    USE_DOUYIN_STANDARD_NAVIGATION ? 'douyin-standard-nav' : '',
+    safeBottom > 0 ? 'douyin-safe-bottom' : 'douyin-no-safe-bottom',
+    isNarrowWidth ? 'douyin-narrow-width' : '',
+    isCompactWidth ? 'douyin-compact-width' : '',
+    isShortScreen ? 'douyin-short-screen' : '',
+    isTallScreen ? 'douyin-tall-screen' : '',
+    isUltraTallScreen ? 'douyin-ultra-tall-screen' : '',
+    isLandscape ? 'douyin-landscape' : ''
+  ].filter(Boolean).join(' ')
 
   const layout = {
     windowWidth,
     windowHeight,
     viewportHeight: windowHeight,
+    viewportRpx,
+    visibleHeightWithoutNativeTabRpx,
     screenHeight,
     statusBarHeight,
     navigationHeight,
     navHeight: statusBarHeight + navigationHeight,
+    nativeTabBarHeight: DEFAULT_NATIVE_TAB_BAR_HEIGHT,
     safeBottom,
     safeTop,
     safeLeft,
@@ -85,12 +126,15 @@ function getDeviceLayout() {
     pageMaxWidth,
     contentMaxWidth,
     pageScale: Math.min(1, windowWidth / DEFAULT_WINDOW_WIDTH),
-    rpxScale: windowWidth / 750,
-    isNarrowWidth: windowWidth <= 360,
-    isCompactWidth: windowWidth <= 340,
-    isShortScreen: windowHeight <= 640,
-    isTallScreen: windowHeight >= 780,
-    isLandscape: windowWidth > windowHeight
+    rpxScale,
+    aspectRatio,
+    isNarrowWidth,
+    isCompactWidth,
+    isShortScreen,
+    isTallScreen,
+    isUltraTallScreen,
+    isLandscape,
+    deviceClass
   }
 
   if (USE_DOUYIN_STANDARD_NAVIGATION) {
@@ -99,7 +143,8 @@ function getDeviceLayout() {
       statusBarHeight: 0,
       navigationHeight: 0,
       navHeight: 0,
-      safeTop: 0
+      safeTop: 0,
+      deviceClass: `${deviceClass} douyin-native-top-ready`
     }
   }
 
@@ -117,23 +162,58 @@ function getHeaderMetrics(designHeightRpx) {
 function buildDeviceStyle(layout = getDeviceLayout()) {
   return [
     `--viewport-height: ${layout.viewportHeight}px`,
+    `--viewport-rpx: ${layout.viewportRpx || 0}rpx`,
+    `--visible-height-without-native-tab-rpx: ${layout.visibleHeightWithoutNativeTabRpx || 0}rpx`,
     `--window-width: ${layout.windowWidth}px`,
     `--window-height: ${layout.windowHeight}px`,
     `--screen-height: ${layout.screenHeight}px`,
     `--status-bar-height: ${layout.statusBarHeight}px`,
     `--navigation-height: ${layout.navigationHeight}px`,
     `--nav-height: ${layout.navHeight}px`,
+    `--native-tab-bar-height: ${layout.nativeTabBarHeight || DEFAULT_NATIVE_TAB_BAR_HEIGHT}px`,
     `--safe-top: ${layout.safeTop}px`,
     `--safe-bottom: ${layout.safeBottom}px`,
     `--safe-left: ${layout.safeLeft}px`,
     `--safe-right: ${layout.safeRight}px`,
     `--page-max-width: ${layout.pageMaxWidth}px`,
     `--content-max-width: ${layout.contentMaxWidth}px`,
-    `--page-scale: ${layout.pageScale}`
+    `--page-scale: ${layout.pageScale}`,
+    `--screen-aspect: ${layout.aspectRatio || 0}`
   ].join('; ') + ';'
 }
 
+function buildDeviceState(layout = getDeviceLayout()) {
+  return {
+    windowWidth: layout.windowWidth,
+    windowHeight: layout.windowHeight,
+    screenHeight: layout.screenHeight,
+    statusBarHeight: layout.statusBarHeight,
+    navigationHeight: layout.navigationHeight,
+    navHeight: layout.navHeight,
+    viewportHeight: layout.viewportHeight,
+    viewportRpx: layout.viewportRpx,
+    visibleHeightWithoutNativeTabRpx: layout.visibleHeightWithoutNativeTabRpx,
+    nativeTabBarHeight: layout.nativeTabBarHeight,
+    safeTop: layout.safeTop,
+    safeBottom: layout.safeBottom,
+    safeLeft: layout.safeLeft,
+    safeRight: layout.safeRight,
+    pageMaxWidth: layout.pageMaxWidth,
+    contentMaxWidth: layout.contentMaxWidth,
+    pageScale: layout.pageScale,
+    isNarrowWidth: layout.isNarrowWidth,
+    isCompactWidth: layout.isCompactWidth,
+    isShortScreen: layout.isShortScreen,
+    isTallScreen: layout.isTallScreen,
+    isUltraTallScreen: layout.isUltraTallScreen,
+    isLandscape: layout.isLandscape,
+    deviceClass: layout.deviceClass || '',
+    deviceStyle: buildDeviceStyle(layout)
+  }
+}
+
 module.exports = {
+  buildDeviceState,
   buildDeviceStyle,
   getDeviceLayout,
   getHeaderMetrics

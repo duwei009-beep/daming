@@ -1,4 +1,4 @@
-<view class="quiz-page {{started ? 'is-flow' : 'is-landing'}}" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --safe-bottom: {{safeBottom}}px;">
+<view class="quiz-page {{started ? 'is-flow' : 'is-landing'}} {{deviceClass}}" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --safe-bottom: {{safeBottom}}px;">
   <scroll-view tt:if="{{!started}}" class="quiz-landing" scroll-y enhanced show-scrollbar="{{false}}">
     <view class="quiz-landing-stage">
       <image class="quiz-landing-bg" src="{{landing.backgroundImage}}" mode="aspectFill"></image>

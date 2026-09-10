@@ -1,5 +1,5 @@
 const { getServerBase, getStaticAssetBase } = require('./utils/runtime-env')
-const { buildDeviceStyle, getDeviceLayout } = require('./utils/layout')
+const { buildDeviceState, getDeviceLayout } = require('./utils/layout')
 const { APP_FONT_FAMILY, loadAppFont } = require('./services/font-loader')
 const SERVER_BASE = getServerBase()
 const API_BASE = `${SERVER_BASE}/api/miniapp`
@@ -70,28 +70,7 @@ const applyGlobalDeviceLayout = (pageInstance) => {
 
   try {
     const layout = getDeviceLayout()
-    pageInstance.setData({
-      windowWidth: layout.windowWidth,
-      windowHeight: layout.windowHeight,
-      screenHeight: layout.screenHeight,
-      statusBarHeight: layout.statusBarHeight,
-      navigationHeight: layout.navigationHeight,
-      navHeight: layout.navHeight,
-      viewportHeight: layout.viewportHeight,
-      safeTop: layout.safeTop,
-      safeBottom: layout.safeBottom,
-      safeLeft: layout.safeLeft,
-      safeRight: layout.safeRight,
-      pageMaxWidth: layout.pageMaxWidth,
-      contentMaxWidth: layout.contentMaxWidth,
-      pageScale: layout.pageScale,
-      isNarrowWidth: layout.isNarrowWidth,
-      isCompactWidth: layout.isCompactWidth,
-      isShortScreen: layout.isShortScreen,
-      isTallScreen: layout.isTallScreen,
-      isLandscape: layout.isLandscape,
-      deviceStyle: buildDeviceStyle(layout)
-    })
+    pageInstance.setData(buildDeviceState(layout))
   } catch (error) {
     console.warn('刷新页面机型适配参数失败', error)
   }

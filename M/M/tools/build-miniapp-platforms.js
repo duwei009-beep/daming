@@ -270,23 +270,86 @@ const transformStandaloneRuntimeEnv = content => {
 
 const transformDouyinLayoutScript = content => {
   let next = content
-  if (!next.includes('const USE_DOUYIN_STANDARD_NAVIGATION = true')) {
+  if (!next.includes('const DEFAULT_NATIVE_TAB_BAR_HEIGHT = 56')) {
     next = next.replace(
       'const DEFAULT_PAGE_MAX_WIDTH = 480\n',
-      'const DEFAULT_PAGE_MAX_WIDTH = 480\nconst USE_DOUYIN_STANDARD_NAVIGATION = true\n'
+      'const DEFAULT_PAGE_MAX_WIDTH = 480\nconst DEFAULT_NATIVE_TAB_BAR_HEIGHT = 56\n'
+    )
+  }
+  if (!next.includes('const USE_DOUYIN_STANDARD_NAVIGATION = true')) {
+    next = next.replace(
+      'const DEFAULT_NATIVE_TAB_BAR_HEIGHT = 56\n',
+      'const DEFAULT_NATIVE_TAB_BAR_HEIGHT = 56\nconst USE_DOUYIN_STANDARD_NAVIGATION = true\n'
     )
   }
 
-  return next.replace(
+  next = next.replace(
+    /function readWindowInfo\(\) \{[\s\S]*?\n\}\r?\n\r?\nfunction readMenuButtonRect/,
+    `function readWindowInfo() {
+  let systemInfo = {}
+  try {
+    if (typeof tt.getSystemInfoSync === 'function') {
+      systemInfo = tt.getSystemInfoSync() || {}
+    }
+  } catch (error) {
+    systemInfo = {}
+  }
+
+  try {
+    if (typeof tt.getWindowInfo === 'function') {
+      return {
+        ...systemInfo,
+        ...(tt.getWindowInfo() || {})
+      }
+    }
+  } catch (error) {
+    return systemInfo
+  }
+
+  return systemInfo
+}
+
+function readMenuButtonRect`
+  )
+
+  next = next.replace(
     /  return \{\r?\n    windowWidth,\r?\n    windowHeight,\r?\n    viewportHeight: windowHeight,\r?\n    screenHeight,\r?\n    statusBarHeight,\r?\n    navigationHeight,\r?\n    navHeight: statusBarHeight \+ navigationHeight,\r?\n    safeBottom,\r?\n    safeTop,\r?\n    safeLeft,\r?\n    safeRight,\r?\n    pageMaxWidth,\r?\n    contentMaxWidth,\r?\n    pageScale: Math\.min\(1, windowWidth \/ DEFAULT_WINDOW_WIDTH\),\r?\n    rpxScale: windowWidth \/ 750,\r?\n    isNarrowWidth: windowWidth <= 360,\r?\n    isCompactWidth: windowWidth <= 340,\r?\n    isShortScreen: windowHeight <= 640,\r?\n    isTallScreen: windowHeight >= 780,\r?\n    isLandscape: windowWidth > windowHeight\r?\n  \}/,
-    `  const layout = {
+    `  const rpxScale = windowWidth / 750
+  const viewportRpx = Math.round(windowHeight / rpxScale)
+  const visibleHeightWithoutNativeTabRpx = Math.max(
+    0,
+    Math.round((windowHeight - DEFAULT_NATIVE_TAB_BAR_HEIGHT - safeBottom) / rpxScale)
+  )
+  const aspectRatio = windowHeight / windowWidth
+  const isNarrowWidth = windowWidth <= 360
+  const isCompactWidth = windowWidth <= 340
+  const isShortScreen = windowHeight <= 640 || viewportRpx <= 1220
+  const isTallScreen = windowHeight >= 780 || aspectRatio >= 2
+  const isUltraTallScreen = aspectRatio >= 2.12
+  const isLandscape = windowWidth > windowHeight
+  const deviceClass = [
+    'douyin-device',
+    USE_DOUYIN_STANDARD_NAVIGATION ? 'douyin-standard-nav' : '',
+    safeBottom > 0 ? 'douyin-safe-bottom' : 'douyin-no-safe-bottom',
+    isNarrowWidth ? 'douyin-narrow-width' : '',
+    isCompactWidth ? 'douyin-compact-width' : '',
+    isShortScreen ? 'douyin-short-screen' : '',
+    isTallScreen ? 'douyin-tall-screen' : '',
+    isUltraTallScreen ? 'douyin-ultra-tall-screen' : '',
+    isLandscape ? 'douyin-landscape' : ''
+  ].filter(Boolean).join(' ')
+
+  const layout = {
     windowWidth,
     windowHeight,
     viewportHeight: windowHeight,
+    viewportRpx,
+    visibleHeightWithoutNativeTabRpx,
     screenHeight,
     statusBarHeight,
     navigationHeight,
     navHeight: statusBarHeight + navigationHeight,
+    nativeTabBarHeight: DEFAULT_NATIVE_TAB_BAR_HEIGHT,
     safeBottom,
     safeTop,
     safeLeft,
@@ -294,12 +357,15 @@ const transformDouyinLayoutScript = content => {
     pageMaxWidth,
     contentMaxWidth,
     pageScale: Math.min(1, windowWidth / DEFAULT_WINDOW_WIDTH),
-    rpxScale: windowWidth / 750,
-    isNarrowWidth: windowWidth <= 360,
-    isCompactWidth: windowWidth <= 340,
-    isShortScreen: windowHeight <= 640,
-    isTallScreen: windowHeight >= 780,
-    isLandscape: windowWidth > windowHeight
+    rpxScale,
+    aspectRatio,
+    isNarrowWidth,
+    isCompactWidth,
+    isShortScreen,
+    isTallScreen,
+    isUltraTallScreen,
+    isLandscape,
+    deviceClass
   }
 
   if (USE_DOUYIN_STANDARD_NAVIGATION) {
@@ -308,12 +374,73 @@ const transformDouyinLayoutScript = content => {
       statusBarHeight: 0,
       navigationHeight: 0,
       navHeight: 0,
-      safeTop: 0
+      safeTop: 0,
+      deviceClass: \`\${deviceClass} douyin-native-top-ready\`
     }
   }
 
   return layout`
   )
+
+  if (!next.includes('`--viewport-rpx: ${layout.viewportRpx || 0}rpx`')) {
+    next = next.replace(
+      "    `--viewport-height: ${layout.viewportHeight}px`,\n",
+      "    `--viewport-height: ${layout.viewportHeight}px`,\n    `--viewport-rpx: ${layout.viewportRpx || 0}rpx`,\n    `--visible-height-without-native-tab-rpx: ${layout.visibleHeightWithoutNativeTabRpx || 0}rpx`,\n"
+    )
+    next = next.replace(
+      "    `--nav-height: ${layout.navHeight}px`,\n",
+      "    `--nav-height: ${layout.navHeight}px`,\n    `--native-tab-bar-height: ${layout.nativeTabBarHeight || DEFAULT_NATIVE_TAB_BAR_HEIGHT}px`,\n"
+    )
+    next = next.replace(
+      "    `--page-scale: ${layout.pageScale}`\n",
+      "    `--page-scale: ${layout.pageScale}`,\n    `--screen-aspect: ${layout.aspectRatio || 0}`\n"
+    )
+  }
+
+  if (!next.includes('function buildDeviceState')) {
+    next = next.replace(
+      /\r?\nmodule\.exports = \{/,
+      `
+
+function buildDeviceState(layout = getDeviceLayout()) {
+  return {
+    windowWidth: layout.windowWidth,
+    windowHeight: layout.windowHeight,
+    screenHeight: layout.screenHeight,
+    statusBarHeight: layout.statusBarHeight,
+    navigationHeight: layout.navigationHeight,
+    navHeight: layout.navHeight,
+    viewportHeight: layout.viewportHeight,
+    viewportRpx: layout.viewportRpx,
+    visibleHeightWithoutNativeTabRpx: layout.visibleHeightWithoutNativeTabRpx,
+    nativeTabBarHeight: layout.nativeTabBarHeight,
+    safeTop: layout.safeTop,
+    safeBottom: layout.safeBottom,
+    safeLeft: layout.safeLeft,
+    safeRight: layout.safeRight,
+    pageMaxWidth: layout.pageMaxWidth,
+    contentMaxWidth: layout.contentMaxWidth,
+    pageScale: layout.pageScale,
+    isNarrowWidth: layout.isNarrowWidth,
+    isCompactWidth: layout.isCompactWidth,
+    isShortScreen: layout.isShortScreen,
+    isTallScreen: layout.isTallScreen,
+    isUltraTallScreen: layout.isUltraTallScreen,
+    isLandscape: layout.isLandscape,
+    deviceClass: layout.deviceClass || '',
+    deviceStyle: buildDeviceStyle(layout)
+  }
+}
+
+module.exports = {`
+    )
+    next = next.replace(
+      'module.exports = {\n  buildDeviceStyle,',
+      'module.exports = {\n  buildDeviceState,\n  buildDeviceStyle,'
+    )
+  }
+
+  return next
 }
 
 const transformDouyinGlobalStyle = content => (
@@ -322,10 +449,94 @@ const transformDouyinGlobalStyle = content => (
     : `${normalizeTextEnd(content)}${douyinStandardNavigationCss}`
 )
 
-const transformDouyinQuizStyle = content => content.replace(
-  /calc\(var\(--viewport-height, 100vh\) - 96rpx - var\(--safe-bottom, 0px\)\)/g,
-  'var(--viewport-height, 100vh)'
-)
+const transformDouyinQuizStyle = content => {
+  let next = content.replace(
+    /calc\(var\(--viewport-height, 100vh\) - 96rpx - var\(--safe-bottom, 0px\)\)/g,
+    'var(--viewport-height, 100vh)'
+  )
+  next = next.replace(
+    /(\.quiz-paper-layer \{[\s\S]*?bottom: )24rpx;/,
+    (_, prefix) => `${prefix}8rpx;`
+  )
+  if (!next.includes('.quiz-page.douyin-ultra-tall-screen .quiz-paper-layer')) {
+    next = next.replace(
+      /(\.quiz-paper-layer \{[\s\S]*?pointer-events: auto;\r?\n\})/,
+      `$1
+
+.quiz-page.douyin-safe-bottom .quiz-paper-layer {
+  bottom: 0;
+}
+
+.quiz-page.douyin-tall-screen .quiz-paper-layer {
+  bottom: -28rpx;
+}
+
+.quiz-page.douyin-ultra-tall-screen .quiz-paper-layer {
+  bottom: -54rpx;
+}
+
+.quiz-page.douyin-short-screen .quiz-landing {
+  overflow-y: auto;
+}
+
+.quiz-page.douyin-short-screen .quiz-landing-stage {
+  height: 1220rpx;
+  min-height: 1220rpx;
+}
+
+.quiz-page.douyin-short-screen .quiz-paper-layer {
+  bottom: 0;
+  height: 760rpx;
+  border-radius: 40rpx;
+}
+
+.quiz-page.douyin-short-screen .quiz-title-group {
+  top: 60rpx;
+}
+
+.quiz-page.douyin-short-screen .quiz-paper-divider {
+  top: 166rpx;
+}
+
+.quiz-page.douyin-short-screen .quiz-paper-meta {
+  top: 202rpx;
+}
+
+.quiz-page.douyin-short-screen .quiz-paper-desc {
+  top: 262rpx;
+  gap: 5rpx;
+  font-size: 26rpx;
+  line-height: 1.36;
+}
+
+.quiz-page.douyin-short-screen .quiz-paper-cta-button {
+  top: 418rpx;
+  height: 132rpx;
+}
+
+.quiz-page.douyin-short-screen .quiz-paper-cta-divider {
+  top: 574rpx;
+}
+
+.quiz-page.douyin-short-screen .quiz-paper-stats {
+  bottom: 24rpx;
+}
+
+.quiz-page.douyin-landscape {
+  height: auto;
+  min-height: var(--viewport-height, 100vh);
+  overflow-y: auto;
+}
+
+.quiz-page.douyin-landscape .quiz-landing,
+.quiz-page.douyin-landscape .quiz-landing-stage {
+  height: 1220rpx;
+  min-height: 1220rpx;
+}`
+    )
+  }
+  return next
+}
 
 const replaceVisibleWechatCopy = content => content
   .replace(/微信小程序/g, '抖音小程序')
@@ -421,6 +632,12 @@ const transformDouyinAppScript = content => {
       "globalData: {\n    platform: 'douyin',\n    miniappPlatform: 'douyin',\n"
     )
   }
+  if (!next.includes('deviceClass: layout.deviceClass')) {
+    next = next.replace(
+      '      isLandscape: layout.isLandscape,\n      deviceStyle: buildDeviceStyle(layout)',
+      '      isLandscape: layout.isLandscape,\n      isUltraTallScreen: layout.isUltraTallScreen,\n      viewportRpx: layout.viewportRpx,\n      visibleHeightWithoutNativeTabRpx: layout.visibleHeightWithoutNativeTabRpx,\n      nativeTabBarHeight: layout.nativeTabBarHeight,\n      deviceClass: layout.deviceClass || \'\',\n      deviceStyle: buildDeviceStyle(layout)'
+    )
+  }
   return next
 }
 
@@ -434,6 +651,12 @@ const transformDouyinContent = (relativePath, content) => {
 
   if (ext === '.ttml') {
     next = next.replace(/\bwx:/g, 'tt:')
+    if (relativePath === 'pages/quiz/quiz.ttml') {
+      next = next.replace(
+        'class="quiz-page {{started ? \'is-flow\' : \'is-landing\'}}"',
+        'class="quiz-page {{started ? \'is-flow\' : \'is-landing\'}} {{deviceClass}}"'
+      )
+    }
   }
 
   if (ext === '.ttss') {

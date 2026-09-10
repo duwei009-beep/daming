@@ -253,12 +253,83 @@
   position: absolute;
   left: 20rpx;
   right: 20rpx;
-  bottom: 24rpx;
+  bottom: 8rpx;
   z-index: 1;
   height: 810rpx;
   overflow: hidden;
   border-radius: 48rpx;
   pointer-events: auto;
+}
+
+.quiz-page.douyin-safe-bottom .quiz-paper-layer {
+  bottom: 0;
+}
+
+.quiz-page.douyin-tall-screen .quiz-paper-layer {
+  bottom: -28rpx;
+}
+
+.quiz-page.douyin-ultra-tall-screen .quiz-paper-layer {
+  bottom: -54rpx;
+}
+
+.quiz-page.douyin-short-screen .quiz-landing {
+  overflow-y: auto;
+}
+
+.quiz-page.douyin-short-screen .quiz-landing-stage {
+  height: 1220rpx;
+  min-height: 1220rpx;
+}
+
+.quiz-page.douyin-short-screen .quiz-paper-layer {
+  bottom: 0;
+  height: 760rpx;
+  border-radius: 40rpx;
+}
+
+.quiz-page.douyin-short-screen .quiz-title-group {
+  top: 60rpx;
+}
+
+.quiz-page.douyin-short-screen .quiz-paper-divider {
+  top: 166rpx;
+}
+
+.quiz-page.douyin-short-screen .quiz-paper-meta {
+  top: 202rpx;
+}
+
+.quiz-page.douyin-short-screen .quiz-paper-desc {
+  top: 262rpx;
+  gap: 5rpx;
+  font-size: 26rpx;
+  line-height: 1.36;
+}
+
+.quiz-page.douyin-short-screen .quiz-paper-cta-button {
+  top: 418rpx;
+  height: 132rpx;
+}
+
+.quiz-page.douyin-short-screen .quiz-paper-cta-divider {
+  top: 574rpx;
+}
+
+.quiz-page.douyin-short-screen .quiz-paper-stats {
+  bottom: 24rpx;
+}
+
+.quiz-page.douyin-landscape {
+  height: auto;
+  min-height: var(--viewport-height, 100vh);
+  overflow-y: auto;
+}
+
+.quiz-page.douyin-landscape .quiz-landing,
+.quiz-page.douyin-landscape .quiz-landing-stage {
+  height: 1220rpx;
+  min-height: 1220rpx;
 }
 
 .quiz-paper-bg {
