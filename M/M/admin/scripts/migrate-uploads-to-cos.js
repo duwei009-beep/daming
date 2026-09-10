@@ -1,7 +1,7 @@
 const fs = require('fs/promises')
 const path = require('path')
 const { loadServerEnv } = require('../server/env')
-const { createCosStorage, normalizeUploadPath } = require('../server/cos-storage')
+const { createCosStorage, normalizeUploadPath, cacheControlForUploadPath } = require('../server/cos-storage')
 
 const args = new Set(process.argv.slice(2))
 const APPLY = args.has('--apply')
@@ -153,7 +153,8 @@ const main = async () => {
           await cosStorage.uploadBuffer({
             uploadPath: job.uploadPath,
             body,
-            contentType: contentTypeForFile(job.file)
+            contentType: contentTypeForFile(job.file),
+            cacheControl: cacheControlForUploadPath(job.uploadPath)
           })
           done += 1
           if (done % 25 === 0 || done === jobs.length) {

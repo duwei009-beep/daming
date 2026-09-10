@@ -2,6 +2,7 @@ const http = require('http')
 const fs = require('fs/promises')
 const path = require('path')
 const crypto = require('crypto')
+const zlib = require('zlib')
 const { URL } = require('url')
 const { ConfigStore, clone } = require('./store')
 const { createPosterQrcode } = require('./wechat-qrcode')
@@ -79,6 +80,64 @@ const mimeTypes = {
 
 const contentTypeForFile = filename => mimeTypes[path.extname(filename || '').toLowerCase()]
   || 'application/octet-stream'
+
+const MINIAPP_CONFIG_CACHE_CONTROL = process.env.MINIAPP_CONFIG_CACHE_CONTROL
+  || 'public, max-age=60, stale-while-revalidate=300'
+const STATIC_FILE_CACHE_CONTROL = process.env.STATIC_FILE_CACHE_CONTROL
+  || 'public, max-age=2592000'
+const SHORT_FILE_CACHE_CONTROL = 'public, max-age=300'
+const HTML_FILE_CACHE_CONTROL = 'no-cache'
+const GZIP_MIN_BYTES = 1024
+const LONG_CACHE_FILE_EXTENSIONS = new Set([
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.webp',
+  '.gif',
+  '.svg',
+  '.woff',
+  '.woff2',
+  '.ttf',
+  '.otf',
+  '.mp3',
+  '.wav',
+  '.aac',
+  '.m4a',
+  '.mp4'
+])
+
+const headerExists = (headers, name) => Object.keys(headers)
+  .some(key => key.toLowerCase() === name.toLowerCase())
+
+const shouldGzip = (request, body) => (
+  body.length >= GZIP_MIN_BYTES
+  && /\bgzip\b/i.test(String((request.headers || {})['accept-encoding'] || ''))
+)
+
+const buildBodyEtag = body => `"${crypto.createHash('sha1').update(body).digest('hex')}"`
+
+const buildFileEtag = stat => `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`
+
+const etagMatches = (headerValue, etag) => String(headerValue || '')
+  .split(',')
+  .map(value => value.trim())
+  .some(value => value === etag || value === '*')
+
+const cacheControlForStaticFile = filePath => {
+  const ext = path.extname(filePath || '').toLowerCase()
+  if (ext === '.html') return HTML_FILE_CACHE_CONTROL
+  if (LONG_CACHE_FILE_EXTENSIONS.has(ext)) return STATIC_FILE_CACHE_CONTROL
+  return SHORT_FILE_CACHE_CONTROL
+}
+
+const requestCacheValidatorMatches = (request, etag, stat) => {
+  if (!request || (request.method !== 'GET' && request.method !== 'HEAD')) return false
+  const headers = request.headers || {}
+  if (headers['if-none-match']) return etagMatches(headers['if-none-match'], etag)
+  if (!headers['if-modified-since']) return false
+  const since = Date.parse(headers['if-modified-since'])
+  return Number.isFinite(since) && stat.mtimeMs <= since + 1000
+}
 
 const DYNAMIC_UPLOAD_JPEG_VARIANT_PREFIXES = [
   '/uploads/quiz/identities/avatars/',
@@ -225,20 +284,59 @@ const syncStaticAssets = async () => {
   )
 }
 
-const send = (response, statusCode, body, headers = {}) => {
-  response.writeHead(statusCode, {
+const send = (response, statusCode, body = '', headers = {}) => {
+  const responseBody = (statusCode === 204 || statusCode === 304)
+    ? Buffer.alloc(0)
+    : (Buffer.isBuffer(body) ? body : Buffer.from(String(body ?? '')))
+  const responseHeaders = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type,X-File-Name,Authorization',
     ...headers
-  })
-  response.end(body)
+  }
+  if (statusCode === 204 || statusCode === 304) {
+    Object.keys(responseHeaders).forEach((key) => {
+      if (key.toLowerCase() === 'content-length') delete responseHeaders[key]
+    })
+  } else if (!headerExists(responseHeaders, 'Content-Length')) {
+    responseHeaders['Content-Length'] = responseBody.length
+  }
+  response.writeHead(statusCode, responseHeaders)
+  response.end(responseBody)
 }
 
-const sendJson = (response, payload, statusCode = 200) => {
-  send(response, statusCode, JSON.stringify(payload, null, 2), {
-    'Content-Type': 'application/json; charset=utf-8'
+const sendJson = (response, payload, statusCode = 200, headers = {}) => {
+  send(response, statusCode, JSON.stringify(payload), {
+    'Content-Type': 'application/json; charset=utf-8',
+    ...headers
   })
+}
+
+const sendCacheableJson = (request, response, payload, statusCode = 200, headers = {}) => {
+  const body = Buffer.from(JSON.stringify(payload))
+  const etag = buildBodyEtag(body)
+  const responseHeaders = {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': MINIAPP_CONFIG_CACHE_CONTROL,
+    ETag: etag,
+    Vary: 'Accept-Encoding',
+    ...headers
+  }
+
+  if (etagMatches((request.headers || {})['if-none-match'], etag)) {
+    send(response, 304, '', responseHeaders)
+    return
+  }
+
+  if (shouldGzip(request, body)) {
+    send(response, statusCode, zlib.gzipSync(body), {
+      ...responseHeaders,
+      'Content-Encoding': 'gzip'
+    })
+    return
+  }
+
+  send(response, statusCode, body, responseHeaders)
 }
 
 class HttpError extends Error {
@@ -585,7 +683,7 @@ const normalizeMiniappAuthPayload = async (payload = {}, config = {}) => {
   return next
 }
 
-const tryServeFile = async (response, root, requestPath) => {
+const tryServeFile = async (response, root, requestPath, options = {}) => {
   let relative
   try {
     relative = decodeURIComponent(requestPath).replace(/^\/+/, '')
@@ -615,19 +713,34 @@ const tryServeFile = async (response, root, requestPath) => {
   }
 
   if (stat.isDirectory()) {
-    return tryServeFile(response, root, path.join(relative, 'index.html'))
+    return tryServeFile(response, root, path.join(relative, 'index.html'), options)
   }
 
   const ext = path.extname(filePath).toLowerCase()
+  const etag = buildFileEtag(stat)
+  const headers = {
+    'Content-Type': mimeTypes[ext] || 'application/octet-stream',
+    'Cache-Control': cacheControlForStaticFile(filePath),
+    ETag: etag,
+    'Last-Modified': stat.mtime.toUTCString(),
+    'Content-Length': stat.size
+  }
+  if (requestCacheValidatorMatches(options.request, etag, stat)) {
+    send(response, 304, '', headers)
+    return true
+  }
+  if ((options.request || {}).method === 'HEAD') {
+    send(response, 200, '', headers)
+    return true
+  }
+
   const content = await fs.readFile(filePath)
-  send(response, 200, content, {
-    'Content-Type': mimeTypes[ext] || 'application/octet-stream'
-  })
+  send(response, 200, content, headers)
   return true
 }
 
-const serveFile = async (response, root, requestPath) => {
-  const served = await tryServeFile(response, root, requestPath)
+const serveFile = async (response, root, requestPath, options = {}) => {
+  const served = await tryServeFile(response, root, requestPath, options)
   if (!served) {
     sendJson(response, { code: 404, message: 'Not found' }, 404)
   }
@@ -1490,7 +1603,7 @@ const handleMiniappApi = async ({ request, response, url }) => {
   }
 
   if (request.method === 'GET' && url.pathname === '/api/miniapp/atlas-config') {
-    sendJson(response, { code: 0, data: await withResponseAssetVariants(publicAtlasConfig(config.atlas, config.details)) })
+    sendCacheableJson(request, response, { code: 0, data: await withResponseAssetVariants(publicAtlasConfig(config.atlas, config.details)) })
     return true
   }
 
@@ -1498,7 +1611,7 @@ const handleMiniappApi = async ({ request, response, url }) => {
     const quizConfig = await quizConfigForResponse(config)
     const limitedReward = await getLimitedRewardStateForResponse(config)
     if (url.searchParams.get('scope') === 'landing') {
-      sendJson(response, {
+      sendCacheableJson(request, response, {
         code: 0,
         data: await withResponseAssetVariants({
           landing: quizConfig.landing || {},
@@ -1508,7 +1621,7 @@ const handleMiniappApi = async ({ request, response, url }) => {
       return true
     }
 
-    sendJson(response, {
+    sendCacheableJson(request, response, {
       code: 0,
       data: await withResponseAssetVariants({
         ...quizConfig,
@@ -1519,19 +1632,19 @@ const handleMiniappApi = async ({ request, response, url }) => {
   }
 
   if (request.method === 'GET' && url.pathname === '/api/miniapp/login-config') {
-    sendJson(response, { code: 0, data: await withResponseAssetVariants(config.login || {}) })
+    sendCacheableJson(request, response, { code: 0, data: await withResponseAssetVariants(config.login || {}) })
     return true
   }
 
   if (request.method === 'GET' && url.pathname === '/api/miniapp/mine-config') {
-    sendJson(response, { code: 0, data: await withResponseAssetVariants(config.mine || {}) })
+    sendCacheableJson(request, response, { code: 0, data: await withResponseAssetVariants(config.mine || {}) })
     return true
   }
 
   if (request.method === 'GET' && url.pathname === '/api/miniapp/legal-config') {
     const type = url.searchParams.get('type') || 'agreement'
     const legal = config.legal || {}
-    sendJson(response, { code: 0, data: legal[type] || legal.agreement || {} })
+    sendCacheableJson(request, response, { code: 0, data: legal[type] || legal.agreement || {} })
     return true
   }
 
@@ -1540,7 +1653,7 @@ const handleMiniappApi = async ({ request, response, url }) => {
     const detail = (config.details[id] && !config.details[id].deleted)
       ? config.details[id]
       : { id, topSection: {}, pageImages: {} }
-    sendJson(response, {
+    sendCacheableJson(request, response, {
       code: 0,
       data: await withResponseAssetVariants({
         ...detail,
@@ -1553,7 +1666,7 @@ const handleMiniappApi = async ({ request, response, url }) => {
   if (request.method === 'GET' && url.pathname === '/api/miniapp/result-config') {
     const type = url.searchParams.get('type') || 'elegant'
     const profile = config.results.profiles[type] || { type, result: {} }
-    sendJson(response, {
+    sendCacheableJson(request, response, {
       code: 0,
       data: await withResponseAssetVariants({
         resultPage: withQrcodeApi(config.results.resultPage || {}),
@@ -2358,35 +2471,35 @@ const server = http.createServer(async (request, response) => {
     }
 
     if (url.pathname === '/admin' || url.pathname === '/admin/') {
-      await serveFile(response, PUBLIC_ROOT, 'index.html')
+      await serveFile(response, PUBLIC_ROOT, 'index.html', { request })
       return
     }
 
     if (url.pathname.startsWith('/admin/')) {
-      await serveFile(response, PUBLIC_ROOT, url.pathname.replace(/^\/admin\/?/, ''))
+      await serveFile(response, PUBLIC_ROOT, url.pathname.replace(/^\/admin\/?/, ''), { request })
       return
     }
 
     if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/subpkg/assets/')) {
-      if (await tryServeFile(response, STATIC_ASSET_ROOT, url.pathname)) return
-      if (await tryServeFile(response, STATIC_FALLBACK_ROOT, url.pathname)) return
-      await serveFile(response, PROJECT_ROOT, url.pathname)
+      if (await tryServeFile(response, STATIC_ASSET_ROOT, url.pathname, { request })) return
+      if (await tryServeFile(response, STATIC_FALLBACK_ROOT, url.pathname, { request })) return
+      await serveFile(response, PROJECT_ROOT, url.pathname, { request })
       return
     }
 
     if (url.pathname.startsWith('/uploads/static/')) {
       const staticPath = url.pathname.replace(/^\/uploads\/static\/?/, '')
-      if (await tryServeFile(response, STATIC_ASSET_ROOT, staticPath)) return
-      if (await tryServeFile(response, STATIC_FALLBACK_ROOT, staticPath)) return
+      if (await tryServeFile(response, STATIC_ASSET_ROOT, staticPath, { request })) return
+      if (await tryServeFile(response, STATIC_FALLBACK_ROOT, staticPath, { request })) return
       if (staticPath.startsWith('assets/') || staticPath.startsWith('subpkg/')) {
-        if (await tryServeFile(response, PROJECT_ROOT, staticPath)) return
+        if (await tryServeFile(response, PROJECT_ROOT, staticPath, { request })) return
       }
-      await serveFile(response, STATIC_ASSET_ROOT, staticPath)
+      await serveFile(response, STATIC_ASSET_ROOT, staticPath, { request })
       return
     }
 
     if (url.pathname.startsWith('/uploads/')) {
-      await serveFile(response, UPLOAD_ROOT, url.pathname.replace(/^\/uploads\/?/, ''))
+      await serveFile(response, UPLOAD_ROOT, url.pathname.replace(/^\/uploads\/?/, ''), { request })
       return
     }
 

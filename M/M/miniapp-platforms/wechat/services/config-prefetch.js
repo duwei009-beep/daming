@@ -26,10 +26,7 @@ const SECONDARY_STATIC_IMAGES = [
   '/assets/images/login/login-phone-button.png'
 ]
 
-const COMMON_STATIC_IMAGES = [
-  ...FIRST_SCREEN_STATIC_IMAGES,
-  ...SECONDARY_STATIC_IMAGES
-]
+const COMMON_STATIC_IMAGES = SECONDARY_STATIC_IMAGES
 
 const preloadedImages = new Set()
 const queuedImages = new Set()
@@ -106,10 +103,10 @@ const warmCommonConfigs = globalData => {
   const data = globalData || {}
   const jobs = [
     ['quiz-landing-config', data.quizLandingConfigApi || withQueryParam(data.quizConfigApi, 'scope', 'landing'), 0],
-    ['atlas-config', data.atlasConfigApi, 180],
-    ['mine-config', data.mineConfigApi, 1200],
-    ['login-config', data.loginConfigApi, 1550],
-    ['quiz-config', data.quizConfigApi, 2400]
+    ['atlas-config', data.atlasConfigApi, 2800],
+    ['mine-config', data.mineConfigApi, 3800],
+    ['login-config', data.loginConfigApi, 4800],
+    ['quiz-config', data.quizConfigApi, 5800]
   ]
 
   jobs.forEach(([cacheKey, url, delayMs]) => {
@@ -137,8 +134,7 @@ const warmCommonAppResources = globalData => {
   warmCommonConfigs(globalData)
 
   if (typeof setTimeout === 'function') {
-    setTimeout(() => preloadImagesGradually(FIRST_SCREEN_STATIC_IMAGES), 350)
-    setTimeout(() => preloadImagesGradually(SECONDARY_STATIC_IMAGES), 1800)
+    setTimeout(() => preloadImagesGradually(SECONDARY_STATIC_IMAGES), 6500)
     return
   }
   preloadImagesGradually()

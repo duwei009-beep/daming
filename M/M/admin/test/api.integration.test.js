@@ -143,7 +143,13 @@ test('backend API, authorization, persistence and uploads', async (t) => {
     const fontResponse = await fetch(`${baseUrl}/uploads/static/fonts/ming-wenkai-subset.woff`)
     assert.equal(fontResponse.status, 200)
     assert.equal(fontResponse.headers.get('content-type'), 'font/woff')
+    assert.match(fontResponse.headers.get('cache-control') || '', /max-age=2592000/)
+    assert.ok(fontResponse.headers.get('etag'))
     assert.ok((await fontResponse.arrayBuffer()).byteLength > 100000)
+    const cachedFontResponse = await fetch(`${baseUrl}/uploads/static/fonts/ming-wenkai-subset.woff`, {
+      headers: { 'If-None-Match': fontResponse.headers.get('etag') }
+    })
+    assert.equal(cachedFontResponse.status, 304)
 
     const options = await fetch(`${baseUrl}/api/miniapp/quiz-config`, { method: 'OPTIONS' })
     assert.equal(options.status, 204)
@@ -168,6 +174,8 @@ test('backend API, authorization, persistence and uploads', async (t) => {
       assert.equal(result.response.status, 200, requestPath)
       assert.equal(result.payload.code, 0, requestPath)
       assert.ok(result.payload.data && typeof result.payload.data === 'object', requestPath)
+      assert.match(result.response.headers.get('cache-control') || '', /max-age=60/, requestPath)
+      assert.ok(result.response.headers.get('etag'), requestPath)
     }
 
     const missingDetail = await jsonRequest(baseUrl, '/api/miniapp/detail-config?id=does-not-exist')
@@ -186,6 +194,10 @@ test('backend API, authorization, persistence and uploads', async (t) => {
     assert.ok(landingConfig.payload.data.limitedReward)
     assert.equal(landingConfig.payload.data.questions, undefined)
     assert.equal(landingConfig.payload.data.identityCards, undefined)
+    const cachedLandingConfig = await fetch(`${baseUrl}/api/miniapp/quiz-config?scope=landing`, {
+      headers: { 'If-None-Match': landingConfig.response.headers.get('etag') }
+    })
+    assert.equal(cachedLandingConfig.status, 304)
     const qrcode = await jsonRequest(baseUrl, '/api/miniapp/poster-qrcode', {
       method: 'POST',
       body: { scene: 'test' }

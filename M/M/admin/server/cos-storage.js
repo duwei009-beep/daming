@@ -27,6 +27,39 @@ const normalizeUploadPath = value => {
     .join('/')}`
 }
 
+const DEFAULT_STATIC_CACHE_CONTROL = 'public, max-age=2592000'
+const DEFAULT_UPLOAD_CACHE_CONTROL = 'public, max-age=604800'
+const DEFAULT_DYNAMIC_UPLOAD_CACHE_CONTROL = 'public, max-age=300'
+const CACHEABLE_UPLOAD_EXTENSIONS = new Set([
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.webp',
+  '.gif',
+  '.svg',
+  '.woff',
+  '.woff2',
+  '.ttf',
+  '.otf',
+  '.mp3',
+  '.wav',
+  '.aac',
+  '.m4a',
+  '.mp4'
+])
+
+const cacheControlForUploadPath = (uploadPath, env = process.env) => {
+  const normalized = normalizeUploadPath(uploadPath)
+  const ext = path.extname(normalized).toLowerCase()
+  if (normalized.startsWith('/uploads/static/')) {
+    return env.COS_STATIC_CACHE_CONTROL || env.COS_CACHE_CONTROL || DEFAULT_STATIC_CACHE_CONTROL
+  }
+  if (CACHEABLE_UPLOAD_EXTENSIONS.has(ext)) {
+    return env.COS_UPLOAD_CACHE_CONTROL || env.COS_CACHE_CONTROL || DEFAULT_UPLOAD_CACHE_CONTROL
+  }
+  return env.COS_UPLOAD_CACHE_CONTROL || env.COS_CACHE_CONTROL || DEFAULT_DYNAMIC_UPLOAD_CACHE_CONTROL
+}
+
 const encodeKeyForUrl = key => key
   .split('/')
   .map(part => encodeURIComponent(part))
@@ -85,17 +118,19 @@ class CosStorage {
     return this.publicUrlForKey(this.keyForUploadPath(uploadPath))
   }
 
-  async uploadBuffer({ uploadPath, body, contentType }) {
+  async uploadBuffer({ uploadPath, body, contentType, cacheControl }) {
     if (!this.enabled) return ''
 
     const Key = this.keyForUploadPath(uploadPath)
+    const objectCacheControl = cacheControl || cacheControlForUploadPath(uploadPath)
     await new Promise((resolve, reject) => {
       this.client.putObject({
         Bucket: this.bucket,
         Region: this.region,
         Key,
         Body: body,
-        ContentType: contentType || undefined
+        ContentType: contentType || undefined,
+        CacheControl: objectCacheControl || undefined
       }, (error, data) => {
         if (error) {
           reject(error)
@@ -114,5 +149,6 @@ const createCosStorage = env => new CosStorage(env)
 module.exports = {
   CosStorage,
   createCosStorage,
+  cacheControlForUploadPath,
   normalizeUploadPath
 }
