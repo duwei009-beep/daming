@@ -96,6 +96,8 @@ const applyGlobalDeviceLayout = (pageInstance) => {
       nativeTabBarHeight: layout.nativeTabBarHeight,
       nativeTabBarHeightRpx: layout.nativeTabBarHeightRpx,
       safeBottomRpx: layout.safeBottomRpx,
+      pageSafeBottomRpx: layout.pageSafeBottomRpx,
+      tabPageBottomReserveRpx: layout.tabPageBottomReserveRpx,
       flowBottomReserveRpx: layout.flowBottomReserveRpx,
       deviceClass: layout.deviceClass || '',
       deviceStyle: buildDeviceStyle(layout)

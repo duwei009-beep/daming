@@ -6,7 +6,7 @@ page {
 .test-record-page {
   position: relative;
   min-height: var(--viewport-height, 100vh);
-  padding: 0 28rpx calc(54rpx + var(--safe-bottom, 0px));
+  padding: 0 28rpx calc(54rpx + var(--safe-bottom-rpx, 0rpx));
   overflow-x: hidden;
   color: #321c12;
   background: #fff7ec;

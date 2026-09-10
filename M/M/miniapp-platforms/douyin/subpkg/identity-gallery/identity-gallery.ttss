@@ -7,7 +7,7 @@ page {
   position: relative;
   box-sizing: border-box;
   min-height: var(--viewport-height, 100vh);
-  padding: 0 22rpx calc(38rpx + var(--safe-bottom, 0px));
+  padding: 0 22rpx calc(38rpx + var(--safe-bottom-rpx, 0rpx));
   overflow-x: hidden;
   color: #3a1e10;
   background: #f7ead2;

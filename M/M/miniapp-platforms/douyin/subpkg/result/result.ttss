@@ -425,7 +425,7 @@ page {
   justify-content: center;
   width: 636rpx;
   margin-top: 10rpx;
-  padding-bottom: calc(var(--safe-bottom, 0px) + 30rpx);
+  padding-bottom: calc(var(--safe-bottom-rpx, 0rpx) + 30rpx);
 }
 
 @media (max-width: 340px), (max-height: 620px) {

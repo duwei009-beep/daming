@@ -1,7 +1,7 @@
 .learn-page {
   box-sizing: border-box;
   min-height: var(--viewport-height, 100vh);
-  padding: 66rpx 28rpx calc(44rpx + var(--safe-bottom, 0px));
+  padding: 66rpx 28rpx calc(44rpx + var(--safe-bottom-rpx, 0rpx));
   background:
     radial-gradient(circle at 18% 0%, rgba(217, 180, 106, .16), transparent 32%),
     linear-gradient(180deg, #7A1E12 0, #7A1E12 280rpx, #FFF8EC 281rpx);

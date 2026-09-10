@@ -77,7 +77,7 @@ page {
 }
 
 .feedback-content {
-  padding: 18rpx 32rpx calc(54rpx + var(--safe-bottom, 0px));
+  padding: 18rpx 32rpx calc(54rpx + var(--safe-bottom-rpx, 0rpx));
 }
 
 .feedback-card {

@@ -571,6 +571,8 @@ test('douyin platform package uses standard navigation layout compatibility', ()
   assert.match(layoutSource, /statusBarHeight: 0/)
   assert.match(layoutSource, /navigationHeight: 0/)
   assert.match(layoutSource, /navHeight: 0/)
+  assert.match(layoutSource, /safeBottomRpx/)
+  assert.match(layoutSource, /tabPageBottomReserveRpx/)
   assert.match(layoutSource, /flowBottomReserveRpx/)
 
   const quizMarkup = fs.readFileSync(path.join(platformRoot, 'pages', 'quiz', 'quiz.ttml'), 'utf8')
@@ -580,6 +582,32 @@ test('douyin platform package uses standard navigation layout compatibility', ()
   assert.match(quizStyle, /\.quiz-flow-scroll/)
   assert.match(quizStyle, /var\(--flow-bottom-reserve-rpx, 172rpx\)/)
   assert.match(quizStyle, /\.quiz-flow \{[\s\S]*?overflow: visible;/)
+
+  const tabPageStyles = [
+    path.join(platformRoot, 'pages', 'atlas', 'atlas.ttss'),
+    path.join(platformRoot, 'pages', 'mine', 'mine.ttss')
+  ]
+  for (const styleFile of tabPageStyles) {
+    const styleSource = fs.readFileSync(styleFile, 'utf8')
+    assert.match(styleSource, /--tab-page-bottom-reserve-rpx/)
+  }
+
+  const legacySafeBottomStyles = walk(platformRoot, file => (
+    path.extname(file) === '.ttss'
+    && /var\(--safe-bottom, 0px\)/.test(fs.readFileSync(file, 'utf8'))
+  ))
+  assert.deepEqual(
+    legacySafeBottomStyles.map(file => path.relative(platformRoot, file).replaceAll('\\', '/')),
+    []
+  )
+  const legacySafeAreaStyles = walk(platformRoot, file => (
+    path.extname(file) === '.ttss'
+    && /safe-area-inset-bottom|constant\(safe-area|env\(safe-area/.test(fs.readFileSync(file, 'utf8'))
+  ))
+  assert.deepEqual(
+    legacySafeAreaStyles.map(file => path.relative(platformRoot, file).replaceAll('\\', '/')),
+    []
+  )
 
   const globalStyle = fs.readFileSync(path.join(platformRoot, 'app.ttss'), 'utf8')
   for (const selector of ['.mine-nav', '.feedback-nav', '.reveal-navigation', '.result-back', '.login-back']) {

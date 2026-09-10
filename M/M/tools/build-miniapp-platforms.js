@@ -317,6 +317,8 @@ function readMenuButtonRect`
     `  const rpxScale = windowWidth / 750
   const nativeTabBarHeightRpx = Math.ceil(DEFAULT_NATIVE_TAB_BAR_HEIGHT / rpxScale)
   const safeBottomRpx = Math.ceil(safeBottom / rpxScale)
+  const pageSafeBottomRpx = safeBottomRpx + 48
+  const tabPageBottomReserveRpx = nativeTabBarHeightRpx + safeBottomRpx + 48
   const flowBottomReserveRpx = nativeTabBarHeightRpx + safeBottomRpx + 32
   const viewportRpx = Math.round(windowHeight / rpxScale)
   const visibleHeightWithoutNativeTabRpx = Math.max(
@@ -355,6 +357,8 @@ function readMenuButtonRect`
     nativeTabBarHeight: DEFAULT_NATIVE_TAB_BAR_HEIGHT,
     nativeTabBarHeightRpx,
     safeBottomRpx,
+    pageSafeBottomRpx,
+    tabPageBottomReserveRpx,
     flowBottomReserveRpx,
     safeBottom,
     safeTop,
@@ -395,7 +399,7 @@ function readMenuButtonRect`
     )
     next = next.replace(
       "    `--nav-height: ${layout.navHeight}px`,\n",
-      "    `--nav-height: ${layout.navHeight}px`,\n    `--native-tab-bar-height: ${layout.nativeTabBarHeight || DEFAULT_NATIVE_TAB_BAR_HEIGHT}px`,\n    `--native-tab-bar-height-rpx: ${layout.nativeTabBarHeightRpx || 0}rpx`,\n    `--safe-bottom-rpx: ${layout.safeBottomRpx || 0}rpx`,\n    `--flow-bottom-reserve-rpx: ${layout.flowBottomReserveRpx || 0}rpx`,\n"
+      "    `--nav-height: ${layout.navHeight}px`,\n    `--native-tab-bar-height: ${layout.nativeTabBarHeight || DEFAULT_NATIVE_TAB_BAR_HEIGHT}px`,\n    `--native-tab-bar-height-rpx: ${layout.nativeTabBarHeightRpx || 0}rpx`,\n    `--safe-bottom-rpx: ${layout.safeBottomRpx || 0}rpx`,\n    `--page-safe-bottom-rpx: ${layout.pageSafeBottomRpx || 48}rpx`,\n    `--tab-page-bottom-reserve-rpx: ${layout.tabPageBottomReserveRpx || 160}rpx`,\n    `--flow-bottom-reserve-rpx: ${layout.flowBottomReserveRpx || 0}rpx`,\n"
     )
     next = next.replace(
       "    `--page-scale: ${layout.pageScale}`\n",
@@ -422,6 +426,8 @@ function buildDeviceState(layout = getDeviceLayout()) {
     nativeTabBarHeight: layout.nativeTabBarHeight,
     nativeTabBarHeightRpx: layout.nativeTabBarHeightRpx,
     safeBottomRpx: layout.safeBottomRpx,
+    pageSafeBottomRpx: layout.pageSafeBottomRpx,
+    tabPageBottomReserveRpx: layout.tabPageBottomReserveRpx,
     flowBottomReserveRpx: layout.flowBottomReserveRpx,
     safeTop: layout.safeTop,
     safeBottom: layout.safeBottom,
@@ -452,17 +458,74 @@ module.exports = {`
   return next
 }
 
-const transformDouyinGlobalStyle = content => (
-  content.includes('Douyin standard navigation already reserves the top chrome')
-    ? content
-    : `${normalizeTextEnd(content)}${douyinStandardNavigationCss}`
-)
+const transformDouyinGlobalStyle = content => {
+  const withTabSafeBottom = content
+    .replace(
+      /  padding-bottom: calc\(152rpx \+ constant\(safe-area-inset-bottom\)\);\r?\n  padding-bottom: calc\(152rpx \+ env\(safe-area-inset-bottom\)\);/,
+      '  padding-bottom: var(--tab-page-bottom-reserve-rpx, 160rpx);'
+    )
+    .replace(
+      /  padding-bottom: calc\(152rpx \+ var\(--safe-bottom-rpx, 0rpx\)\);\r?\n  padding-bottom: calc\(152rpx \+ var\(--safe-bottom-rpx, 0rpx\)\);/,
+      '  padding-bottom: var(--tab-page-bottom-reserve-rpx, 160rpx);'
+    )
+  return withTabSafeBottom.includes('Douyin standard navigation already reserves the top chrome')
+    ? withTabSafeBottom
+    : `${normalizeTextEnd(withTabSafeBottom)}${douyinStandardNavigationCss}`
+}
+
+const transformDouyinSafeAreaStyle = content => content
+  .replace(/var\(--safe-bottom, 0px\)/g, 'var(--safe-bottom-rpx, 0rpx)')
+  .replace(/constant\(safe-area-inset-bottom\)/g, 'var(--safe-bottom-rpx, 0rpx)')
+  .replace(/env\(safe-area-inset-bottom\)/g, 'var(--safe-bottom-rpx, 0rpx)')
+  .replace(
+    /  height: calc\(96rpx \+ var\(--safe-bottom-rpx, 0rpx\)\);\r?\n  height: calc\(96rpx \+ var\(--safe-bottom-rpx, 0rpx\)\);/,
+    '  height: calc(96rpx + var(--safe-bottom-rpx, 0rpx));'
+  )
+  .replace(
+    /  padding-bottom: var\(--safe-bottom-rpx, 0rpx\);\r?\n  padding-bottom: var\(--safe-bottom-rpx, 0rpx\);/,
+    '  padding-bottom: var(--safe-bottom-rpx, 0rpx);'
+  )
+
+const transformDouyinTabPageStyle = (relativePath, content) => {
+  if (relativePath === 'pages/index/index.ttss') {
+    return content.replace(
+      /padding-bottom: 152rpx;/,
+      'padding-bottom: var(--tab-page-bottom-reserve-rpx, 160rpx);'
+    )
+  }
+
+  if (relativePath === 'pages/atlas/atlas.ttss') {
+    return content
+      .replace(
+        /padding-bottom: calc\(114rpx \+ var\(--safe-bottom-rpx, 0rpx\)\);/,
+        'padding-bottom: var(--tab-page-bottom-reserve-rpx, 160rpx);'
+      )
+      .replace(
+        /padding: 30rpx 24rpx 132rpx;/,
+        'padding: 30rpx 24rpx calc(132rpx + var(--tab-page-bottom-reserve-rpx, 160rpx));'
+      )
+  }
+
+  if (relativePath === 'pages/mine/mine.ttss') {
+    return content.replace(
+      /padding: 0 28rpx calc\(114rpx \+ var\(--safe-bottom-rpx, 0rpx\)\);/,
+      'padding: 0 28rpx var(--tab-page-bottom-reserve-rpx, 160rpx);'
+    )
+  }
+
+  return content
+}
 
 const transformDouyinQuizStyle = content => {
-  let next = content.replace(
-    /calc\(var\(--viewport-height, 100vh\) - 96rpx - var\(--safe-bottom, 0px\)\)/g,
-    'var(--viewport-height, 100vh)'
-  )
+  let next = content
+    .replace(
+      /calc\(var\(--viewport-height, 100vh\) - 96rpx - var\(--safe-bottom, 0px\)\)/g,
+      'var(--viewport-height, 100vh)'
+    )
+    .replace(
+      /calc\(var\(--viewport-height, 100vh\) - 96rpx - var\(--safe-bottom-rpx, 0rpx\)\)/g,
+      'var(--viewport-height, 100vh)'
+    )
   next = next.replace(
     /(\.quiz-paper-layer \{[\s\S]*?bottom: )24rpx;/,
     (_, prefix) => `${prefix}8rpx;`
@@ -665,7 +728,7 @@ const transformDouyinAppScript = content => {
   if (!next.includes('deviceClass: layout.deviceClass')) {
     next = next.replace(
       '      isLandscape: layout.isLandscape,\n      deviceStyle: buildDeviceStyle(layout)',
-      '      isLandscape: layout.isLandscape,\n      isUltraTallScreen: layout.isUltraTallScreen,\n      viewportRpx: layout.viewportRpx,\n      visibleHeightWithoutNativeTabRpx: layout.visibleHeightWithoutNativeTabRpx,\n      nativeTabBarHeight: layout.nativeTabBarHeight,\n      nativeTabBarHeightRpx: layout.nativeTabBarHeightRpx,\n      safeBottomRpx: layout.safeBottomRpx,\n      flowBottomReserveRpx: layout.flowBottomReserveRpx,\n      deviceClass: layout.deviceClass || \'\',\n      deviceStyle: buildDeviceStyle(layout)'
+      '      isLandscape: layout.isLandscape,\n      isUltraTallScreen: layout.isUltraTallScreen,\n      viewportRpx: layout.viewportRpx,\n      visibleHeightWithoutNativeTabRpx: layout.visibleHeightWithoutNativeTabRpx,\n      nativeTabBarHeight: layout.nativeTabBarHeight,\n      nativeTabBarHeightRpx: layout.nativeTabBarHeightRpx,\n      safeBottomRpx: layout.safeBottomRpx,\n      pageSafeBottomRpx: layout.pageSafeBottomRpx,\n      tabPageBottomReserveRpx: layout.tabPageBottomReserveRpx,\n      flowBottomReserveRpx: layout.flowBottomReserveRpx,\n      deviceClass: layout.deviceClass || \'\',\n      deviceStyle: buildDeviceStyle(layout)'
     )
   }
   return next
@@ -703,6 +766,8 @@ const transformDouyinContent = (relativePath, content) => {
 
   if (ext === '.ttss') {
     next = next.replace(/\.wxss\b/g, '.ttss')
+    next = transformDouyinSafeAreaStyle(next)
+    next = transformDouyinTabPageStyle(relativePath, next)
   }
 
   if (ext === '.js') {

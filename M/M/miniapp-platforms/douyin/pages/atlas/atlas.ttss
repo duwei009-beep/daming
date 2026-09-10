@@ -9,7 +9,7 @@ page {
 .atlas-page {
   position: relative;
   min-height: var(--viewport-height, 100vh);
-  padding-bottom: calc(114rpx + var(--safe-bottom, 0px));
+  padding-bottom: var(--tab-page-bottom-reserve-rpx, 160rpx);
   overflow-x: hidden;
   color: #2E2118;
   background:
@@ -102,7 +102,7 @@ page {
   box-sizing: border-box;
   min-height: calc(var(--viewport-height, 100vh) - var(--header-height, 132px) + 34rpx);
   margin-top: -34rpx;
-  padding: 30rpx 24rpx 132rpx;
+  padding: 30rpx 24rpx calc(132rpx + var(--tab-page-bottom-reserve-rpx, 160rpx));
   border-top-left-radius: 42rpx;
   border-top-right-radius: 42rpx;
   background:

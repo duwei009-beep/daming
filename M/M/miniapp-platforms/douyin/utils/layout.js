@@ -87,6 +87,8 @@ function getDeviceLayout() {
   const rpxScale = windowWidth / 750
   const nativeTabBarHeightRpx = Math.ceil(DEFAULT_NATIVE_TAB_BAR_HEIGHT / rpxScale)
   const safeBottomRpx = Math.ceil(safeBottom / rpxScale)
+  const pageSafeBottomRpx = safeBottomRpx + 48
+  const tabPageBottomReserveRpx = nativeTabBarHeightRpx + safeBottomRpx + 48
   const flowBottomReserveRpx = nativeTabBarHeightRpx + safeBottomRpx + 32
   const viewportRpx = Math.round(windowHeight / rpxScale)
   const visibleHeightWithoutNativeTabRpx = Math.max(
@@ -125,6 +127,8 @@ function getDeviceLayout() {
     nativeTabBarHeight: DEFAULT_NATIVE_TAB_BAR_HEIGHT,
     nativeTabBarHeightRpx,
     safeBottomRpx,
+    pageSafeBottomRpx,
+    tabPageBottomReserveRpx,
     flowBottomReserveRpx,
     safeBottom,
     safeTop,
@@ -180,6 +184,8 @@ function buildDeviceStyle(layout = getDeviceLayout()) {
     `--native-tab-bar-height: ${layout.nativeTabBarHeight || DEFAULT_NATIVE_TAB_BAR_HEIGHT}px`,
     `--native-tab-bar-height-rpx: ${layout.nativeTabBarHeightRpx || 0}rpx`,
     `--safe-bottom-rpx: ${layout.safeBottomRpx || 0}rpx`,
+    `--page-safe-bottom-rpx: ${layout.pageSafeBottomRpx || 48}rpx`,
+    `--tab-page-bottom-reserve-rpx: ${layout.tabPageBottomReserveRpx || 160}rpx`,
     `--flow-bottom-reserve-rpx: ${layout.flowBottomReserveRpx || 0}rpx`,
     `--safe-top: ${layout.safeTop}px`,
     `--safe-bottom: ${layout.safeBottom}px`,
@@ -207,6 +213,8 @@ function buildDeviceState(layout = getDeviceLayout()) {
     nativeTabBarHeight: layout.nativeTabBarHeight,
     nativeTabBarHeightRpx: layout.nativeTabBarHeightRpx,
     safeBottomRpx: layout.safeBottomRpx,
+    pageSafeBottomRpx: layout.pageSafeBottomRpx,
+    tabPageBottomReserveRpx: layout.tabPageBottomReserveRpx,
     flowBottomReserveRpx: layout.flowBottomReserveRpx,
     safeTop: layout.safeTop,
     safeBottom: layout.safeBottom,

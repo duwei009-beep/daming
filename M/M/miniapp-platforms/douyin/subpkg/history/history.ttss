@@ -6,7 +6,7 @@ page {
 .history-page {
   position: relative;
   min-height: var(--viewport-height, 100vh);
-  padding: 0 28rpx calc(164rpx + var(--safe-bottom, 0px));
+  padding: 0 28rpx calc(164rpx + var(--safe-bottom-rpx, 0rpx));
   overflow-x: hidden;
   color: #321c12;
   background: #fff7ec;
@@ -296,7 +296,7 @@ page {
   width: 100%;
   max-width: var(--page-max-width, 100%);
   height: 112rpx;
-  padding-bottom: var(--safe-bottom, 0px);
+  padding-bottom: var(--safe-bottom-rpx, 0rpx);
   border-top: 1rpx solid rgba(217, 180, 106, 0.26);
   background: rgba(255, 248, 236, 0.96);
   box-shadow: 0 -8rpx 28rpx rgba(93, 44, 20, 0.06);

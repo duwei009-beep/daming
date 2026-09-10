@@ -113,7 +113,7 @@ page {
 
 .benefit-content {
   box-sizing: border-box;
-  padding: 30rpx 24rpx calc(58rpx + var(--safe-bottom, 0px));
+  padding: 30rpx 24rpx calc(58rpx + var(--safe-bottom-rpx, 0rpx));
 }
 
 .hero-card,

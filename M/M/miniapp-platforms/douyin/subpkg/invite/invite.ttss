@@ -59,7 +59,7 @@ page {
   box-sizing: border-box;
   padding-left: 24rpx;
   padding-right: 24rpx;
-  padding-bottom: calc(52rpx + var(--safe-bottom, 0px));
+  padding-bottom: calc(52rpx + var(--safe-bottom-rpx, 0rpx));
 }
 
 .ornate-card {

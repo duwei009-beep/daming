@@ -1,7 +1,7 @@
 .home {
   position: relative;
   overflow-x: hidden;
-  padding-bottom: 152rpx;
+  padding-bottom: var(--tab-page-bottom-reserve-rpx, 160rpx);
   background: #FFF8EC;
 }
 

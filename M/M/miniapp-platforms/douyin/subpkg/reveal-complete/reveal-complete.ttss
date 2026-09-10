@@ -78,7 +78,7 @@
   position: relative;
   z-index: 2;
   min-height: 1580rpx;
-  padding-bottom: calc(56rpx + var(--safe-bottom, 0px));
+  padding-bottom: calc(56rpx + var(--safe-bottom-rpx, 0rpx));
 }
 
 .complete-status-image {
