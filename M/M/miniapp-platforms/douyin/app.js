@@ -97,6 +97,12 @@ const applyGlobalDeviceLayout = (pageInstance) => {
   }
 }
 
+const getMiniappGlobal = () => {
+  if (typeof globalThis !== 'undefined') return globalThis
+  if (typeof tt !== 'undefined' && tt && typeof tt === 'object') return tt
+  return null
+}
+
 const installGlobalPageShare = () => {
   if (typeof Page !== 'function' || Page.__globalShareReady) return
 
@@ -152,7 +158,8 @@ const installGlobalPageShare = () => {
     sharedPage[key] = nativePage[key]
   })
   sharedPage.__globalShareReady = true
-  Page = sharedPage
+  const miniappGlobal = getMiniappGlobal()
+  if (miniappGlobal) miniappGlobal.Page = sharedPage
 }
 
 installGlobalPageShare()

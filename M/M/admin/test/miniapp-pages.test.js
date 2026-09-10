@@ -119,6 +119,11 @@ test('app and every registered page/component module initialize without runtime 
   requireFresh(path.join(projectRoot, 'app.js'))
   assert.ok(appDefinition)
   assert.equal(appDefinition.globalData.apiBase, 'http://127.0.0.1:3000/api/miniapp')
+  assert.equal(global.Page.__globalShareReady, true)
+  assert.doesNotMatch(
+    fs.readFileSync(path.join(projectRoot, 'app.js'), 'utf8'),
+    /(^|\n)\s*Page\s*=\s*sharedPage\b/
+  )
 
   const appConfig = JSON.parse(fs.readFileSync(path.join(projectRoot, 'app.json'), 'utf8'))
   const pages = [

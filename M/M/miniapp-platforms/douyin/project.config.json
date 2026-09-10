@@ -11,34 +11,6 @@
         "type": "folder"
       },
       {
-        "value": "assets",
-        "type": "folder"
-      },
-      {
-        "value": "data",
-        "type": "folder"
-      },
-      {
-        "value": "subpkg/assets",
-        "type": "folder"
-      },
-      {
-        "value": "subpkg/beta-benefit/assets",
-        "type": "folder"
-      },
-      {
-        "value": "subpkg/feedback/assets",
-        "type": "folder"
-      },
-      {
-        "value": "subpkg/identity-gallery/assets",
-        "type": "folder"
-      },
-      {
-        "value": "subpkg/invite/assets",
-        "type": "folder"
-      },
-      {
         "value": "pages/index",
         "type": "folder"
       },

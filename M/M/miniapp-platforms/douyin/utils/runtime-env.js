@@ -1,4 +1,4 @@
-const LOCAL_SERVER_BASE = 'http://127.0.0.1:3000'
+const LOCAL_SERVER_BASE = 'https://dm.hanguanrj.cn'
 const ONLINE_SERVER_BASE = 'https://dm.hanguanrj.cn'
 const ONLINE_STATIC_ASSET_BASE = 'https://cdn.hanguanrj.cn/uploads/static'
 

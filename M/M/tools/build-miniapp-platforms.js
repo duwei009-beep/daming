@@ -38,6 +38,16 @@ const skippedEntryNames = new Set([
   '__MACOSX'
 ])
 
+const standaloneRequiredPackEntries = new Set([
+  'assets',
+  'data',
+  'subpkg/assets',
+  'subpkg/beta-benefit/assets',
+  'subpkg/feedback/assets',
+  'subpkg/identity-gallery/assets',
+  'subpkg/invite/assets'
+])
+
 const commonJsRequire = 'requ' + 'ire'
 const feedbackServiceAlias = 'feedbackSvc'
 const feedbackAliasRequire = `${commonJsRequire}('./${feedbackServiceAlias}')`
@@ -56,6 +66,16 @@ const ensureInside = (root, target) => {
   if (relative.startsWith('..') || path.isAbsolute(relative)) {
     throw new Error(`Refusing to write outside ${resolvedRoot}: ${resolvedTarget}`)
   }
+}
+
+const resetPlatformRoot = async targetRoot => {
+  try {
+    await fs.rm(targetRoot, { recursive: true, force: true })
+  } catch (error) {
+    if (!error || (error.code !== 'EBUSY' && error.code !== 'EPERM')) throw error
+    console.warn(`Platform package is busy, overwriting in place: ${targetRoot}`)
+  }
+  await fs.mkdir(targetRoot, { recursive: true })
 }
 
 const copySourceTo = async targetRoot => {
@@ -116,8 +136,26 @@ const transformDouyinAppJson = content => {
   return `${JSON.stringify(config, null, 2)}\n`
 }
 
-const transformDouyinProjectConfig = content => {
+const normalizePackEntryValue = value => String(value || '')
+  .replace(/\\/g, '/')
+  .replace(/^\/+|\/+$/g, '')
+
+const keepStandalonePackIgnore = item => {
+  const value = normalizePackEntryValue(item && item.value)
+  return !standaloneRequiredPackEntries.has(value)
+}
+
+const transformStandaloneProjectConfig = content => {
   const config = JSON.parse(content)
+  config.packOptions = config.packOptions || {}
+  config.packOptions.ignore = (config.packOptions.ignore || []).filter(keepStandalonePackIgnore)
+  return config
+}
+
+const transformWechatProjectConfig = content => `${JSON.stringify(transformStandaloneProjectConfig(content), null, 2)}\n`
+
+const transformDouyinProjectConfig = content => {
+  const config = transformStandaloneProjectConfig(content)
   config.description = '大明衣冠局抖音原生小程序'
   config.appid = ''
   config.projectname = 'ming-clothing-douyin-miniapp'
@@ -136,6 +174,14 @@ const transformDouyinProjectConfig = content => {
     }))
   ]
   return `${JSON.stringify(config, null, 2)}\n`
+}
+
+const transformStandaloneRuntimeEnv = content => {
+  const next = content
+    .replace("const LOCAL_SERVER_BASE = 'http://127.0.0.1:3000'", "const LOCAL_SERVER_BASE = 'https://dm.hanguanrj.cn'")
+  return next.includes('const LOCAL_SERVER_BASE = ')
+    ? next
+    : content
 }
 
 const replaceVisibleWechatCopy = content => content
@@ -256,6 +302,7 @@ const transformDouyinContent = (relativePath, content) => {
   }
 
   if (relativePath === 'app.js') next = transformDouyinAppScript(next)
+  if (relativePath === 'utils/runtime-env.js') next = transformStandaloneRuntimeEnv(next)
   if (relativePath === 'subpkg/services/poster-qrcode.js') next = transformDouyinPosterQrcodeService(next)
   if (relativePath === 'subpkg/feedback/feedback.js') {
     next = next.replace(/require\('\.\/feedback-service'\)/g, feedbackAliasRequire)
@@ -269,6 +316,26 @@ const transformDouyinContent = (relativePath, content) => {
   }
 
   return normalizeTextEnd(replaceVisibleWechatCopy(next))
+}
+
+const transformWechatContent = (relativePath, content) => {
+  if (relativePath === 'project.config.json') return transformWechatProjectConfig(content)
+  if (relativePath === 'utils/runtime-env.js') return normalizeTextEnd(transformStandaloneRuntimeEnv(content))
+  return normalizeTextEnd(content)
+}
+
+const transformWechatTree = async root => {
+  const files = await walkFiles(root)
+  for (const file of files) {
+    const ext = path.extname(file).toLowerCase()
+    if (!textExtensions.has(ext)) continue
+    const relativePath = toPosixRelative(root, file)
+    const original = await fs.readFile(file, 'utf8')
+    const transformed = transformWechatContent(relativePath, original)
+    if (transformed !== original) {
+      await fs.writeFile(file, transformed, 'utf8')
+    }
+  }
 }
 
 const normalizeTextTree = async root => {
@@ -337,6 +404,7 @@ node tools/build-miniapp-platforms.js
 说明：
 
 - 根目录仍保留现有微信工程，方便继续用原来的本地调试流程。
+- 平台包用于开发者工具导入、预览和上传，默认连接线上接口与 CDN 静态资源，不需要同时启动本地后台。
 - 抖音包会转换 \`.wxml/.wxss\` 为 \`.ttml/.ttss\`，并把模板 \`wx:\` 指令与 JS \`wx.*\` API 改为抖音端写法。
 - 抖音登录需要服务器配置 \`DOUYIN_APP_ID\` 和 \`DOUYIN_APP_SECRET\`；微信登录继续使用原有 \`WECHAT_APP_ID\` 和 \`WECHAT_APP_SECRET\`。
 - 抖音邀请/海报二维码也使用 \`DOUYIN_APP_ID\` 和 \`DOUYIN_APP_SECRET\` 生成；未配置时会返回前端传入的 fallback 图。
@@ -347,7 +415,7 @@ node tools/build-miniapp-platforms.js
 const buildPlatform = async (name, transform) => {
   const targetRoot = path.join(outputRoot, name)
   ensureInside(outputRoot, targetRoot)
-  await fs.rm(targetRoot, { recursive: true, force: true })
+  await resetPlatformRoot(targetRoot)
   await copySourceTo(targetRoot)
   if (transform) await transform(targetRoot)
   await normalizeTextTree(targetRoot)
@@ -355,7 +423,7 @@ const buildPlatform = async (name, transform) => {
 
 const main = async () => {
   await fs.mkdir(outputRoot, { recursive: true })
-  await buildPlatform('wechat')
+  await buildPlatform('wechat', transformWechatTree)
   await buildPlatform('douyin', transformDouyinTree)
   await writeReadme()
   console.log(`Generated miniapp platform packages at ${outputRoot}`)

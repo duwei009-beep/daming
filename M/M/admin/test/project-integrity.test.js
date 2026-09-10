@@ -426,6 +426,34 @@ test('mini-program root keeps generated and reference files outside DevTools sca
   assert.deepEqual(leftovers, [])
 })
 
+test('standalone platform packages keep runtime source dependencies visible to DevTools', () => {
+  const requiredEntries = [
+    'assets',
+    'data',
+    'subpkg/assets',
+    'subpkg/beta-benefit/assets',
+    'subpkg/feedback/assets',
+    'subpkg/identity-gallery/assets',
+    'subpkg/invite/assets'
+  ]
+
+  for (const platform of ['wechat', 'douyin']) {
+    const platformRoot = path.join(projectRoot, 'miniapp-platforms', platform)
+    const projectConfig = JSON.parse(fs.readFileSync(path.join(platformRoot, 'project.config.json'), 'utf8'))
+    const packIgnore = new Set(
+      (((projectConfig.packOptions || {}).ignore) || [])
+        .map(item => String((item && item.value) || '').replaceAll('\\', '/').replace(/^\/+|\/+$/g, ''))
+    )
+    for (const entry of requiredEntries) {
+      assert.equal(packIgnore.has(entry), false, `${platform} package must not ignore ${entry}`)
+      assert.ok(fs.existsSync(path.join(platformRoot, entry)), `${platform} package missing ${entry}`)
+    }
+
+    const runtimeEnv = fs.readFileSync(path.join(platformRoot, 'utils', 'runtime-env.js'), 'utf8')
+    assert.match(runtimeEnv, /const LOCAL_SERVER_BASE = 'https:\/\/dm\.hanguanrj\.cn'/)
+  }
+})
+
 test('every registered mini-program page has a complete file set', () => {
   const appConfig = JSON.parse(fs.readFileSync(path.join(projectRoot, 'app.json'), 'utf8'))
   const pagePaths = [

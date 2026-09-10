@@ -12,6 +12,7 @@ node tools/build-miniapp-platforms.js
 说明：
 
 - 根目录仍保留现有微信工程，方便继续用原来的本地调试流程。
+- 平台包用于开发者工具导入、预览和上传，默认连接线上接口与 CDN 静态资源，不需要同时启动本地后台。
 - 抖音包会转换 `.wxml/.wxss` 为 `.ttml/.ttss`，并把模板 `wx:` 指令与 JS `wx.*` API 改为抖音端写法。
 - 抖音登录需要服务器配置 `DOUYIN_APP_ID` 和 `DOUYIN_APP_SECRET`；微信登录继续使用原有 `WECHAT_APP_ID` 和 `WECHAT_APP_SECRET`。
 - 抖音邀请/海报二维码也使用 `DOUYIN_APP_ID` 和 `DOUYIN_APP_SECRET` 生成；未配置时会返回前端传入的 fallback 图。
