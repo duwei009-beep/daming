@@ -39,6 +39,25 @@ const mockHttpsRequest = handler => {
   }
 }
 
+test('WeChat credentials prefer platform qrcode config over legacy config', () => {
+  const { getWechatCredentials } = requireFreshWechatAuth()
+  const credentials = getWechatCredentials({
+    qrcode: {
+      appId: 'legacy-wx-app',
+      appSecret: 'legacy-wx-secret',
+      wechat: {
+        appId: 'wx-app',
+        appSecret: 'wx-secret'
+      }
+    }
+  })
+
+  assert.deepEqual(credentials, {
+    appId: 'wx-app',
+    appSecret: 'wx-secret'
+  })
+})
+
 test('WeChat phone auth uses stable access token and cache', async () => {
   const requests = []
   const restore = mockHttpsRequest((url, options, body) => {

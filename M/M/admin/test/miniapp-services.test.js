@@ -406,8 +406,9 @@ test('test-record sync posts, fetches and clears with scoped user identifiers', 
   assert.ok(fetched.some(item => item.id === 'remote-record'))
   await sync.clearRemoteTestRecords({ userId: 'user-1' })
   assert.equal(requests.length, 3)
-  assert.match(requests[1].url, /\?userId=user-1$/)
-  assert.match(requests[2].url, /\?userId=user-1$/)
+  assert.equal(requests[0].data.platform, 'wechat')
+  assert.match(requests[1].url, /\?platform=wechat&userId=user-1$/)
+  assert.match(requests[2].url, /\?platform=wechat&userId=user-1$/)
 })
 
 test('analytics queues failed events and flushes them after recovery', async () => {

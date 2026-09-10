@@ -26,11 +26,16 @@ const syncUserLogin = async user => {
   const globalData = app && app.globalData ? app.globalData : {}
   const apiBase = globalData.apiBase || ''
   if (!apiBase) return {}
+  const platform = globalData.miniappPlatform || globalData.platform || 'wechat'
 
   const response = await request({
     url: `${apiBase}/users/login`,
     method: 'POST',
-    data: user || {}
+    data: {
+      platform,
+      authSource: platform,
+      ...(user || {})
+    }
   })
   return getPayload(response)
 }

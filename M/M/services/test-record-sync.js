@@ -30,14 +30,22 @@ const getApiBase = () => {
   return globalData.apiBase || ''
 }
 
+const getMiniappPlatform = () => {
+  const app = getApp()
+  const globalData = app && app.globalData ? app.globalData : {}
+  return globalData.miniappPlatform || globalData.platform || 'wechat'
+}
+
 const buildQuery = params => Object.keys(params || {})
   .filter(key => params[key] !== undefined && params[key] !== null && params[key] !== '')
   .map(key => `${encodeURIComponent(key)}=${encodeURIComponent(params[key])}`)
   .join('&')
 
 const syncTestRecord = async record => {
+  const platform = getMiniappPlatform()
   const localRecord = {
     ...(record || {}),
+    platform: (record && record.platform) || platform,
     recordId: (record && (record.recordId || record.id)) || `tr-local-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
     createdAt: (record && (record.createdAt || record.finishedAt || record.time)) || ''
   }
@@ -63,7 +71,10 @@ const fetchTestRecords = async params => {
   const apiBase = getApiBase()
   if (!apiBase) return []
 
-  const query = buildQuery(params)
+  const query = buildQuery({
+    platform: getMiniappPlatform(),
+    ...(params || {})
+  })
   const response = await request({
     url: `${apiBase}/test-records${query ? `?${query}` : ''}`,
     method: 'GET'
@@ -78,7 +89,10 @@ const clearRemoteTestRecords = async params => {
   const apiBase = getApiBase()
   if (!apiBase) return {}
 
-  const query = buildQuery(params)
+  const query = buildQuery({
+    platform: getMiniappPlatform(),
+    ...(params || {})
+  })
   const response = await request({
     url: `${apiBase}/test-records${query ? `?${query}` : ''}`,
     method: 'DELETE'

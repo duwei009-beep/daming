@@ -51,9 +51,10 @@ const postJson = (url, payload) => new Promise((resolve, reject) => {
 
 const getWechatCredentials = (config = {}) => {
   const qrcode = config.qrcode || config || {}
+  const wechat = qrcode.wechat || qrcode.wx || {}
   return {
-    appId: process.env.WECHAT_APP_ID || qrcode.appId || '',
-    appSecret: process.env.WECHAT_APP_SECRET || qrcode.appSecret || ''
+    appId: process.env.WECHAT_APP_ID || wechat.appId || qrcode.appId || '',
+    appSecret: process.env.WECHAT_APP_SECRET || wechat.appSecret || qrcode.appSecret || ''
   }
 }
 

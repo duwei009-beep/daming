@@ -86,6 +86,25 @@ const feedbackStatusFromDb = value => {
 
 const first = rows => (Array.isArray(rows) && rows.length ? rows[0] : null)
 
+const normalizeMiniappPlatform = (payload = {}) => {
+  const source = String(
+    payload.platform
+    || payload.authSource
+    || payload.source
+    || ''
+  ).toLowerCase()
+  if (/douyin|toutiao|\btt\b/.test(source)) return 'douyin'
+  return 'wechat'
+}
+
+const defaultSourceForPlatform = platform => `miniapp-${platform || 'wechat'}`
+
+const inferUserPlatform = (row = {}, profile = {}) => normalizeMiniappPlatform({
+  platform: row.platform || profile.platform || '',
+  authSource: profile.authSource || '',
+  source: row.source || ''
+})
+
 class BusinessStore {
   constructor({ database }) {
     this.database = database
@@ -112,24 +131,45 @@ class BusinessStore {
     return identityCode
   }
 
-  async findUser(tx, { id, openid, unionid, phone }) {
+  async findUser(tx, { id, openid, unionid, phone, platform }) {
     const clauses = []
     const params = []
+    const platformText = safeText(platform, 40)
     if (id) {
-      clauses.push('id = ?')
-      params.push(normalizeId(id, 'user'))
+      if (platformText) {
+        clauses.push('(id = ? AND platform = ?)')
+        params.push(normalizeId(id, 'user'), platformText)
+      } else {
+        clauses.push('id = ?')
+        params.push(normalizeId(id, 'user'))
+      }
     }
     if (openid) {
-      clauses.push('openid = ?')
-      params.push(openid)
+      if (platformText) {
+        clauses.push('(platform = ? AND openid = ?)')
+        params.push(platformText, openid)
+      } else {
+        clauses.push('openid = ?')
+        params.push(openid)
+      }
     }
     if (unionid) {
-      clauses.push('unionid = ?')
-      params.push(unionid)
+      if (platformText) {
+        clauses.push('(platform = ? AND unionid = ?)')
+        params.push(platformText, unionid)
+      } else {
+        clauses.push('unionid = ?')
+        params.push(unionid)
+      }
     }
     if (phone) {
-      clauses.push('phone = ?')
-      params.push(phone)
+      if (platformText) {
+        clauses.push('(platform = ? AND phone = ?)')
+        params.push(platformText, phone)
+      } else {
+        clauses.push('phone = ?')
+        params.push(phone)
+      }
     }
     if (!clauses.length) return null
     return first(await tx.query(`
@@ -143,8 +183,10 @@ class BusinessStore {
   mapUser(row, extra = {}) {
     if (!row) return null
     const profile = parseJson(row.profile_json) || {}
+    const platform = inferUserPlatform(row, profile)
     return {
       id: row.id,
+      platform,
       openid: row.openid || '',
       unionid: row.unionid || '',
       nickname: row.nickname || '',
@@ -160,8 +202,8 @@ class BusinessStore {
       role: profile.role || '普通用户',
       avatar: row.avatar_url || '',
       avatarUrl: row.avatar_url || '',
-      source: row.source || '',
-      authSource: profile.authSource || row.source || '',
+      source: row.source || defaultSourceForPlatform(platform),
+      authSource: profile.authSource || platform,
       wechatAuthorizedAt: profile.wechatAuthorizedAt || '',
       douyinAuthorizedAt: profile.douyinAuthorizedAt || '',
       phoneAuthorizedAt: profile.phoneAuthorizedAt || '',
@@ -174,26 +216,33 @@ class BusinessStore {
 
   async upsertUser(payload = {}) {
     return this.database.transaction(async (tx) => {
+      const platform = normalizeMiniappPlatform(payload)
+      const defaultSource = defaultSourceForPlatform(platform)
       const payloadPhone = safeText(payload.boundPhone || payload.phone, 30)
       const payloadOpenid = safeText(payload.openid, 128)
       const payloadUnionid = safeText(payload.unionid, 128)
-      const requestedId = payload.id || payloadOpenid || payloadPhone || `u-${Date.now()}`
+      const requestedId = payload.id
+        || (payloadOpenid ? `${platform}:${payloadOpenid}` : '')
+        || (payloadPhone ? `${platform}:${payloadPhone}` : '')
+        || `u-${Date.now()}`
       const existing = await this.findUser(tx, {
         id: requestedId,
         openid: payloadOpenid,
         unionid: payloadUnionid,
-        phone: payloadPhone
+        phone: payloadPhone,
+        platform
       })
       const userId = existing ? existing.id : normalizeId(requestedId, 'user')
       const existingProfile = parseJson(existing && existing.profile_json) || {}
       const profile = {
         ...existingProfile,
+        platform,
         favoriteCount: number(payload.favoriteCount, number(existingProfile.favoriteCount, 0)),
         quizCount: number(payload.quizCount ?? payload.testCount, number(existingProfile.quizCount, 0)),
         identity: safeText(payload.identity || existingProfile.identity, 120),
         role: safeText(payload.role || existingProfile.role || '普通用户', 80),
         signature: safeText(payload.signature || existingProfile.signature, 500),
-        authSource: safeText(payload.authSource || existingProfile.authSource || '', 40),
+        authSource: safeText(payload.authSource || existingProfile.authSource || platform, 40),
         wechatAuthorizedAt: safeText(payload.wechatAuthorizedAt || existingProfile.wechatAuthorizedAt || '', 40),
         douyinAuthorizedAt: safeText(payload.douyinAuthorizedAt || existingProfile.douyinAuthorizedAt || '', 40),
         phoneAuthorizedAt: safeText(payload.phoneAuthorizedAt || existingProfile.phoneAuthorizedAt || '', 40),
@@ -207,6 +256,7 @@ class BusinessStore {
         await tx.execute(`
           UPDATE users
           SET
+            platform = ?,
             openid = COALESCE(NULLIF(?, ''), openid),
             unionid = COALESCE(NULLIF(?, ''), unionid),
             nickname = ?,
@@ -220,13 +270,14 @@ class BusinessStore {
             updated_at = CURRENT_TIMESTAMP(3)
           WHERE id = ?
         `, [
+          platform,
           payloadOpenid,
           payloadUnionid,
           safeText(payload.nickname || payload.name || existing.nickname || '', 80),
           safeText(payload.avatar || payload.avatarUrl || existing.avatar_url || '', 800),
           payloadPhone,
           safeText(payload.signature || existing.signature || profile.signature || '', 500),
-          safeText(payload.source || existing.source || 'miniapp', 80),
+          safeText(payload.source || existing.source || defaultSource, 80),
           safeText(payload.remark || existing.remark || '', 500),
           json(profile),
           lastActiveAt,
@@ -235,18 +286,19 @@ class BusinessStore {
       } else {
         await tx.execute(`
           INSERT INTO users (
-            id, openid, unionid, nickname, avatar_url, phone, signature, status, source, remark,
+            id, platform, openid, unionid, nickname, avatar_url, phone, signature, status, source, remark,
             profile_json, registered_at, last_active_at
-          ) VALUES (?, NULLIF(?, ''), NULLIF(?, ''), ?, ?, ?, ?, 'normal', ?, ?, ?, ?, ?)
+          ) VALUES (?, ?, NULLIF(?, ''), NULLIF(?, ''), ?, ?, ?, ?, 'normal', ?, ?, ?, ?, ?)
         `, [
           userId,
+          platform,
           payloadOpenid,
           payloadUnionid,
           safeText(payload.nickname || payload.name || '', 80),
           safeText(payload.avatar || payload.avatarUrl || '', 800),
           payloadPhone,
           safeText(payload.signature || '', 500),
-          safeText(payload.source || 'miniapp', 80),
+          safeText(payload.source || defaultSource, 80),
           safeText(payload.remark || '', 500),
           json(profile),
           registeredAt,
@@ -256,13 +308,14 @@ class BusinessStore {
 
       if (payload.clientId) {
         await tx.execute(`
-          INSERT INTO user_devices (id, user_id, client_id, last_seen_at)
-          VALUES (?, ?, ?, CURRENT_TIMESTAMP(3))
+          INSERT INTO user_devices (id, user_id, client_id, platform, last_seen_at)
+          VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP(3))
           ON DUPLICATE KEY UPDATE
             user_id = VALUES(user_id),
+            platform = VALUES(platform),
             last_seen_at = CURRENT_TIMESTAMP(3),
             updated_at = CURRENT_TIMESTAMP(3)
-        `, [normalizeId(`device:${payload.clientId}`, 'device'), userId, safeText(payload.clientId, 128)])
+        `, [normalizeId(`device:${payload.clientId}`, 'device'), userId, safeText(payload.clientId, 128), platform])
       }
 
       const row = first(await tx.query('SELECT * FROM users WHERE id = ?', [userId]))
@@ -310,10 +363,16 @@ class BusinessStore {
 
   async saveTestRecord(payload = {}, config = {}) {
     return this.database.transaction(async (tx) => {
+      const platform = normalizeMiniappPlatform(payload)
+      const defaultSource = defaultSourceForPlatform(platform)
       const answers = Array.isArray(payload.answers) ? payload.answers : []
       const payloadPhone = safeText(payload.boundPhone || payload.phone, 30)
       const payloadOpenid = safeText(payload.openid, 128)
-      const requestedUserId = payload.userId || payload.id || payloadOpenid || payloadPhone || `u-${Date.now()}`
+      const requestedUserId = payload.userId
+        || payload.id
+        || (payloadOpenid ? `${platform}:${payloadOpenid}` : '')
+        || (payloadPhone ? `${platform}:${payloadPhone}` : '')
+        || `u-${Date.now()}`
       const createdAt = mysqlDateTime(payload.createdAt || payload.finishedAt || payload.time || new Date())
       const recordId = normalizeId(payload.recordId || payload.id || `tr-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`, 'quiz-run')
       const payloadResult = payload.result || {}
@@ -334,7 +393,9 @@ class BusinessStore {
         nickname: payload.nickname || payload.name,
         avatar: payload.avatar,
         identity: identityName,
-        source: payload.source || 'miniapp',
+        platform,
+        authSource: payload.authSource || platform,
+        source: payload.source || defaultSource,
         remark: payload.remark,
         clientId: payload.clientId
       })
@@ -376,7 +437,7 @@ class BusinessStore {
         score,
         identityType,
         matchPercent,
-        safeText(payload.source || 'miniapp', 80),
+        safeText(payload.source || defaultSource, 80),
         json(payloadResult),
         safeText(payload.remark || '', 500),
         createdAt
@@ -416,7 +477,7 @@ class BusinessStore {
         matchPercent,
         createdAt,
         result: payloadResult,
-        source: payload.source || 'miniapp'
+        source: payload.source || defaultSource
       })
 
       return this.getTestRecordById(recordId, tx)
@@ -440,6 +501,7 @@ class BusinessStore {
       durationText: row.duration_seconds ? `${row.duration_seconds}秒` : '',
       status: row.status === 'completed' ? '已完成' : row.status,
       createdAt: displayDateTime(row.created_at || row.completed_at),
+      platform: row.platform || inferUserPlatform(row, rawResult),
       source: row.source || '',
       answers,
       result: rawResult,
@@ -452,6 +514,7 @@ class BusinessStore {
       SELECT
         r.*,
         u.openid,
+        u.platform,
         u.nickname,
         u.phone,
         COALESCE(t.name, '') AS identity_name
@@ -475,9 +538,10 @@ class BusinessStore {
     return this.mapTestRecord(row, answers)
   }
 
-  async listTestRecords({ userId = '', openid = '', phone = '' } = {}) {
+  async listTestRecords({ userId = '', openid = '', phone = '', platform = '' } = {}) {
     const clauses = ['r.deleted_at IS NULL']
     const params = []
+    const platformText = safeText(platform, 40)
     if (userId) {
       clauses.push('r.user_id = ?')
       params.push(normalizeId(userId, 'user'))
@@ -490,10 +554,15 @@ class BusinessStore {
       clauses.push('u.phone = ?')
       params.push(phone)
     }
+    if (platformText) {
+      clauses.push('u.platform = ?')
+      params.push(platformText)
+    }
     const rows = await this.database.query(`
       SELECT
         r.*,
         u.openid,
+        u.platform,
         u.nickname,
         u.phone,
         COALESCE(t.name, '') AS identity_name
@@ -507,8 +576,8 @@ class BusinessStore {
     return Promise.all(rows.map(row => this.getTestRecordById(row.id)))
   }
 
-  async deleteTestRecords({ userId = '', openid = '', phone = '' } = {}) {
-    const records = await this.listTestRecords({ userId, openid, phone })
+  async deleteTestRecords({ userId = '', openid = '', phone = '', platform = '' } = {}) {
+    const records = await this.listTestRecords({ userId, openid, phone, platform })
     if (records.length) {
       await this.database.execute(
         `UPDATE quiz_runs SET deleted_at = CURRENT_TIMESTAMP(3), status = 'deleted' WHERE id IN (${records.map(() => '?').join(',')})`,
@@ -853,19 +922,29 @@ class BusinessStore {
   }
 
   async createFeedback(payload = {}, ip = '') {
+    const platform = normalizeMiniappPlatform(payload)
+    const defaultSource = defaultSourceForPlatform(platform)
     const content = safeText(payload.content, 500)
     const id = normalizeId(`fb-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`, 'feedback')
-    const rawUserId = safeText(payload.userId || payload.id || payload.openid || payload.clientId, 128)
+    const payloadOpenid = safeText(payload.openid || '', 128)
+    const rawUserId = safeText(
+      payload.userId
+      || payload.id
+      || (payloadOpenid ? `${platform}:${payloadOpenid}` : '')
+      || payload.clientId,
+      128
+    )
     const userId = rawUserId ? normalizeId(rawUserId, 'user') : null
     return this.database.transaction(async (tx) => {
       if (userId) {
         await tx.execute(`
           INSERT INTO users (
-            id, openid, nickname, avatar_url, phone, status, source, remark,
+            id, platform, openid, nickname, avatar_url, phone, status, source, remark,
             profile_json, registered_at, last_active_at
-          ) VALUES (?, NULLIF(?, ''), ?, ?, ?, 'normal', ?, '', ?, CURRENT_TIMESTAMP(3), CURRENT_TIMESTAMP(3))
+          ) VALUES (?, ?, NULLIF(?, ''), ?, ?, ?, 'normal', ?, '', ?, CURRENT_TIMESTAMP(3), CURRENT_TIMESTAMP(3))
           ON DUPLICATE KEY UPDATE
             openid = COALESCE(NULLIF(VALUES(openid), ''), openid),
+            platform = VALUES(platform),
             nickname = COALESCE(NULLIF(VALUES(nickname), ''), nickname),
             avatar_url = COALESCE(NULLIF(VALUES(avatar_url), ''), avatar_url),
             phone = COALESCE(NULLIF(VALUES(phone), ''), phone),
@@ -873,12 +952,13 @@ class BusinessStore {
             updated_at = CURRENT_TIMESTAMP(3)
         `, [
           userId,
-          safeText(payload.openid || '', 128),
+          platform,
+          payloadOpenid,
           safeText(payload.nickname || payload.name || '', 80),
           safeText(payload.avatar || payload.avatarUrl || '', 800),
           safeText(payload.boundPhone || payload.phone || '', 30),
-          safeText(payload.source || 'miniapp', 80),
-          json({ role: 'miniapp' })
+          safeText(payload.source || defaultSource, 80),
+          json({ role: 'miniapp', platform, authSource: platform })
         ])
       }
       await tx.execute(`
@@ -893,7 +973,7 @@ class BusinessStore {
       safeText(payload.type || payload.category || '其他', 80),
       content,
       safeText(payload.contact, 120),
-      safeText(payload.source || 'miniapp', 120),
+      safeText(payload.source || defaultSource, 120),
       feedbackStatusToDb(payload.status),
       safeText(payload.handler, 80),
       safeText(payload.reply, 1000),
@@ -919,6 +999,7 @@ class BusinessStore {
       openid: row.openid || '',
       nickname: row.nickname || '',
       phone: row.phone || '',
+      platform: row.platform || inferUserPlatform(row),
       type: row.category || '其他',
       content: row.content || '',
       images,
@@ -936,7 +1017,7 @@ class BusinessStore {
 
   async getFeedbackById(id, tx = this.database) {
     const row = first(await tx.query(`
-      SELECT f.*, u.openid, u.nickname, u.phone, COALESCE(NULLIF(adm.display_name, ''), f.handler_text) AS handler
+      SELECT f.*, u.openid, u.platform, u.nickname, u.phone, COALESCE(NULLIF(adm.display_name, ''), f.handler_text) AS handler
       FROM feedbacks f
       LEFT JOIN users u ON u.id = f.user_id
       LEFT JOIN admin_accounts adm ON adm.id = f.handler_admin_id
@@ -951,7 +1032,7 @@ class BusinessStore {
 
   async listFeedbacks() {
     const rows = await this.database.query(`
-      SELECT f.*, u.openid, u.nickname, u.phone, COALESCE(NULLIF(adm.display_name, ''), f.handler_text) AS handler
+      SELECT f.*, u.openid, u.platform, u.nickname, u.phone, COALESCE(NULLIF(adm.display_name, ''), f.handler_text) AS handler
       FROM feedbacks f
       LEFT JOIN users u ON u.id = f.user_id
       LEFT JOIN admin_accounts adm ON adm.id = f.handler_admin_id

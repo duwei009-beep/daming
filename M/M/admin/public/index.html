@@ -119,7 +119,7 @@
 
       <section v-if="activeMenu === 'users'" class="page">
         <section class="filter-panel">
-          <div class="filter-grid">
+          <div class="filter-grid user-filter-grid">
             <label>
               昵称：
               <input v-model="userFilters.nickname" placeholder="请输入昵称">
@@ -127,6 +127,14 @@
             <label>
               绑定手机号：
               <input v-model="userFilters.phone" placeholder="请输入手机号">
+            </label>
+            <label>
+              平台：
+              <select v-model="userFilters.platform">
+                <option value="">全部</option>
+                <option value="wechat">微信</option>
+                <option value="douyin">抖音</option>
+              </select>
             </label>
             <label>
               状态：
@@ -166,6 +174,7 @@
             <div class="management-row head">
               <span><input type="checkbox" :checked="allPagedUsersSelected" @change="toggleSelectAllUsers"></span>
               <span>昵称</span>
+              <span>平台</span>
               <span>绑定手机号</span>
               <span>注册时间</span>
               <span>收藏数量</span>
@@ -177,6 +186,7 @@
             <div v-for="user in pagedUsers" :key="user.id" class="management-row">
               <span><input type="checkbox" :value="user.id" v-model="selectedUserIds"></span>
               <span class="strong">{{ user.nickname }}</span>
+              <span>{{ userPlatformLabel(user.platform || user) }}</span>
               <span>{{ user.boundPhone || user.phone || '-' }}</span>
               <span>{{ user.registeredAt || '-' }}</span>
               <span>{{ user.favoriteCount }}</span>
@@ -222,6 +232,7 @@
               <label>状态<input :value="activeUser.status" readonly></label>
               <label>身份结果<input :value="activeUser.identity || '-'" readonly></label>
               <label>OpenID<input :value="activeUser.openid || '-'" readonly></label>
+              <label>平台<input :value="userPlatformLabel(activeUser.platform || activeUser)" readonly></label>
               <label>来源<input :value="activeUser.source || 'miniapp'" readonly></label>
             </div>
           </section>
@@ -1309,9 +1320,17 @@
           <div v-if="settingsPanel === 'qrcode'" class="settings-body">
             <h4>小程序二维码</h4>
             <div class="form-grid">
-              <label>AppID<input v-model="config.qrcode.appId" placeholder="可用环境变量覆盖"></label>
-              <label>AppSecret<input v-model="config.qrcode.appSecret" placeholder="可用环境变量覆盖"></label>
-              <image-upload-field v-model="config.qrcode.fallbackUrl" label="Fallback 图片" folder="qrcode" :upload-handler="uploadAdminFile"></image-upload-field>
+              <label>微信 AppID<input v-model="config.qrcode.wechat.appId" placeholder="可用 WECHAT_APP_ID 覆盖"></label>
+              <label>微信 AppSecret<input v-model="config.qrcode.wechat.appSecret" placeholder="可用 WECHAT_APP_SECRET 覆盖"></label>
+              <image-upload-field v-model="config.qrcode.wechat.fallbackUrl" label="微信 Fallback 图片" folder="qrcode/wechat" :upload-handler="uploadAdminFile"></image-upload-field>
+              <label>抖音 AppID<input v-model="config.qrcode.douyin.appId" placeholder="可用 DOUYIN_APP_ID 或 TT_APP_ID 覆盖"></label>
+              <label>抖音 AppSecret<input v-model="config.qrcode.douyin.appSecret" placeholder="可用 DOUYIN_APP_SECRET 或 TT_APP_SECRET 覆盖"></label>
+              <label>抖音 AppName<input v-model="config.qrcode.douyin.appName" placeholder="默认 douyin"></label>
+              <label class="settings-checkbox-control"><input type="checkbox" v-model="config.qrcode.douyin.setIcon"> 抖音二维码显示小程序图标</label>
+              <image-upload-field v-model="config.qrcode.douyin.fallbackUrl" label="抖音 Fallback 图片" folder="qrcode/douyin" :upload-handler="uploadAdminFile"></image-upload-field>
+              <label>旧版通用 AppID<input v-model="config.qrcode.appId" placeholder="兼容旧微信配置"></label>
+              <label>旧版通用 AppSecret<input v-model="config.qrcode.appSecret" placeholder="兼容旧微信配置"></label>
+              <image-upload-field v-model="config.qrcode.fallbackUrl" label="通用 Fallback 图片" folder="qrcode" :upload-handler="uploadAdminFile"></image-upload-field>
             </div>
           </div>
 

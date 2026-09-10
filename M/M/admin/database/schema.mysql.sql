@@ -135,7 +135,8 @@ CREATE TABLE IF NOT EXISTS assets (
 
 CREATE TABLE IF NOT EXISTS users (
   id CHAR(36) PRIMARY KEY,
-  openid VARCHAR(128) NULL UNIQUE,
+  platform VARCHAR(40) NOT NULL DEFAULT 'wechat',
+  openid VARCHAR(128) NULL,
   unionid VARCHAR(128) NULL,
   nickname VARCHAR(80) NOT NULL DEFAULT '',
   avatar_url VARCHAR(800) NOT NULL DEFAULT '',
@@ -152,6 +153,8 @@ CREATE TABLE IF NOT EXISTS users (
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   deleted_at DATETIME(3) NULL,
+  UNIQUE KEY uk_users_platform_openid (platform, openid),
+  KEY idx_users_platform_last_active (platform, last_active_at),
   KEY idx_users_unionid (unionid),
   KEY idx_users_phone (phone),
   KEY idx_users_last_active (last_active_at)

@@ -401,7 +401,19 @@ const createDefaultConfig = publicBaseUrl => ({
   qrcode: {
     appId: '',
     appSecret: '',
-    fallbackUrl: ''
+    fallbackUrl: '',
+    wechat: {
+      appId: '',
+      appSecret: '',
+      fallbackUrl: ''
+    },
+    douyin: {
+      appId: '',
+      appSecret: '',
+      fallbackUrl: '',
+      appName: 'douyin',
+      setIcon: false
+    }
   }
 })
 

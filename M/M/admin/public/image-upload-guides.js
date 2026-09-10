@@ -250,7 +250,7 @@
     if (folder === 'quiz/questions') return G.questionOption
     if (folder === 'result/reveal-complete') return G[labelMap[label] || 'revealCompletePortrait']
     if (folder === 'legal/agreement' || folder === 'legal/privacy' || folder === 'legal/about') return G.legalCard
-    if (folder === 'qrcode') return G.qr
+    if (folder === 'qrcode' || folder === 'qrcode/wechat' || folder === 'qrcode/douyin') return G.qr
     if (folder === 'result/identities' && label === '海报身份图') return G.posterIdentity
     if (label.endsWith('图标') && folder === 'mine/features') return G.featureIcon
     if (/^(展示图|复原图)\s*\d+/.test(label)) return G.detailGallery

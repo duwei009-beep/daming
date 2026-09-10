@@ -591,6 +591,16 @@ const normalizeMiniappPlatform = (payload = {}) => {
 }
 
 const miniappPlatformLabel = platform => (platform === 'douyin' ? '抖音' : '微信')
+const defaultSourceForPlatform = platform => `miniapp-${platform || 'wechat'}`
+
+const sameMiniappUserIdentity = ({ user = {}, userId = '', openid = '', phone = '', platform = 'wechat' }) => {
+  const userPlatform = normalizeMiniappPlatform(user)
+  return Boolean(
+    (user.id === userId && userPlatform === platform)
+    || (openid && user.openid === openid && userPlatform === platform)
+    || (phone && userPlatform === platform && (user.boundPhone === phone || user.phone === phone))
+  )
+}
 
 const normalizeMiniappAuthPayload = async (payload = {}, config = {}) => {
   const next = { ...payload }
@@ -621,11 +631,14 @@ const normalizeMiniappAuthPayload = async (payload = {}, config = {}) => {
     next.unionid = session.unionid || next.unionid || ''
     next.anonymousOpenid = session.anonymousOpenid || next.anonymousOpenid || ''
     if (!next.id || next.id === 'local-miniapp-user') {
-      next.id = next.openid
+      next.id = next.openid ? `${platform}:${next.openid}` : next.id
     }
-    const authorizedAt = next.wechatAuthorizedAt || next.douyinAuthorizedAt || formatDateTime()
-    next.wechatAuthorizedAt = next.wechatAuthorizedAt || authorizedAt
-    if (isDouyin) next.douyinAuthorizedAt = next.douyinAuthorizedAt || authorizedAt
+    const authorizedAt = (isDouyin ? next.douyinAuthorizedAt : next.wechatAuthorizedAt) || formatDateTime()
+    if (isDouyin) {
+      next.douyinAuthorizedAt = next.douyinAuthorizedAt || authorizedAt
+    } else {
+      next.wechatAuthorizedAt = next.wechatAuthorizedAt || authorizedAt
+    }
     next.authSource = platform
   } else if (payload.requireWechatAuth || payload.requirePlatformAuth) {
     throw new HttpError(400, `请先完成${platformLabel}授权登录`)
@@ -671,6 +684,10 @@ const normalizeMiniappAuthPayload = async (payload = {}, config = {}) => {
   if (nickname && avatar && /^1\d{10}$/.test(phone)) {
     next.profileCompletedAt = next.profileCompletedAt || formatDateTime()
   }
+
+  next.platform = platform
+  next.authSource = next.authSource || platform
+  if (!next.source || next.source === 'miniapp') next.source = defaultSourceForPlatform(platform)
 
   delete next.loginCode
   delete next.code
@@ -1295,6 +1312,8 @@ const handleMiniappApi = async ({ request, response, url }) => {
 
   if (request.method === 'POST' && url.pathname === '/api/miniapp/feedbacks') {
     const payload = await readJson(request)
+    const platform = normalizeMiniappPlatform(payload)
+    const defaultSource = defaultSourceForPlatform(platform)
     const content = String(payload.content || '').trim().slice(0, 500)
     if (!content) {
       sendJson(response, { code: 400, message: '请填写反馈内容' }, 400)
@@ -1307,6 +1326,7 @@ const handleMiniappApi = async ({ request, response, url }) => {
       id: `fb-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
       userId: String(payload.userId || payload.id || payload.openid || payload.clientId || ''),
       openid: String(payload.openid || ''),
+      platform,
       nickname: String(payload.nickname || payload.name || ''),
       phone: String(payload.phone || payload.boundPhone || ''),
       type,
@@ -1318,7 +1338,7 @@ const handleMiniappApi = async ({ request, response, url }) => {
       handler: '',
       createdAt,
       updatedAt: createdAt,
-      source: payload.source || 'miniapp',
+      source: payload.source || defaultSource,
       ip: request.socket.remoteAddress || ''
     }
 
@@ -1353,20 +1373,28 @@ const handleMiniappApi = async ({ request, response, url }) => {
     const payloadPhone = payload.boundPhone || payload.phone || ''
     const payloadOpenid = payload.openid || ''
     const payloadUnionid = payload.unionid || ''
-    const userId = payload.id || payloadOpenid || payloadPhone || `u-${Date.now()}`
+    const payloadPlatform = normalizeMiniappPlatform(payload)
+    const defaultSource = defaultSourceForPlatform(payloadPlatform)
+    const userId = payload.id
+      || (payloadOpenid ? `${payloadPlatform}:${payloadOpenid}` : '')
+      || (payloadPhone ? `${payloadPlatform}:${payloadPhone}` : '')
+      || `u-${Date.now()}`
 
     const saved = await store.update((draft) => {
       const management = draft.adminManagement || {}
       const users = Array.isArray(management.users) ? management.users : []
-      const userIndex = users.findIndex(user => (
-        user.id === userId
-        || (payloadOpenid && user.openid === payloadOpenid)
-        || (payloadPhone && (user.boundPhone === payloadPhone || user.phone === payloadPhone))
-      ))
+      const userIndex = users.findIndex(user => sameMiniappUserIdentity({
+        user,
+        userId,
+        openid: payloadOpenid,
+        phone: payloadPhone,
+        platform: payloadPlatform
+      }))
       const current = userIndex >= 0 ? users[userIndex] : {}
       const nextUser = {
         ...current,
         id: current.id || userId,
+        platform: payloadPlatform,
         openid: payloadOpenid || current.openid || '',
         nickname: payload.nickname || payload.name || current.nickname || '',
         phone: payloadPhone || current.phone || '',
@@ -1381,13 +1409,13 @@ const handleMiniappApi = async ({ request, response, url }) => {
         avatar: payload.avatar || current.avatar || '',
         signature: payload.signature || current.signature || '',
         unionid: payloadUnionid || current.unionid || '',
-        authSource: payload.authSource || current.authSource || '',
+        authSource: payload.authSource || current.authSource || payloadPlatform,
         wechatAuthorizedAt: payload.wechatAuthorizedAt || current.wechatAuthorizedAt || '',
         douyinAuthorizedAt: payload.douyinAuthorizedAt || current.douyinAuthorizedAt || '',
         phoneAuthorizedAt: payload.phoneAuthorizedAt || current.phoneAuthorizedAt || '',
         profileCompletedAt: payload.profileCompletedAt || current.profileCompletedAt || '',
         phoneCountryCode: payload.phoneCountryCode || current.phoneCountryCode || '',
-        source: payload.source || current.source || 'miniapp',
+        source: payload.source || current.source || defaultSource,
         remark: payload.remark || current.remark || ''
       }
 
@@ -1408,11 +1436,13 @@ const handleMiniappApi = async ({ request, response, url }) => {
       return draft
     })
 
-    const syncedUser = (saved.adminManagement.users || []).find(user => (
-      user.id === userId
-      || (payloadOpenid && user.openid === payloadOpenid)
-      || (payloadPhone && (user.boundPhone === payloadPhone || user.phone === payloadPhone))
-    ))
+    const syncedUser = (saved.adminManagement.users || []).find(user => sameMiniappUserIdentity({
+      user,
+      userId,
+      openid: payloadOpenid,
+      phone: payloadPhone,
+      platform: payloadPlatform
+    }))
     sendJson(response, { code: 0, data: syncedUser || {} })
     return true
   }
@@ -1424,10 +1454,16 @@ const handleMiniappApi = async ({ request, response, url }) => {
       sendJson(response, { code: 0, data: syncedRecord || {} })
       return true
     }
+    const payloadPlatform = normalizeMiniappPlatform(payload)
+    const defaultSource = defaultSourceForPlatform(payloadPlatform)
     const payloadPhone = payload.boundPhone || payload.phone || ''
     const payloadOpenid = payload.openid || ''
     const payloadUnionid = payload.unionid || ''
-    const userId = payload.userId || payload.id || payloadOpenid || payloadPhone || `u-${Date.now()}`
+    const userId = payload.userId
+      || payload.id
+      || (payloadOpenid ? `${payloadPlatform}:${payloadOpenid}` : '')
+      || (payloadPhone ? `${payloadPlatform}:${payloadPhone}` : '')
+      || `u-${Date.now()}`
     const createdAt = payload.createdAt || payload.finishedAt || payload.time || formatDateTime()
     const recordId = payload.recordId || `tr-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`
     const answers = Array.isArray(payload.answers) ? payload.answers : []
@@ -1448,6 +1484,7 @@ const handleMiniappApi = async ({ request, response, url }) => {
         id: recordId,
         userId,
         openid: payloadOpenid,
+        platform: payloadPlatform,
         nickname: payload.nickname || payload.name || '',
         phone: payloadPhone,
         boundPhone: payloadPhone,
@@ -1459,7 +1496,7 @@ const handleMiniappApi = async ({ request, response, url }) => {
         durationText: payload.durationText || (duration ? `${duration}秒` : ''),
         status: payload.status || '有效',
         createdAt,
-        source: payload.source || 'miniapp',
+        source: payload.source || defaultSource,
         answers,
         result: payloadResult,
         remark: payload.remark || ''
@@ -1472,20 +1509,23 @@ const handleMiniappApi = async ({ request, response, url }) => {
         records.unshift(record)
       }
 
-      const userIndex = users.findIndex(user => (
-        user.id === userId
-        || (payloadOpenid && user.openid === payloadOpenid)
-        || (payloadPhone && (user.boundPhone === payloadPhone || user.phone === payloadPhone))
-      ))
+      const userIndex = users.findIndex(user => sameMiniappUserIdentity({
+        user,
+        userId,
+        openid: payloadOpenid,
+        phone: payloadPhone,
+        platform: payloadPlatform
+      }))
       const current = userIndex >= 0 ? users[userIndex] : {}
       const userRecordCount = records.filter(item => (
         item.userId === (current.id || userId)
-        || (payloadOpenid && item.openid === payloadOpenid)
-        || (payloadPhone && (item.boundPhone === payloadPhone || item.phone === payloadPhone))
+        || (payloadOpenid && item.openid === payloadOpenid && normalizeMiniappPlatform(item) === payloadPlatform)
+        || (payloadPhone && normalizeMiniappPlatform(item) === payloadPlatform && (item.boundPhone === payloadPhone || item.phone === payloadPhone))
       )).length
       const nextUser = {
         ...current,
         id: current.id || userId,
+        platform: payloadPlatform,
         openid: payloadOpenid || current.openid || '',
         nickname: payload.nickname || payload.name || current.nickname || '',
         phone: payloadPhone || current.phone || '',
@@ -1500,13 +1540,13 @@ const handleMiniappApi = async ({ request, response, url }) => {
         avatar: payload.avatar || current.avatar || '',
         signature: payload.signature || current.signature || '',
         unionid: payloadUnionid || current.unionid || '',
-        authSource: payload.authSource || current.authSource || '',
+        authSource: payload.authSource || current.authSource || payloadPlatform,
         wechatAuthorizedAt: payload.wechatAuthorizedAt || current.wechatAuthorizedAt || '',
         douyinAuthorizedAt: payload.douyinAuthorizedAt || current.douyinAuthorizedAt || '',
         phoneAuthorizedAt: payload.phoneAuthorizedAt || current.phoneAuthorizedAt || '',
         profileCompletedAt: payload.profileCompletedAt || current.profileCompletedAt || '',
         phoneCountryCode: payload.phoneCountryCode || current.phoneCountryCode || '',
-        source: payload.source || current.source || 'miniapp',
+        source: payload.source || current.source || defaultSource,
         remark: payload.remark || current.remark || ''
       }
 
@@ -1538,16 +1578,19 @@ const handleMiniappApi = async ({ request, response, url }) => {
     const userId = url.searchParams.get('userId') || ''
     const openid = url.searchParams.get('openid') || ''
     const phone = url.searchParams.get('phone') || ''
+    const platformParam = url.searchParams.get('platform') || ''
+    const platform = platformParam ? normalizeMiniappPlatform({ platform: platformParam }) : ''
     if (!userId && !openid && !phone) {
       sendJson(response, { code: 400, message: '缺少用户标识' }, 400)
       return true
     }
     if (businessStore.isAvailable) {
-      const records = await businessStore.listTestRecords({ userId, openid, phone })
+      const records = await businessStore.listTestRecords({ userId, openid, phone, platform })
       sendJson(response, { code: 0, data: records })
       return true
     }
     const records = ((config.adminManagement || {}).testRecords || []).filter(item => {
+      if (platform && normalizeMiniappPlatform(item) !== platform) return false
       return (
         (userId && item.userId === userId)
         || (openid && item.openid === openid)
@@ -1562,6 +1605,8 @@ const handleMiniappApi = async ({ request, response, url }) => {
     const userId = url.searchParams.get('userId') || ''
     const openid = url.searchParams.get('openid') || ''
     const phone = url.searchParams.get('phone') || ''
+    const platformParam = url.searchParams.get('platform') || ''
+    const platform = platformParam ? normalizeMiniappPlatform({ platform: platformParam }) : ''
 
     if (!userId && !openid && !phone) {
       sendJson(response, { code: 400, message: '缺少用户标识' }, 400)
@@ -1569,7 +1614,7 @@ const handleMiniappApi = async ({ request, response, url }) => {
     }
 
     if (businessStore.isAvailable) {
-      const records = await businessStore.deleteTestRecords({ userId, openid, phone })
+      const records = await businessStore.deleteTestRecords({ userId, openid, phone, platform })
       sendJson(response, { code: 0, data: { records } })
       return true
     }
@@ -1578,9 +1623,11 @@ const handleMiniappApi = async ({ request, response, url }) => {
       const management = draft.adminManagement || {}
       const records = Array.isArray(management.testRecords) ? management.testRecords : []
       const nextRecords = records.filter(item => !(
+        (!platform || normalizeMiniappPlatform(item) === platform) && (
         (userId && item.userId === userId)
         || (openid && item.openid === openid)
         || (phone && (item.boundPhone === phone || item.phone === phone))
+        )
       ))
       draft.adminManagement = {
         ...management,

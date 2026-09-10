@@ -88,6 +88,25 @@ const encryptPhonePayload = ({ appId, sessionKey, iv, phoneNumber }) => {
   ]).toString('base64')
 }
 
+test('Douyin credentials prefer platform qrcode config over legacy config', () => {
+  const { getDouyinCredentials } = requireFreshDouyinAuth()
+  const credentials = getDouyinCredentials({
+    qrcode: {
+      appId: 'wx-app',
+      appSecret: 'wx-secret',
+      douyin: {
+        appId: 'tt-app',
+        appSecret: 'tt-secret'
+      }
+    }
+  })
+
+  assert.deepEqual(credentials, {
+    appId: 'tt-app',
+    appSecret: 'tt-secret'
+  })
+})
+
 test('Douyin code2Session maps v2 response payload', async () => {
   const restore = mockHttpsGet(url => {
     const parsed = new URL(url)

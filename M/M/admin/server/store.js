@@ -166,10 +166,7 @@ const mergeConfig = (base, override = {}) => ({
   },
   legal: mergeDeep(base.legal || {}, override.legal || {}),
   adminManagement: mergeDeep(base.adminManagement || {}, override.adminManagement || {}),
-  qrcode: {
-    ...base.qrcode,
-    ...(override.qrcode || {})
-  }
+  qrcode: mergeDeep(base.qrcode || {}, override.qrcode || {})
 })
 
 class ConfigStore {

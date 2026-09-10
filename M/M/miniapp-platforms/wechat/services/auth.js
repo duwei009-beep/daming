@@ -5,9 +5,15 @@ const { syncUserLogin } = require('./user-sync')
 const PROFILE_STORAGE_KEY = 'daming_user_profile'
 const DEFAULT_AVATAR = assetUrl('/assets/images/mine/mine-avatar.png')
 const AUTH_SOURCE = 'wechat'
-const PLACEHOLDER_NAMES = ['未登录', '小程序用户', '微信用户']
+const PLACEHOLDER_NAMES = Array.from(new Set(['未登录', '小程序用户', '微信用户', '抖音用户']))
 
 const trim = value => String(value || '').trim()
+const normalizePlatform = value => {
+  const source = trim(value).toLowerCase()
+  if (/douyin|toutiao|\btt\b/.test(source)) return 'douyin'
+  if (/wechat|weixin|\bwx\b/.test(source)) return 'wechat'
+  return AUTH_SOURCE
+}
 const cleanName = value => {
   const name = trim(value)
   return PLACEHOLDER_NAMES.includes(name) ? '' : name
@@ -27,6 +33,12 @@ const getSafeClientId = () => {
     return ''
   }
 }
+
+const platformAuthorizedAt = user => (
+  AUTH_SOURCE === 'douyin'
+    ? user.douyinAuthorizedAt
+    : user.wechatAuthorizedAt
+)
 
 const maskPhone = phone => {
   const value = trim(phone)
@@ -78,8 +90,10 @@ const normalizeProfile = profile => {
     boundPhone: phone,
     displayPhone: maskPhone(phone),
     clientId: trim(source.clientId) || getSafeClientId(),
-    authSource: source.authSource || source.source || '',
+    platform: normalizePlatform(source.platform || source.authSource || source.source),
+    authSource: normalizePlatform(source.authSource || source.platform || source.source),
     wechatAuthorizedAt: trim(source.wechatAuthorizedAt),
+    douyinAuthorizedAt: trim(source.douyinAuthorizedAt),
     phoneAuthorizedAt: trim(source.phoneAuthorizedAt),
     profileCompletedAt: trim(source.profileCompletedAt),
     signature: trim(source.signature)
@@ -108,7 +122,7 @@ const hasRealWechatProfile = profile => {
   return Boolean(
     user.id
     && user.id !== 'local-miniapp-user'
-    && user.wechatAuthorizedAt
+    && platformAuthorizedAt(user)
     && user.profileCompletedAt
     && user.name
     && user.avatar
@@ -123,7 +137,7 @@ const hasWechatPhoneLogin = profile => {
   return Boolean(
     user.id
     && user.id !== 'local-miniapp-user'
-    && user.wechatAuthorizedAt
+    && platformAuthorizedAt(user)
     && /^1\d{10}$/.test(user.phone || '')
     && user.phoneAuthorizedAt
   )
@@ -210,9 +224,11 @@ const syncWechatProfile = async (profile = {}) => {
     avatarUrl: avatar,
     loginCode,
     requireWechatAuth: true,
+    requirePlatformAuth: true,
     clientId: getSafeClientId(),
+    platform: AUTH_SOURCE,
     authSource: AUTH_SOURCE,
-    source: profile.source || 'miniapp-wechat-auth'
+    source: profile.source || `miniapp-${AUTH_SOURCE}-auth`
   }
   const synced = await syncUserLogin(payload)
   return saveStoredProfile({

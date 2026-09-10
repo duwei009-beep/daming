@@ -15,6 +15,12 @@ const getApiBase = () => {
   return String(globalData.apiBase || '').replace(/\/+$/, '')
 }
 
+const getMiniappPlatform = () => {
+  const app = getApp()
+  const globalData = app && app.globalData ? app.globalData : {}
+  return globalData.miniappPlatform || globalData.platform || 'wechat'
+}
+
 const readFile = filePath => new Promise((resolve, reject) => {
   tt.getFileSystemManager().readFile({
     filePath,
@@ -49,10 +55,14 @@ const uploadFeedbackImage = async (filePath, index = 0) => {
 const submitFeedback = async payload => {
   const apiBase = getApiBase()
   if (!apiBase) throw new Error('反馈接口未配置')
+  const platform = getMiniappPlatform()
   const response = await request({
     url: `${apiBase}/feedbacks`,
     method: 'POST',
-    data: payload,
+    data: {
+      platform,
+      ...(payload || {})
+    },
     header: { 'content-type': 'application/json' }
   })
   return getPayload(response, '反馈提交失败')

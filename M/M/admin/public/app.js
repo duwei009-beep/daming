@@ -12,6 +12,15 @@ const nowText = () => {
   const pad = value => String(value).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
+const normalizePlatform = (value, fallback = 'wechat') => {
+  const source = typeof value === 'object'
+    ? `${value.platform || ''} ${value.authSource || ''} ${value.source || ''}`
+    : String(value || '')
+  if (/douyin|toutiao|\btt\b/i.test(source)) return 'douyin'
+  if (/wechat|weixin|\bwx\b/i.test(source)) return 'wechat'
+  return fallback
+}
+const platformLabel = value => (normalizePlatform(value) === 'douyin' ? '抖音' : '微信')
 
 const normalizeCount = value => {
   const count = Number(value)
@@ -151,7 +160,23 @@ const emptyConfig = () => ({
       contentHtml: ''
     }
   },
-  qrcode: {}
+  qrcode: {
+    appId: '',
+    appSecret: '',
+    fallbackUrl: '',
+    wechat: {
+      appId: '',
+      appSecret: '',
+      fallbackUrl: ''
+    },
+    douyin: {
+      appId: '',
+      appSecret: '',
+      fallbackUrl: '',
+      appName: 'douyin',
+      setIcon: false
+    }
+  }
 })
 
 const emptyManagement = () => ({
@@ -313,6 +338,7 @@ createApp({
       userFilters: {
         nickname: '',
         phone: '',
+        platform: '',
         status: '',
         registeredFrom: '',
         registeredTo: ''
@@ -689,12 +715,14 @@ createApp({
       const keyword = this.keyword.trim().toLowerCase()
       const filters = this.userFilters
       return this.management.users.filter(user => {
-        const text = `${user.nickname}${user.phone}${user.boundPhone}${user.identity}${user.role}${user.status}`.toLowerCase()
+        const userPlatform = normalizePlatform(user)
+        const text = `${user.nickname}${user.phone}${user.boundPhone}${user.identity}${user.role}${user.status}${user.source}${userPlatform}${platformLabel(userPlatform)}`.toLowerCase()
         const phone = user.boundPhone || user.phone || ''
         const registeredAt = user.registeredAt || user.registerTime || ''
         if (keyword && !text.includes(keyword)) return false
         if (filters.nickname && !String(user.nickname || '').includes(filters.nickname)) return false
         if (filters.phone && !String(phone).includes(filters.phone)) return false
+        if (filters.platform && userPlatform !== filters.platform) return false
         if (filters.status && user.status !== filters.status) return false
         if (filters.registeredFrom && registeredAt && registeredAt < filters.registeredFrom) return false
         if (filters.registeredTo && registeredAt && registeredAt > filters.registeredTo) return false
@@ -1300,7 +1328,18 @@ createApp({
         }
       }
 
-      next.qrcode = { ...base.qrcode, ...(next.qrcode || {}) }
+      next.qrcode = {
+        ...base.qrcode,
+        ...(next.qrcode || {}),
+        wechat: {
+          ...base.qrcode.wechat,
+          ...(((next.qrcode || {}).wechat) || {})
+        },
+        douyin: {
+          ...base.qrcode.douyin,
+          ...(((next.qrcode || {}).douyin) || {})
+        }
+      }
       return next
     },
 
@@ -1324,6 +1363,7 @@ createApp({
       }
       next.users = ensureArray(next.users).map((user, index) => ({
         id: user.id || `u-${index + 1}`,
+        platform: normalizePlatform(user),
         nickname: user.nickname || user.name || '未命名用户',
         phone: user.boundPhone || user.phone || '',
         boundPhone: user.boundPhone || user.phone || '',
@@ -1336,13 +1376,14 @@ createApp({
         role: user.role || '普通用户',
         avatar: user.avatar || '',
         openid: user.openid || '',
-        source: user.source || 'miniapp',
+        source: user.source || `miniapp-${normalizePlatform(user)}`,
         remark: user.remark || ''
       }))
       next.testRecords = ensureArray(next.testRecords).map((record, index) => ({
         id: record.id || `record-${index + 1}`,
         userId: record.userId || '',
         openid: record.openid || '',
+        platform: normalizePlatform(record),
         nickname: record.nickname || '',
         phone: record.boundPhone || record.phone || '',
         boundPhone: record.boundPhone || record.phone || '',
@@ -1384,6 +1425,7 @@ createApp({
         id: feedback.id || `feedback-${index + 1}`,
         userId: feedback.userId || '',
         openid: feedback.openid || '',
+        platform: normalizePlatform(feedback),
         nickname: feedback.nickname || '',
         phone: feedback.phone || '',
         type: feedback.type || '其他',
@@ -2652,6 +2694,7 @@ createApp({
     addUser() {
       this.management.users.unshift({
         id: `u-${Date.now()}`,
+        platform: 'wechat',
         nickname: '新用户',
         phone: '',
         boundPhone: '',
@@ -2661,7 +2704,8 @@ createApp({
         favoriteCount: 0,
         quizCount: 0,
         status: '正常',
-        lastActive: nowText().slice(0, 10)
+        lastActive: nowText().slice(0, 10),
+        source: 'miniapp-wechat'
       })
     },
 
@@ -2670,6 +2714,7 @@ createApp({
       this.userFilters = {
         nickname: '',
         phone: '',
+        platform: '',
         status: '',
         registeredFrom: '',
         registeredTo: ''
@@ -2719,6 +2764,10 @@ createApp({
 
     userStatusClass(status) {
       return status === '禁用' ? 'red' : 'green'
+    },
+
+    userPlatformLabel(value) {
+      return platformLabel(value)
     },
 
     resetFeedbackFilters() {

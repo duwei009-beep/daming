@@ -32,6 +32,7 @@ class FakeDatabase {
       return [{
         id: params[0],
         openid: 'openid-1',
+        platform: 'wechat',
         nickname: 'tester',
         avatar_url: '',
         phone: '13800000000',
@@ -95,6 +96,8 @@ class FakeDatabase {
 test('database schema and startup compatibility migrations preserve admin handling fields', async () => {
   const schema = await fs.readFile(path.join(projectRoot, 'database', 'schema.mysql.sql'), 'utf8')
   assert.match(schema, /CREATE TABLE IF NOT EXISTS users[\s\S]*signature VARCHAR\(500\)/)
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS users[\s\S]*platform VARCHAR\(40\) NOT NULL DEFAULT 'wechat'/)
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS users[\s\S]*UNIQUE KEY uk_users_platform_openid \(platform, openid\)/)
   assert.match(schema, /CREATE TABLE IF NOT EXISTS identity_types[\s\S]*collection_rarity ENUM\('common', 'rare', 'legendary'\)/)
   assert.match(schema, /CREATE TABLE IF NOT EXISTS identity_types[\s\S]*thumbnail_url VARCHAR\(800\)/)
   assert.match(schema, /CREATE TABLE IF NOT EXISTS identity_types[\s\S]*reveal_image_url VARCHAR\(800\)/)
@@ -118,6 +121,8 @@ test('database schema and startup compatibility migrations preserve admin handli
   const dbSource = await fs.readFile(path.join(projectRoot, 'server', 'db.js'), 'utf8')
   for (const expected of [
     'users',
+    'platform',
+    'uk_users_platform_openid',
     'signature',
     'identity_types',
     'collection_rarity',
@@ -153,8 +158,29 @@ test('database user profile form stores signature as a first-class user field', 
   const insert = database.executed.find(entry => /INSERT INTO users/.test(entry.sql))
   assert.ok(insert)
   assert.match(insert.sql, /signature/)
-  assert.equal(insert.params[6], '愿看山河')
+  assert.match(insert.sql, /platform/)
+  assert.equal(insert.params[1], 'wechat')
+  assert.equal(insert.params[7], '愿看山河')
   assert.equal(user.signature, '愿看山河')
+})
+
+test('database user login stores Douyin users as a separate platform source', async () => {
+  const database = new FakeDatabase()
+  const store = new BusinessStore({ database })
+  await store.upsertUser({
+    openid: 'douyin-openid',
+    nickname: '抖音用户',
+    platform: 'douyin',
+    authSource: 'douyin'
+  })
+
+  const findQuery = database.queries.find(entry => /FROM users/.test(entry.sql) && /platform = \? AND openid = \?/.test(entry.sql))
+  assert.ok(findQuery)
+  assert.ok(findQuery.params.includes('douyin'))
+  const insert = database.executed.find(entry => /INSERT INTO users/.test(entry.sql))
+  assert.ok(insert)
+  assert.equal(insert.params[1], 'douyin')
+  assert.equal(insert.params[8], 'miniapp-douyin')
 })
 
 test('database user list query stays compatible with MySQL only_full_group_by', async () => {

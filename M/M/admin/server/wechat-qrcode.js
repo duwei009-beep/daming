@@ -28,6 +28,10 @@ const postJsonForBuffer = (url, payload) => new Promise((resolve, reject) => {
   request.end()
 })
 
+const firstText = (...values) => values
+  .map(value => String(value || '').trim())
+  .find(Boolean) || ''
+
 const createPosterQrcode = async ({
   config,
   requestPayload,
@@ -35,11 +39,17 @@ const createPosterQrcode = async ({
   publicBaseUrl,
   saveUploadFile
 }) => {
-  const appId = process.env.WECHAT_APP_ID || config.appId
-  const appSecret = process.env.WECHAT_APP_SECRET || config.appSecret
+  const wechatConfig = (config && (config.wechat || config.wx)) || {}
+  const appId = process.env.WECHAT_APP_ID || firstText(wechatConfig.appId, config && config.appId)
+  const appSecret = process.env.WECHAT_APP_SECRET || firstText(wechatConfig.appSecret, config && config.appSecret)
+  const fallbackUrl = firstText(
+    requestPayload && requestPayload.fallbackUrl,
+    wechatConfig.fallbackUrl,
+    config && config.fallbackUrl
+  )
 
   if (!appId || !appSecret) {
-    return config.fallbackUrl || ''
+    return fallbackUrl
   }
 
   const accessToken = await getAccessToken({ appId, appSecret })
@@ -57,12 +67,12 @@ const createPosterQrcode = async ({
     throw new Error(errorPayload.errmsg || 'Failed to create mini program code')
   }
 
-  const folder = path.join(uploadRoot, 'qrcode')
+  const folder = path.join(uploadRoot, 'qrcode', 'wechat')
   await fs.mkdir(folder, { recursive: true })
   const filename = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}.png`
   if (typeof saveUploadFile === 'function') {
     const upload = await saveUploadFile({
-      folder: 'qrcode',
+      folder: 'qrcode/wechat',
       filename,
       bytes: response.body
     })
@@ -70,7 +80,7 @@ const createPosterQrcode = async ({
   }
 
   await fs.writeFile(path.join(folder, filename), response.body)
-  return `${publicBaseUrl}/uploads/qrcode/${filename}`
+  return `${publicBaseUrl}/uploads/qrcode/wechat/${filename}`
 }
 
 module.exports = {

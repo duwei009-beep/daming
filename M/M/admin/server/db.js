@@ -156,7 +156,89 @@ const ensureColumn = async (database, tableName, columnName, columnSql, afterCol
   return true
 }
 
+const getTableIndexes = async (database, tableName) => {
+  const rows = await database.query(`
+    SELECT INDEX_NAME, COLUMN_NAME, SEQ_IN_INDEX, NON_UNIQUE
+    FROM INFORMATION_SCHEMA.STATISTICS
+    WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?
+    ORDER BY INDEX_NAME ASC, SEQ_IN_INDEX ASC
+  `, [database.config.database, tableName])
+  return rows.reduce((result, row) => {
+    const indexName = row.INDEX_NAME || row.index_name
+    if (!indexName) return result
+    if (!result[indexName]) {
+      result[indexName] = {
+        name: indexName,
+        unique: Number(row.NON_UNIQUE ?? row.non_unique ?? 1) === 0,
+        columns: []
+      }
+    }
+    result[indexName].columns.push(row.COLUMN_NAME || row.column_name)
+    return result
+  }, {})
+}
+
+const ensureIndex = async (database, tableName, indexName, indexSql) => {
+  const indexes = await getTableIndexes(database, tableName)
+  if (indexes[indexName]) return false
+  await database.execute(`ALTER TABLE \`${tableName}\` ADD ${indexSql}`)
+  return true
+}
+
+const removeSingleColumnUniqueIndexes = async (database, tableName, columnName, exceptNames = []) => {
+  const indexes = await getTableIndexes(database, tableName)
+  const except = new Set(['PRIMARY', ...exceptNames])
+  const removable = Object.values(indexes).filter(index => (
+    index.unique
+    && !except.has(index.name)
+    && index.columns.length === 1
+    && index.columns[0] === columnName
+  ))
+
+  for (const index of removable) {
+    await database.execute(`ALTER TABLE \`${tableName}\` DROP INDEX \`${index.name}\``)
+  }
+  return removable.length
+}
+
+const ensureUserPlatformCompatibility = async (database) => {
+  await ensureColumn(
+    database,
+    'users',
+    'platform',
+    "`platform` VARCHAR(40) NOT NULL DEFAULT 'wechat'",
+    'id'
+  )
+  await database.execute(`
+    UPDATE users
+    SET platform = CASE
+      WHEN LOWER(CONCAT_WS(
+        ' ',
+        source,
+        JSON_UNQUOTE(JSON_EXTRACT(profile_json, '$.platform')),
+        JSON_UNQUOTE(JSON_EXTRACT(profile_json, '$.authSource'))
+      )) REGEXP 'douyin|toutiao|(^|[^a-z])tt([^a-z]|$)' THEN 'douyin'
+      ELSE 'wechat'
+    END
+    WHERE platform IS NULL OR platform = '' OR platform NOT IN ('wechat', 'douyin')
+  `)
+  await removeSingleColumnUniqueIndexes(database, 'users', 'openid', ['uk_users_platform_openid'])
+  await ensureIndex(
+    database,
+    'users',
+    'uk_users_platform_openid',
+    'UNIQUE KEY `uk_users_platform_openid` (`platform`, `openid`)'
+  )
+  await ensureIndex(
+    database,
+    'users',
+    'idx_users_platform_last_active',
+    'KEY `idx_users_platform_last_active` (`platform`, `last_active_at`)'
+  )
+}
+
 const ensureCompatibilityColumns = async (database) => {
+  await ensureUserPlatformCompatibility(database)
   await ensureColumn(
     database,
     'users',
