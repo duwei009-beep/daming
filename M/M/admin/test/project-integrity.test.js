@@ -426,8 +426,8 @@ test('mini-program root keeps generated and reference files outside DevTools sca
   assert.deepEqual(leftovers, [])
 })
 
-test('standalone platform packages keep runtime source dependencies visible to DevTools', () => {
-  const requiredEntries = [
+test('standalone platform packages keep remote assets and data out of DevTools uploads', () => {
+  const remoteOnlyEntries = [
     'assets',
     'data',
     'subpkg/assets',
@@ -439,18 +439,89 @@ test('standalone platform packages keep runtime source dependencies visible to D
 
   for (const platform of ['wechat', 'douyin']) {
     const platformRoot = path.join(projectRoot, 'miniapp-platforms', platform)
+    const platformRelative = file => path.relative(platformRoot, file).replaceAll('\\', '/')
+    const projectConfig = JSON.parse(fs.readFileSync(path.join(platformRoot, 'project.config.json'), 'utf8'))
+    const ignoredPackageEntries = (((projectConfig.packOptions || {}).ignore) || [])
+      .map(item => ({
+        ...item,
+        value: String((item && item.value) || '').replaceAll('\\', '/').replace(/^\/+|\/+$/g, '')
+      }))
+    const packIgnore = new Set(
+      ignoredPackageEntries
+        .filter(item => item.type === 'folder')
+        .map(item => item.value)
+    )
+    const appConfig = JSON.parse(fs.readFileSync(path.join(platformRoot, 'app.json'), 'utf8'))
+    const subPackageRoots = new Set(
+      ((appConfig.subPackages || []).map(item => (
+        String(item.root || '').replaceAll('\\', '/').replace(/^\/+|\/+$/g, '')
+      )))
+    )
+    const isIgnoredByPackOptions = (file) => {
+      const rel = platformRelative(file)
+      return ignoredPackageEntries.some(item => {
+        if (item.type === 'folder') return rel === item.value || rel.startsWith(`${item.value}/`)
+        return item.type === 'file' && rel === item.value
+      })
+    }
+    const isSubPackageFile = (file) => {
+      const rel = platformRelative(file)
+      return Array.from(subPackageRoots).some(root => rel === root || rel.startsWith(`${root}/`))
+    }
+
+    for (const entry of remoteOnlyEntries) {
+      assert.equal(packIgnore.has(entry), true, `${platform} package should ignore ${entry}`)
+      assert.ok(fs.existsSync(path.join(platformRoot, entry)), `${platform} package missing source copy ${entry}`)
+    }
+
+    const includedFiles = walk(platformRoot).filter(file => !isIgnoredByPackOptions(file))
+    const includedMediaBytes = includedFiles
+      .filter(file => MINI_PROGRAM_MEDIA_EXTENSIONS.has(path.extname(file).toLowerCase()))
+      .reduce((sum, file) => sum + fs.statSync(file).size, 0)
+    const mainPackageBytes = includedFiles
+      .filter(file => !isSubPackageFile(file))
+      .reduce((sum, file) => sum + fs.statSync(file).size, 0)
+
+    assert.ok(
+      includedMediaBytes < 200 * 1024,
+      `${platform} included media is ${(includedMediaBytes / 1024).toFixed(1)}KB`
+    )
+    assert.ok(
+      mainPackageBytes < 1.5 * 1024 * 1024,
+      `${platform} estimated main package is ${(mainPackageBytes / 1024 / 1024).toFixed(2)}MB`
+    )
+
+    const directDataRequires = walk(platformRoot, file => (
+      path.extname(file) === '.js'
+      && !platformRelative(file).startsWith('utils/local-data.js')
+    ))
+      .filter(file => /(?:\.\.\/data|\.\.\\data)/.test(fs.readFileSync(file, 'utf8')))
+      .map(file => platformRelative(file))
+
+    assert.deepEqual(directDataRequires, [])
+
+    const runtimeEnv = fs.readFileSync(path.join(platformRoot, 'utils', 'runtime-env.js'), 'utf8')
+    assert.match(runtimeEnv, /const LOCAL_SERVER_BASE = 'https:\/\/dm\.hanguanrj\.cn'/)
+  }
+})
+
+test('platform packages can initialize when optional local data is excluded', () => {
+  for (const platform of ['wechat', 'douyin']) {
+    const platformRoot = path.join(projectRoot, 'miniapp-platforms', platform)
     const projectConfig = JSON.parse(fs.readFileSync(path.join(platformRoot, 'project.config.json'), 'utf8'))
     const packIgnore = new Set(
       (((projectConfig.packOptions || {}).ignore) || [])
         .map(item => String((item && item.value) || '').replaceAll('\\', '/').replace(/^\/+|\/+$/g, ''))
     )
-    for (const entry of requiredEntries) {
-      assert.equal(packIgnore.has(entry), false, `${platform} package must not ignore ${entry}`)
-      assert.ok(fs.existsSync(path.join(platformRoot, entry)), `${platform} package missing ${entry}`)
+
+    for (const entry of ['assets', 'data']) {
+      assert.equal(packIgnore.has(entry), true, `${platform} package should ignore ${entry}`)
     }
 
-    const runtimeEnv = fs.readFileSync(path.join(platformRoot, 'utils', 'runtime-env.js'), 'utf8')
-    assert.match(runtimeEnv, /const LOCAL_SERVER_BASE = 'https:\/\/dm\.hanguanrj\.cn'/)
+    const localDataSource = fs.readFileSync(path.join(platformRoot, 'utils', 'local-data.js'), 'utf8')
+    assert.match(localDataSource, /try \{/)
+    assert.match(localDataSource, /require\('\.\.\/data\/quiz'\)/)
+    assert.match(localDataSource, /fallbackQuizData/)
   }
 })
 

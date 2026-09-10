@@ -6,7 +6,9 @@ const { loadMineConfig } = require('../../services/mine-config')
 const { syncUserLogin } = require('../../services/user-sync')
 const { getDeviceLayout } = require('../../utils/layout')
 const { DEFAULT_AVATAR, getStoredProfile, hasWechatPhoneLogin, maskPhone } = require('../../services/auth')
-const { identityCards: defaultIdentityCards, profiles: defaultProfiles } = require('../../data/quiz')
+const { getLocalQuizData } = require('../../utils/local-data')
+
+const { identityCards: defaultIdentityCards, profiles: defaultProfiles } = getLocalQuizData()
 
 const RECORD_ROUTES = {
   identity: { url: '/subpkg/identity-gallery/identity-gallery', title: '身份图鉴' },

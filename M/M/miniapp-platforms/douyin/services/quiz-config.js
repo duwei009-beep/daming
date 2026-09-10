@@ -1,12 +1,13 @@
-const {
-  landing: defaultLanding,
-  answerPage: defaultAnswerPage,
-  questions: defaultQuestions,
-  identityCards: defaultIdentityCards
-} = require('../data/quiz')
+const { getLocalQuizData } = require('../utils/local-data')
 const { withAssetUrls } = require('../utils/assets')
 const { getTestRecordCount } = require('../utils/test-records')
 const { loadCachedConfig } = require('../utils/config-cache')
+
+const localQuizData = getLocalQuizData()
+const defaultLanding = localQuizData.landing || {}
+const defaultAnswerPage = localQuizData.answerPage || {}
+const defaultQuestions = Array.isArray(localQuizData.questions) ? localQuizData.questions : []
+const defaultIdentityCards = Array.isArray(localQuizData.identityCards) ? localQuizData.identityCards : []
 
 const defaultLimitedReward = {
   enabled: true,

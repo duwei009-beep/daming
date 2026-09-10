@@ -1,4 +1,4 @@
-const { landing, answerPage, questions, identityCards } = require('../../data/quiz')
+const { getLocalQuizData } = require('../../utils/local-data')
 const { assetUrl, withAssetUrls } = require('../../utils/assets')
 const { loadQuizConfig, loadQuizLandingConfig } = require('../../services/quiz-config')
 const { savePendingQuizResult } = require('../../services/pending-quiz-result')
@@ -6,6 +6,7 @@ const { createEventId, trackEvent } = require('../../services/analytics')
 const { getHeaderMetrics } = require('../../utils/layout')
 const { getStoredProfile } = require('../../services/auth')
 
+const { landing, answerPage, questions, identityCards } = getLocalQuizData()
 const landingView = withAssetUrls(landing)
 const answerPageView = withAssetUrls(answerPage)
 const questionsView = withAssetUrls(questions)

@@ -1,4 +1,4 @@
-﻿const { costumes } = require('../../data/costumes')
+const { getLocalCostumesData } = require('../../utils/local-data')
 const {
   DEFAULT_BRAND_SUBTITLE,
   defaultAtlasConfig,
@@ -8,6 +8,7 @@ const {
 const { assetUrl, withAssetUrls } = require('../../utils/assets')
 const { getHeaderMetrics } = require('../../utils/layout')
 
+const { costumes: costumeData } = getLocalCostumesData()
 const pageAssets = {
   topBg: assetUrl('/assets/images/home/top-bg.png'),
   title: assetUrl('/assets/images/home/atlas-title.png'),
@@ -86,7 +87,7 @@ const atlasItems = [
   { sourceId: 'bufu', displayName: '道袍', typeLabel: '男子 · 道服', ribbon: '道服', modeKey: 'volume_14', group: '' },
   { sourceId: 'xiapei', displayName: '霞帔', typeLabel: '命妇 · 外搭', ribbon: '外搭', modeKey: 'volume_06', group: 'mingfu' }
 ].map((item) => {
-  const base = costumes.find((costume) => costume.id === item.sourceId) || costumes[0]
+  const base = costumeData.find((costume) => costume.id === item.sourceId) || costumeData[0] || {}
   return withAssetUrls(Object.assign({}, base, {
     id: base.id,
     image: ''
@@ -94,7 +95,7 @@ const atlasItems = [
 })
 
 const createAtlasItems = items => items.map((item) => {
-  const base = costumes.find(costume => costume.id === item.id) || {}
+  const base = costumeData.find(costume => costume.id === item.id) || {}
   const group = item.group || item.categoryKey || base.group || ''
   return withAssetUrls({
     ...base,

@@ -38,7 +38,7 @@ const skippedEntryNames = new Set([
   '__MACOSX'
 ])
 
-const standaloneRequiredPackEntries = new Set([
+const remoteOnlyPackEntries = [
   'assets',
   'data',
   'subpkg/assets',
@@ -46,7 +46,7 @@ const standaloneRequiredPackEntries = new Set([
   'subpkg/feedback/assets',
   'subpkg/identity-gallery/assets',
   'subpkg/invite/assets'
-])
+]
 
 const commonJsRequire = 'requ' + 'ire'
 const feedbackServiceAlias = 'feedbackSvc'
@@ -140,15 +140,21 @@ const normalizePackEntryValue = value => String(value || '')
   .replace(/\\/g, '/')
   .replace(/^\/+|\/+$/g, '')
 
-const keepStandalonePackIgnore = item => {
-  const value = normalizePackEntryValue(item && item.value)
-  return !standaloneRequiredPackEntries.has(value)
-}
-
 const transformStandaloneProjectConfig = content => {
   const config = JSON.parse(content)
   config.packOptions = config.packOptions || {}
-  config.packOptions.ignore = (config.packOptions.ignore || []).filter(keepStandalonePackIgnore)
+  const ignoredValues = new Set(
+    (config.packOptions.ignore || []).map(item => normalizePackEntryValue(item && item.value))
+  )
+  config.packOptions.ignore = [
+    ...(config.packOptions.ignore || []),
+    ...remoteOnlyPackEntries
+      .filter(value => !ignoredValues.has(value))
+      .map(value => ({
+        value,
+        type: 'folder'
+      }))
+  ]
   return config
 }
 
@@ -405,6 +411,7 @@ node tools/build-miniapp-platforms.js
 
 - 根目录仍保留现有微信工程，方便继续用原来的本地调试流程。
 - 平台包用于开发者工具导入、预览和上传，默认连接线上接口与 CDN 静态资源，不需要同时启动本地后台。
+- 平台包会通过 \`packOptions.ignore\` 排除 \`assets/data/subpkg/*/assets\` 等大资源目录，避免微信代码质量扫描报主包体积和图片/音频资源超限。
 - 抖音包会转换 \`.wxml/.wxss\` 为 \`.ttml/.ttss\`，并把模板 \`wx:\` 指令与 JS \`wx.*\` API 改为抖音端写法。
 - 抖音登录需要服务器配置 \`DOUYIN_APP_ID\` 和 \`DOUYIN_APP_SECRET\`；微信登录继续使用原有 \`WECHAT_APP_ID\` 和 \`WECHAT_APP_SECRET\`。
 - 抖音邀请/海报二维码也使用 \`DOUYIN_APP_ID\` 和 \`DOUYIN_APP_SECRET\` 生成；未配置时会返回前端传入的 fallback 图。

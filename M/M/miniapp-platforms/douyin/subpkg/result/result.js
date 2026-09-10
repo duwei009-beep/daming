@@ -1,4 +1,4 @@
-const { profiles, resultPage } = require('../../data/quiz')
+const { getLocalQuizData } = require('../../utils/local-data')
 const { withAssetUrls } = require('../../utils/assets')
 const { getDeviceLayout } = require('../../utils/layout')
 const { loadQuizConfig } = require('../../services/quiz-config')
@@ -11,6 +11,7 @@ const {
   trackEvent
 } = require('../../services/analytics')
 
+const { profiles, resultPage } = getLocalQuizData()
 const defaultInviteRewardTip = {
   visible: true,
   title: '邀请好友一起测试',

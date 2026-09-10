@@ -3,9 +3,10 @@ const { getDeviceLayout } = require('../../utils/layout')
 const { readTestRecords, mergeTestRecords } = require('../../utils/test-records')
 const { fetchTestRecords } = require('../../services/test-record-sync')
 const { loadQuizConfig } = require('../../services/quiz-config')
-const { identityCards: defaultIdentityCards } = require('../../data/quiz')
+const { getLocalQuizData } = require('../../utils/local-data')
 const { getStoredProfile } = require('../../services/auth')
 
+const { identityCards: defaultIdentityCards } = getLocalQuizData()
 const REWARD_STORAGE_KEY = 'daming_identity_collection_reward_claimed'
 const DEFAULT_PORTRAIT = assetUrl('/assets/images/reveal/reveal-complete-portrait.png')
 const LEGACY_IDENTITY_TYPE_ALIASES = {

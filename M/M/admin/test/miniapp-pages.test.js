@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
+const Module = require('node:module')
 const path = require('node:path')
 const test = require('node:test')
 
@@ -66,6 +67,37 @@ const requireFresh = file => {
   const resolved = require.resolve(file)
   delete require.cache[resolved]
   return require(resolved)
+}
+
+const clearMiniappRuntimeCache = () => {
+  for (const cachedFile of Object.keys(require.cache)) {
+    const rel = path.relative(projectRoot, cachedFile).replaceAll('\\', '/')
+    if (!rel.startsWith('..') && !rel.startsWith('admin/test/')) {
+      delete require.cache[cachedFile]
+    }
+  }
+}
+
+const withMissingOptionalLocalData = callback => {
+  const originalLoad = Module._load
+  const originalWarn = console.warn
+  Module._load = function (request, parent, isMain) {
+    if (/(?:\.\.\/data|\.\.\\data)/.test(String(request || ''))) {
+      const error = new Error(`Cannot find module '${request}'`)
+      error.code = 'MODULE_NOT_FOUND'
+      throw error
+    }
+    return originalLoad.apply(this, arguments)
+  }
+  console.warn = () => {}
+  try {
+    clearMiniappRuntimeCache()
+    return callback()
+  } finally {
+    Module._load = originalLoad
+    console.warn = originalWarn
+    clearMiniappRuntimeCache()
+  }
 }
 
 const makePageInstance = (definition) => {
@@ -149,6 +181,24 @@ test('app and every registered page/component module initialize without runtime 
     requireFresh(componentFile)
     assert.ok(componentDefinition, `${componentFile} did not call Component()`)
   }
+})
+
+test('registered page modules initialize when optional local data is excluded from upload package', () => {
+  const appConfig = JSON.parse(fs.readFileSync(path.join(projectRoot, 'app.json'), 'utf8'))
+  const pages = [
+    ...(appConfig.pages || []),
+    ...(appConfig.subPackages || []).flatMap(pkg => (
+      (pkg.pages || []).map(page => `${pkg.root}/${page}`)
+    ))
+  ]
+
+  withMissingOptionalLocalData(() => {
+    for (const pagePath of pages) {
+      pageDefinition = null
+      requireFresh(path.join(projectRoot, `${pagePath}.js`))
+      assert.ok(pageDefinition, `${pagePath}.js did not call Page() without bundled data`)
+    }
+  })
 })
 
 test('quiz flow starts without login, stores pending result and opens the reveal page', async () => {

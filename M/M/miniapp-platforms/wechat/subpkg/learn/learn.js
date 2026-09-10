@@ -1,4 +1,4 @@
-const { getCostumeById } = require('../../data/costumes')
+const { getLocalCostumeById } = require('../../utils/local-data')
 const { getDeviceLayout } = require('../../utils/layout')
 
 Page({
@@ -20,7 +20,7 @@ Page({
 
   onLoad(query) {
     const layout = getDeviceLayout()
-    const costume = getCostumeById(query.id)
+    const costume = getLocalCostumeById(query.id)
     this.setData({
       costume,
       cards: costume.learnCards || [],

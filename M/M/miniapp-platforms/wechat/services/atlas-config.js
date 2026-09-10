@@ -1,6 +1,12 @@
-const { atlasConfig: defaultAtlasConfig } = require('../data/atlas-config')
+const { getLocalAtlasData } = require('../utils/local-data')
 const { assetUrl, withAssetUrls } = require('../utils/assets')
 const { loadCachedConfig, readCachedConfig } = require('../utils/config-cache')
+
+const defaultAtlasConfig = getLocalAtlasData().atlasConfig || {
+  brandSubtitle: '3 分钟看懂明朝服饰',
+  modeFilters: [],
+  categoryFilters: []
+}
 
 const DEFAULT_BRAND_SUBTITLE = defaultAtlasConfig.brandSubtitle || '3 分钟看懂明朝服饰'
 

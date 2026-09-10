@@ -1,8 +1,9 @@
-const { costumes: costumeData } = require('../../data/costumes')
+const { getLocalCostumesData } = require('../../utils/local-data')
 const { DEFAULT_BRAND_SUBTITLE, loadAtlasConfig } = require('../../services/atlas-config')
 const { assetUrl, withAssetUrls } = require('../../utils/assets')
 const { getDeviceLayout } = require('../../utils/layout')
 
+const { costumes: costumeData } = getLocalCostumesData()
 const costumes = withAssetUrls(costumeData)
 const homeAssets = {
   topBg: assetUrl('/assets/images/home/top-bg.png'),

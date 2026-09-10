@@ -1,4 +1,4 @@
-const { getCostumeById } = require('../../data/costumes')
+const { getLocalCostumeById } = require('../../utils/local-data')
 const { assetUrl, withAssetUrls } = require('../../utils/assets')
 const { saveBrowseHistory } = require('../../utils/browse-history')
 const { isFavorite, saveFavorite, removeFavorite } = require('../../utils/favorites')
@@ -493,7 +493,7 @@ const buildDetailView = (costume, config = {}) => {
 
 const resolveDetailCostume = rawId => {
   const requestedId = cleanText(rawId) || 'mamian'
-  const costume = getCostumeById(requestedId)
+  const costume = getLocalCostumeById(requestedId)
   if (costume && costume.id === requestedId) return costume
 
   return {
