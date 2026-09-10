@@ -549,6 +549,38 @@ test('douyin platform package uses native tabBar icons', () => {
   }
 })
 
+test('douyin platform package uses standard navigation layout compatibility', () => {
+  const platformRoot = path.join(projectRoot, 'miniapp-platforms', 'douyin')
+  const pageConfigFiles = walk(platformRoot, file => (
+    path.extname(file) === '.json'
+    && !['app.json', 'project.config.json'].includes(path.basename(file))
+  ))
+  const customNavigationPages = pageConfigFiles
+    .filter(file => JSON.parse(fs.readFileSync(file, 'utf8')).navigationStyle === 'custom')
+    .map(file => path.relative(platformRoot, file).replaceAll('\\', '/'))
+
+  assert.deepEqual(customNavigationPages, [])
+
+  const mineConfig = JSON.parse(fs.readFileSync(path.join(platformRoot, 'pages', 'mine', 'mine.json'), 'utf8'))
+  const feedbackConfig = JSON.parse(fs.readFileSync(path.join(platformRoot, 'subpkg', 'feedback', 'feedback.json'), 'utf8'))
+  assert.equal(mineConfig.navigationBarTitleText, '个人中心')
+  assert.equal(feedbackConfig.navigationBarTitleText, '意见反馈')
+
+  const layoutSource = fs.readFileSync(path.join(platformRoot, 'utils', 'layout.js'), 'utf8')
+  assert.match(layoutSource, /USE_DOUYIN_STANDARD_NAVIGATION = true/)
+  assert.match(layoutSource, /statusBarHeight: 0/)
+  assert.match(layoutSource, /navigationHeight: 0/)
+  assert.match(layoutSource, /navHeight: 0/)
+
+  const quizStyle = fs.readFileSync(path.join(platformRoot, 'pages', 'quiz', 'quiz.ttss'), 'utf8')
+  assert.doesNotMatch(quizStyle, /- 96rpx - var\(--safe-bottom/)
+
+  const globalStyle = fs.readFileSync(path.join(platformRoot, 'app.ttss'), 'utf8')
+  for (const selector of ['.mine-nav', '.feedback-nav', '.reveal-navigation', '.result-back', '.login-back']) {
+    assert.match(globalStyle, new RegExp(selector.replace('.', '\\.')))
+  }
+})
+
 test('every registered mini-program page has a complete file set', () => {
   const appConfig = JSON.parse(fs.readFileSync(path.join(projectRoot, 'app.json'), 'utf8'))
   const pagePaths = [

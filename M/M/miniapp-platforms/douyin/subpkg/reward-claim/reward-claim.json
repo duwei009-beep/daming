@@ -1,5 +1,6 @@
 {
-  "navigationStyle": "custom",
+  "navigationStyle": "default",
   "backgroundColor": "#f7e6c9",
-  "disableScroll": true
+  "disableScroll": true,
+  "navigationBarTitleText": "领取奖励"
 }

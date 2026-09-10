@@ -24,16 +24,16 @@
 .quiz-landing {
   position: relative;
   display: block;
-  height: calc(var(--viewport-height, 100vh) - 96rpx - var(--safe-bottom, 0px));
-  min-height: calc(var(--viewport-height, 100vh) - 96rpx - var(--safe-bottom, 0px));
+  height: var(--viewport-height, 100vh);
+  min-height: var(--viewport-height, 100vh);
   overflow: auto;
   background: #7A1E12;
 }
 
 .quiz-landing-stage {
   position: relative;
-  height: calc(var(--viewport-height, 100vh) - 96rpx - var(--safe-bottom, 0px));
-  min-height: calc(var(--viewport-height, 100vh) - 96rpx - var(--safe-bottom, 0px));
+  height: var(--viewport-height, 100vh);
+  min-height: var(--viewport-height, 100vh);
   overflow: hidden;
   background: #7A1E12;
 }
@@ -1151,8 +1151,8 @@
 
 .quiz-flow {
   position: relative;
-  height: calc(var(--viewport-height, 100vh) - 96rpx - var(--safe-bottom, 0px));
-  min-height: calc(var(--viewport-height, 100vh) - 96rpx - var(--safe-bottom, 0px));
+  height: var(--viewport-height, 100vh);
+  min-height: var(--viewport-height, 100vh);
   padding: 0;
   overflow: hidden;
   background: #F7E4C2;

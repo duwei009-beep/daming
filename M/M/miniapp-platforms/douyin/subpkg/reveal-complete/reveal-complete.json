@@ -1,6 +1,7 @@
 {
-  "navigationStyle": "custom",
+  "navigationStyle": "default",
   "navigationBarTextStyle": "black",
   "backgroundColor": "#F6E2BD",
-  "disableScroll": true
+  "disableScroll": true,
+  "navigationBarTitleText": "身份揭晓"
 }

@@ -1,5 +1,6 @@
 {
-  "navigationStyle": "custom",
+  "navigationStyle": "default",
   "backgroundColor": "#fbf0df",
-  "disableScroll": true
+  "disableScroll": true,
+  "navigationBarTitleText": "设置"
 }

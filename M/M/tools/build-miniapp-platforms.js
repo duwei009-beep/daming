@@ -143,6 +143,51 @@ const douyinTabIcons = {
   }
 }
 
+const douyinNavigationTitles = {
+  'pages/index/index.json': '大明衣冠局',
+  'pages/quiz/quiz.json': '入明身份判定',
+  'pages/atlas/atlas.json': '大明服饰图鉴',
+  'pages/mine/mine.json': '个人中心',
+  'subpkg/beta-benefit/beta-benefit.json': '内测福利',
+  'subpkg/detail/detail.json': '图鉴详情',
+  'subpkg/favorites/favorites.json': '我的收藏',
+  'subpkg/feedback/feedback.json': '意见反馈',
+  'subpkg/history/history.json': '浏览历史',
+  'subpkg/identity-gallery/identity-gallery.json': '我的大明身份',
+  'subpkg/invite/invite.json': '邀请好友',
+  'subpkg/legal/about.json': '关于我们',
+  'subpkg/legal/agreement.json': '用户协议',
+  'subpkg/legal/privacy.json': '隐私政策',
+  'subpkg/login/login.json': '登录',
+  'subpkg/result/result.json': '身份结果',
+  'subpkg/reveal/reveal.json': '身份揭晓',
+  'subpkg/reveal-complete/reveal-complete.json': '身份揭晓',
+  'subpkg/reward-claim/reward-claim.json': '领取奖励',
+  'subpkg/settings/settings.json': '设置',
+  'subpkg/test-records/test-records.json': '测试记录'
+}
+
+const douyinStandardNavigationCss = `
+/* Douyin standard navigation already reserves the top chrome. */
+.mine-nav,
+.favorites-nav,
+.history-nav,
+.record-nav,
+.gallery-nav,
+.detail-nav,
+.feedback-nav,
+.settings-nav,
+.invite-nav,
+.agreement-nav,
+.benefit-nav,
+.claim-nav,
+.reveal-navigation,
+.result-back,
+.login-back {
+  display: none !important;
+}
+`
+
 const transformDouyinAppJson = content => {
   const config = JSON.parse(content)
   delete config.style
@@ -154,6 +199,17 @@ const transformDouyinAppJson = content => {
       ...item,
       ...(douyinTabIcons[item.pagePath] || {})
     }))
+  }
+  return `${JSON.stringify(config, null, 2)}\n`
+}
+
+const transformDouyinPageJson = (relativePath, content) => {
+  const config = JSON.parse(content)
+  if (config.navigationStyle === 'custom') {
+    config.navigationStyle = 'default'
+  }
+  if (douyinNavigationTitles[relativePath] && !config.navigationBarTitleText) {
+    config.navigationBarTitleText = douyinNavigationTitles[relativePath]
   }
   return `${JSON.stringify(config, null, 2)}\n`
 }
@@ -211,6 +267,65 @@ const transformStandaloneRuntimeEnv = content => {
     ? next
     : content
 }
+
+const transformDouyinLayoutScript = content => {
+  let next = content
+  if (!next.includes('const USE_DOUYIN_STANDARD_NAVIGATION = true')) {
+    next = next.replace(
+      'const DEFAULT_PAGE_MAX_WIDTH = 480\n',
+      'const DEFAULT_PAGE_MAX_WIDTH = 480\nconst USE_DOUYIN_STANDARD_NAVIGATION = true\n'
+    )
+  }
+
+  return next.replace(
+    /  return \{\r?\n    windowWidth,\r?\n    windowHeight,\r?\n    viewportHeight: windowHeight,\r?\n    screenHeight,\r?\n    statusBarHeight,\r?\n    navigationHeight,\r?\n    navHeight: statusBarHeight \+ navigationHeight,\r?\n    safeBottom,\r?\n    safeTop,\r?\n    safeLeft,\r?\n    safeRight,\r?\n    pageMaxWidth,\r?\n    contentMaxWidth,\r?\n    pageScale: Math\.min\(1, windowWidth \/ DEFAULT_WINDOW_WIDTH\),\r?\n    rpxScale: windowWidth \/ 750,\r?\n    isNarrowWidth: windowWidth <= 360,\r?\n    isCompactWidth: windowWidth <= 340,\r?\n    isShortScreen: windowHeight <= 640,\r?\n    isTallScreen: windowHeight >= 780,\r?\n    isLandscape: windowWidth > windowHeight\r?\n  \}/,
+    `  const layout = {
+    windowWidth,
+    windowHeight,
+    viewportHeight: windowHeight,
+    screenHeight,
+    statusBarHeight,
+    navigationHeight,
+    navHeight: statusBarHeight + navigationHeight,
+    safeBottom,
+    safeTop,
+    safeLeft,
+    safeRight,
+    pageMaxWidth,
+    contentMaxWidth,
+    pageScale: Math.min(1, windowWidth / DEFAULT_WINDOW_WIDTH),
+    rpxScale: windowWidth / 750,
+    isNarrowWidth: windowWidth <= 360,
+    isCompactWidth: windowWidth <= 340,
+    isShortScreen: windowHeight <= 640,
+    isTallScreen: windowHeight >= 780,
+    isLandscape: windowWidth > windowHeight
+  }
+
+  if (USE_DOUYIN_STANDARD_NAVIGATION) {
+    return {
+      ...layout,
+      statusBarHeight: 0,
+      navigationHeight: 0,
+      navHeight: 0,
+      safeTop: 0
+    }
+  }
+
+  return layout`
+  )
+}
+
+const transformDouyinGlobalStyle = content => (
+  content.includes('Douyin standard navigation already reserves the top chrome')
+    ? content
+    : `${normalizeTextEnd(content)}${douyinStandardNavigationCss}`
+)
+
+const transformDouyinQuizStyle = content => content.replace(
+  /calc\(var\(--viewport-height, 100vh\) - 96rpx - var\(--safe-bottom, 0px\)\)/g,
+  'var(--viewport-height, 100vh)'
+)
 
 const replaceVisibleWechatCopy = content => content
   .replace(/微信小程序/g, '抖音小程序')
@@ -315,6 +430,7 @@ const transformDouyinContent = (relativePath, content) => {
 
   if (relativePath === 'app.json') return transformDouyinAppJson(next)
   if (relativePath === 'project.config.json') return transformDouyinProjectConfig(next)
+  if (ext === '.json') return transformDouyinPageJson(relativePath, next)
 
   if (ext === '.ttml') {
     next = next.replace(/\bwx:/g, 'tt:')
@@ -330,6 +446,9 @@ const transformDouyinContent = (relativePath, content) => {
   }
 
   if (relativePath === 'app.js') next = transformDouyinAppScript(next)
+  if (relativePath === 'app.ttss') next = transformDouyinGlobalStyle(next)
+  if (relativePath === 'utils/layout.js') next = transformDouyinLayoutScript(next)
+  if (relativePath === 'pages/quiz/quiz.ttss') next = transformDouyinQuizStyle(next)
   if (relativePath === 'utils/runtime-env.js') next = transformStandaloneRuntimeEnv(next)
   if (relativePath === 'subpkg/services/poster-qrcode.js') next = transformDouyinPosterQrcodeService(next)
   if (relativePath === 'subpkg/feedback/feedback.js') {

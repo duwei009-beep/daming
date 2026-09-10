@@ -1,5 +1,6 @@
 {
-  "navigationStyle": "custom",
+  "navigationStyle": "default",
   "enablePullDownRefresh": false,
-  "disableScroll": false
+  "disableScroll": false,
+  "navigationBarTitleText": "邀请好友"
 }

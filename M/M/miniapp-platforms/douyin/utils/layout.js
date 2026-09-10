@@ -3,6 +3,7 @@ const DEFAULT_WINDOW_HEIGHT = 667
 const DEFAULT_STATUS_BAR_HEIGHT = 20
 const DEFAULT_NAVIGATION_HEIGHT = 44
 const DEFAULT_PAGE_MAX_WIDTH = 480
+const USE_DOUYIN_STANDARD_NAVIGATION = true
 
 function toPositiveNumber(value, fallback) {
   const numberValue = Number(value)
@@ -69,7 +70,7 @@ function getDeviceLayout() {
   const contentMaxWidth = Math.min(DEFAULT_PAGE_MAX_WIDTH, windowWidth)
   const pageMaxWidth = windowWidth
 
-  return {
+  const layout = {
     windowWidth,
     windowHeight,
     viewportHeight: windowHeight,
@@ -91,6 +92,18 @@ function getDeviceLayout() {
     isTallScreen: windowHeight >= 780,
     isLandscape: windowWidth > windowHeight
   }
+
+  if (USE_DOUYIN_STANDARD_NAVIGATION) {
+    return {
+      ...layout,
+      statusBarHeight: 0,
+      navigationHeight: 0,
+      navHeight: 0,
+      safeTop: 0
+    }
+  }
+
+  return layout
 }
 
 function getHeaderMetrics(designHeightRpx) {

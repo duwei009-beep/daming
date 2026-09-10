@@ -1,5 +1,5 @@
 {
-  "navigationStyle": "custom",
+  "navigationStyle": "default",
   "navigationBarTitleText": "我的收藏",
   "backgroundColor": "#fff8ec",
   "enablePullDownRefresh": false

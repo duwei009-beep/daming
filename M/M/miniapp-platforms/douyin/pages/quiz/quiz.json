@@ -2,5 +2,5 @@
   "navigationBarTitleText": "入明身份判定",
   "navigationBarBackgroundColor": "#7A1E12",
   "navigationBarTextStyle": "white",
-  "navigationStyle": "custom"
+  "navigationStyle": "default"
 }

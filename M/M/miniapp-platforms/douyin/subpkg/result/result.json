@@ -1,7 +1,8 @@
 {
-  "navigationStyle": "custom",
+  "navigationStyle": "default",
   "backgroundColor": "#f5dfb7",
   "usingComponents": {
     "identity-poster-popup": "/subpkg/components/identity-poster-popup/identity-poster-popup"
-  }
+  },
+  "navigationBarTitleText": "身份结果"
 }

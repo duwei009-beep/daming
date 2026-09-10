@@ -356,3 +356,22 @@ button::after {
   border-radius: 8rpx;
   background: rgba(217, 180, 106, 0.16);
 }
+
+/* Douyin standard navigation already reserves the top chrome. */
+.mine-nav,
+.favorites-nav,
+.history-nav,
+.record-nav,
+.gallery-nav,
+.detail-nav,
+.feedback-nav,
+.settings-nav,
+.invite-nav,
+.agreement-nav,
+.benefit-nav,
+.claim-nav,
+.reveal-navigation,
+.result-back,
+.login-back {
+  display: none !important;
+}
