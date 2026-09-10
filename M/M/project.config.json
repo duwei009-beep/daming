@@ -7,6 +7,10 @@
         "type": "folder"
       },
       {
+        "value": "miniapp-platforms",
+        "type": "folder"
+      },
+      {
         "value": "assets",
         "type": "folder"
       },

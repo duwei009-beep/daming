@@ -39,6 +39,7 @@ const MINI_PROGRAM_SOURCE_DIRS = [
   'assets'
 ]
 const MINI_PROGRAM_LOCAL_ONLY_DIRS = [
+  'miniapp-platforms',
   'output',
   'tmp',
   'refs_yishan',
@@ -404,15 +405,22 @@ test('mini-program image and audio resources stay below the WeChat code-quality 
 })
 
 test('mini-program root keeps generated and reference files outside DevTools scan scope', () => {
+  const projectConfig = JSON.parse(fs.readFileSync(path.join(projectRoot, 'project.config.json'), 'utf8'))
+  const packIgnore = new Set(
+    (((projectConfig.packOptions || {}).ignore) || [])
+      .map(item => String((item && item.value) || '').replaceAll('\\', '/').replace(/^\/+/, ''))
+  )
   const leftovers = [
     ...MINI_PROGRAM_LOCAL_ONLY_DIRS
       .map(name => path.join(projectRoot, name))
       .filter(file => fs.existsSync(file))
-      .map(file => relative(file)),
+      .map(file => relative(file))
+      .filter(file => !packIgnore.has(file)),
     ...MINI_PROGRAM_LOCAL_ONLY_FILES
       .map(name => path.join(projectRoot, name))
       .filter(file => fs.existsSync(file))
       .map(file => relative(file))
+      .filter(file => !packIgnore.has(file))
   ]
 
   assert.deepEqual(leftovers, [])

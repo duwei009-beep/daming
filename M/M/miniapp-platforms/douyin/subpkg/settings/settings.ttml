@@ -1,0 +1,71 @@
+<view class="settings-page" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --safe-bottom: {{safeBottom}}px;">
+  <image class="settings-page-bg" src="{{pageBg}}" mode="scaleToFill"></image>
+  <view class="settings-wash"></view>
+
+  <view class="settings-nav" style="height: {{navHeight}}px; padding-top: {{statusBarHeight}}px;">
+    <view class="back-hit" bindtap="goBack" hover-class="tap-active">
+      <view class="back-icon"></view>
+    </view>
+    <view class="title-wrap">
+      <text class="title-flower">✤</text>
+      <text class="nav-title">设置</text>
+      <text class="title-flower">✤</text>
+    </view>
+  </view>
+
+  <view class="settings-content" style="padding-top: {{navHeight}}px;">
+    <view class="settings-card">
+      <view class="setting-row avatar-row">
+        <view class="setting-row-main">
+          <image class="setting-icon setting-icon-image" src="{{settingIcons.avatar}}" mode="aspectFit"></image>
+          <text class="setting-label">头像</text>
+        </view>
+        <view class="setting-value avatar-value">
+          <image class="settings-avatar" src="{{user.avatar || defaultAvatar}}" mode="aspectFill"></image>
+        </view>
+        <view class="row-arrow"></view>
+        <button
+          class="avatar-hit-button"
+          bindtap="chooseAvatar"
+          hover-class="tap-active"
+          aria-label="选择头像"
+        ></button>
+      </view>
+
+      <view class="setting-row">
+        <view class="setting-row-main">
+          <image class="setting-icon setting-icon-image" src="{{settingIcons.nickname}}" mode="aspectFit"></image>
+          <text class="setting-label">昵称</text>
+        </view>
+        <input
+          class="setting-value setting-input"
+          type="text"
+          value="{{user.name}}"
+          placeholder="点击填写抖音昵称"
+          bindinput="handleNicknameInput"
+          bindblur="handleNicknameBlur"
+        />
+      </view>
+
+      <view class="setting-row" bindtap="editSignature" hover-class="tap-active">
+        <view class="setting-row-main">
+          <image class="setting-icon setting-icon-image" src="{{settingIcons.signature}}" mode="aspectFit"></image>
+          <text class="setting-label">个性签名</text>
+        </view>
+        <text class="setting-value muted">{{user.signature || '未设置'}}</text>
+        <view class="row-arrow"></view>
+      </view>
+
+      <view class="setting-row last-row readonly-row">
+        <view class="setting-row-main">
+          <image class="setting-icon setting-icon-image" src="{{settingIcons.phone}}" mode="aspectFit"></image>
+          <text class="setting-label">手机号</text>
+        </view>
+        <text class="setting-value muted readonly-value">{{displayPhone}}</text>
+      </view>
+    </view>
+
+    <button tt:if="{{isLoggedIn}}" class="logout-button" bindtap="logout" hover-class="logout-active">退出登录</button>
+  </view>
+</view>
+<reward-claim-popup />

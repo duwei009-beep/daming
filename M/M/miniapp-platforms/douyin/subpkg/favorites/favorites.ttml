@@ -1,0 +1,110 @@
+<view class="favorites-page" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --safe-bottom: {{safeBottom}}px;">
+  <view
+    class="favorites-nav"
+    style="height: {{navHeight}}px; padding-top: {{statusBarHeight}}px;"
+    >
+    <view class="nav-back" bindtap="goBack">
+      <view class="nav-back-arrow"></view>
+    </view>
+    <text class="nav-title">我的收藏</text>
+  </view>
+
+  <block tt:if="{{true}}">
+    <view class="favorite-count">
+      <text>共 </text>
+      <text class="favorite-count-number">{{favorites.length}}</text>
+      <text> 件收藏</text>
+    </view>
+
+    <view class="favorites-grid" tt:if="{{favorites.length}}">
+      <view
+        class="favorite-card"
+        tt:for="{{favorites}}"
+        tt:key="id"
+        data-id="{{item.id}}"
+        bindtap="goDetail"
+      >
+        <image
+          class="favorite-card-background"
+          src="{{assets.cardFrame}}"
+          mode="scaleToFill"
+          lazy-load="{{true}}"
+        ></image>
+        <view
+          class="remove-button"
+          data-id="{{item.id}}"
+          catchtap="removeFavorite"
+          hover-class="remove-button-hover"
+          hover-stay-time="80"
+          aria-role="button"
+          aria-label="取消收藏"
+        >
+          <image
+            class="remove-button-image"
+            src="{{assets.removeButton}}"
+            mode="aspectFit"
+          ></image>
+        </view>
+
+        <view class="garment-stage">
+          <view class="garment-halo"></view>
+          <image
+            class="garment-image {{item.imageClass}}"
+            src="{{item.image}}"
+            mode="aspectFit"
+            lazy-load="{{true}}"
+          ></image>
+        </view>
+
+        <text class="favorite-name">{{item.name}}</text>
+        <view class="favorite-tags">
+          <text tt:for="{{item.tags}}" tt:for-item="tag" tt:key="*this">{{tag}}</text>
+        </view>
+        <text class="favorite-date">收藏时间：{{item.date}}</text>
+
+        <view
+          class="match-button"
+          style="width: 160rpx; height: 50rpx;"
+          data-id="{{item.id}}"
+          catchtap="goDetail"
+          hover-class="match-button-hover"
+          hover-stay-time="80"
+        >
+          <image
+            class="match-button-image"
+            style="width: 160rpx; height: 50rpx;"
+            src="{{assets.matchButton}}"
+            mode="aspectFit"
+          ></image>
+        </view>
+      </view>
+    </view>
+
+    <view class="empty-state" tt:else>
+      <text class="empty-title">暂时没有收藏</text>
+      <text class="empty-desc">去服饰图鉴看看吧</text>
+    </view>
+
+    <view class="favorites-footer">
+      <text>已经到底啦～</text>
+      <image
+        class="footer-lotus"
+        src="{{assets.bottomLotus}}"
+        mode="aspectFit"
+      ></image>
+    </view>
+  </block>
+
+  <view class="tab-placeholder" tt:if="{{false}}">
+    <image src="{{assets.recordTestIcon}}" mode="aspectFit"></image>
+    <text class="placeholder-title">暂无更多测试记录</text>
+    <text class="placeholder-desc">完成身份测试后，记录会显示在这里</text>
+  </view>
+
+  <view class="tab-placeholder" tt:if="{{false}}">
+    <image src="{{assets.recordHistoryIcon}}" mode="aspectFit"></image>
+    <text class="placeholder-title">暂无更多浏览记录</text>
+    <text class="placeholder-desc">浏览过的服饰图鉴会显示在这里</text>
+  </view>
+</view>
+<reward-claim-popup />

@@ -1,0 +1,25 @@
+<view class="custom-tab">
+  <view
+    tt:for="{{list}}"
+    tt:key="pagePath"
+    class="tab-item {{selected === index ? 'active' : ''}}"
+    data-path="{{item.pagePath}}"
+    data-index="{{index}}"
+    hover-class="tab-item-pressed"
+    catchtap="switchTab"
+  >
+    <view class="tab-icon-stack">
+      <image
+        class="tab-icon tab-icon-default"
+        src="{{item.iconPath}}"
+        mode="aspectFit"
+      />
+      <image
+        class="tab-icon tab-icon-active"
+        src="{{item.selectedIconPath}}"
+        mode="aspectFit"
+      />
+    </view>
+    <text>{{item.text}}</text>
+  </view>
+</view>

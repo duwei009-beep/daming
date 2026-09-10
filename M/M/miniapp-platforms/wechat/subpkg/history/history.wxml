@@ -1,0 +1,78 @@
+<view class="history-page" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --safe-bottom: {{safeBottom}}px;">
+  <image class="history-page-bg" src="{{assets.pageBg}}" mode="scaleToFill"></image>
+
+  <view
+    class="history-nav"
+    style="height: {{navHeight}}px; padding-top: {{statusBarHeight}}px;"
+  >
+    <view class="nav-back" bindtap="goBack">
+      <view class="nav-back-arrow"></view>
+    </view>
+    <text class="nav-title">浏览历史</text>
+    <view class="clear-button" bindtap="clearHistory">
+      <text>清空记录</text>
+      <image class="clear-icon" src="{{assets.clearIcon}}" mode="aspectFit"></image>
+    </view>
+  </view>
+
+  <view class="history-hero">
+    <image class="hero-icon" src="{{assets.recordHistoryIcon}}" mode="aspectFit"></image>
+    <view class="hero-copy">
+      <text class="hero-title">最近浏览 {{total}} 条</text>
+      <text class="hero-desc">记录您的浏览足迹</text>
+    </view>
+  </view>
+
+  <view class="history-panel">
+    <block wx:if="{{groups.length}}">
+      <view class="history-group" wx:for="{{groups}}" wx:for-item="group" wx:key="key">
+        <view class="group-title">
+          <text>❖</text>
+          <text>{{group.title}}</text>
+          <text>❖</text>
+        </view>
+
+        <view
+          class="history-card"
+          wx:for="{{group.items}}"
+          wx:for-item="item"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="goDetail"
+        >
+          <view class="history-thumb">
+            <image src="{{item.image}}" mode="aspectFit" lazy-load="{{true}}"></image>
+          </view>
+          <view class="history-info">
+            <text class="history-name">{{item.name}}</text>
+            <view class="history-tags">
+              <text wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this">{{tag}}</text>
+            </view>
+          </view>
+          <text class="history-time">{{item.timeText}}</text>
+          <view class="history-arrow"></view>
+        </view>
+      </view>
+    </block>
+
+    <view class="empty-history" wx:else>
+      <image src="{{assets.recordHistoryIcon}}" mode="aspectFit"></image>
+      <text class="empty-title">暂无浏览历史</text>
+      <text class="empty-desc">去图鉴看看，足迹会自动记录在这里</text>
+    </view>
+  </view>
+
+  <view class="history-bottom-tab">
+    <view
+      class="history-tab-item {{item.active ? 'active' : ''}}"
+      wx:for="{{tabItems}}"
+      wx:key="path"
+      data-path="{{item.path}}"
+      bindtap="switchTab"
+    >
+      <image src="{{item.icon}}" mode="aspectFit" lazy-load="{{true}}"></image>
+      <text>{{item.text}}</text>
+    </view>
+  </view>
+</view>
+<reward-claim-popup />

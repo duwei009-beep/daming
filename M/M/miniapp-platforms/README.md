@@ -1,0 +1,17 @@
+# 小程序平台版本
+
+- `wechat/`: 当前微信原生小程序源码快照，可用微信开发者工具打开。
+- `douyin/`: 由微信源码转换出的抖音原生小程序包，可用抖音开发者工具打开；首次导入后请在 `project.config.json` 填入抖音小程序 AppID。
+
+重新生成：
+
+```bash
+node tools/build-miniapp-platforms.js
+```
+
+说明：
+
+- 根目录仍保留现有微信工程，方便继续用原来的本地调试流程。
+- 抖音包会转换 `.wxml/.wxss` 为 `.ttml/.ttss`，并把模板 `wx:` 指令与 JS `wx.*` API 改为抖音端写法。
+- 抖音登录需要服务器配置 `DOUYIN_APP_ID` 和 `DOUYIN_APP_SECRET`；微信登录继续使用原有 `WECHAT_APP_ID` 和 `WECHAT_APP_SECRET`。
+- 抖音邀请/海报二维码也使用 `DOUYIN_APP_ID` 和 `DOUYIN_APP_SECRET` 生成；未配置时会返回前端传入的 fallback 图。

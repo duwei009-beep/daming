@@ -163,6 +163,7 @@ class BusinessStore {
       source: row.source || '',
       authSource: profile.authSource || row.source || '',
       wechatAuthorizedAt: profile.wechatAuthorizedAt || '',
+      douyinAuthorizedAt: profile.douyinAuthorizedAt || '',
       phoneAuthorizedAt: profile.phoneAuthorizedAt || '',
       profileCompletedAt: profile.profileCompletedAt || '',
       phoneCountryCode: profile.phoneCountryCode || '',
@@ -194,6 +195,7 @@ class BusinessStore {
         signature: safeText(payload.signature || existingProfile.signature, 500),
         authSource: safeText(payload.authSource || existingProfile.authSource || '', 40),
         wechatAuthorizedAt: safeText(payload.wechatAuthorizedAt || existingProfile.wechatAuthorizedAt || '', 40),
+        douyinAuthorizedAt: safeText(payload.douyinAuthorizedAt || existingProfile.douyinAuthorizedAt || '', 40),
         phoneAuthorizedAt: safeText(payload.phoneAuthorizedAt || existingProfile.phoneAuthorizedAt || '', 40),
         profileCompletedAt: safeText(payload.profileCompletedAt || existingProfile.profileCompletedAt || '', 40),
         phoneCountryCode: safeText(payload.phoneCountryCode || existingProfile.phoneCountryCode || '', 12)

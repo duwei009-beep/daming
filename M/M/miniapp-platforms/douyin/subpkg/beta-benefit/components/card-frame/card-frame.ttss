@@ -1,0 +1,78 @@
+:host {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.card-frame {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 70rpx minmax(0, 1fr) 70rpx;
+  grid-template-rows: 70rpx minmax(0, 1fr) 70rpx;
+  filter: drop-shadow(0 12rpx 22rpx rgba(42, 6, 2, 0.25));
+  pointer-events: none;
+}
+
+.compact-frame {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 5rpx 10rpx rgba(74, 30, 8, 0.16));
+  pointer-events: none;
+}
+
+.frame-piece {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.is-top-left {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.is-top {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.is-top-right {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.is-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.is-center {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.is-right {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.is-bottom-left {
+  grid-column: 1;
+  grid-row: 3;
+}
+
+.is-bottom {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+.is-bottom-right {
+  grid-column: 3;
+  grid-row: 3;
+}

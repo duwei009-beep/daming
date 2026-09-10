@@ -1,0 +1,17 @@
+<image
+  wx:if="{{compact}}"
+  class="compact-frame"
+  src="{{assets.compact}}"
+  mode="scaleToFill"
+></image>
+<view wx:else class="card-frame">
+  <image class="frame-piece is-top-left" src="{{assets.topLeft}}" mode="scaleToFill"></image>
+  <image class="frame-piece is-top" src="{{assets.top}}" mode="scaleToFill"></image>
+  <image class="frame-piece is-top-right" src="{{assets.topRight}}" mode="scaleToFill"></image>
+  <image class="frame-piece is-left" src="{{assets.left}}" mode="scaleToFill"></image>
+  <image class="frame-piece is-center" src="{{assets.center}}" mode="scaleToFill"></image>
+  <image class="frame-piece is-right" src="{{assets.right}}" mode="scaleToFill"></image>
+  <image class="frame-piece is-bottom-left" src="{{assets.bottomLeft}}" mode="scaleToFill"></image>
+  <image class="frame-piece is-bottom" src="{{assets.bottom}}" mode="scaleToFill"></image>
+  <image class="frame-piece is-bottom-right" src="{{assets.bottomRight}}" mode="scaleToFill"></image>
+</view>

@@ -205,6 +205,8 @@ App({
   },
 
   globalData: {
+    platform: 'wechat',
+    miniappPlatform: 'wechat',
     fontFamily: APP_FONT_FAMILY,
     fontUrl: `${STATIC_ASSET_BASE}/fonts/ming-wenkai-subset.woff`,
     serverBase: SERVER_BASE,

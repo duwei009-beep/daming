@@ -36,6 +36,7 @@ $ProjectFolders = @(
   "custom-tab-bar",
   "data",
   "docs",
+  "miniapp-platforms",
   "pages",
   "services",
   "subpkg",
@@ -83,6 +84,9 @@ Suggested deployment:
    PORT=3000
    HOST=0.0.0.0
    PUBLIC_BASE_URL=https://dm.hanguanrj.cn
+   Optional Douyin Mini Program auth:
+   DOUYIN_APP_ID=your-douyin-app-id
+   DOUYIN_APP_SECRET=your-douyin-app-secret
 5. Start node server/index.js, or use pm2/systemd.
 6. Use Nginx / BaoTa to reverse proxy https://dm.hanguanrj.cn to this service port.
 7. Configure WeChat Mini Program legal domains:

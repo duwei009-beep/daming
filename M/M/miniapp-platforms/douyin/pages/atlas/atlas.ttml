@@ -1,0 +1,69 @@
+<view class="atlas-page" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --header-height: {{headerHeight}}px; --safe-bottom: {{safeBottom}}px;">
+  <view class="atlas-top-bg">
+    <image src="{{assets.topBg}}" mode="scaleToFill"></image>
+  </view>
+
+  <view class="atlas-head" style="height: {{headerHeight}}px; padding-top: {{statusBarHeight}}px;">
+    <view class="atlas-brand">
+      <view class="atlas-brand-row">
+        <text class="atlas-brand-title">大明衣冠局</text>
+        <text class="atlas-brand-seal">探微</text>
+      </view>
+      <view class="atlas-brand-subtitle">
+        <text class="gold-line"></text>
+        <text>{{brandSubtitle}}</text>
+        <text class="gold-line"></text>
+      </view>
+    </view>
+  </view>
+
+  <view class="atlas-sheet">
+    <view class="atlas-title-wrap">
+      <image class="atlas-title-image" src="{{assets.title}}" mode="aspectFit"></image>
+    </view>
+
+    <view class="search-box">
+      <image class="search-box-bg" src="{{assets.searchBox}}" mode="scaleToFill"></image>
+      <text class="search-icon"></text>
+      <input class="search-input" placeholder="搜索服饰名称，如：马面裙" placeholder-class="search-placeholder" value="{{keyword}}" bindinput="handleKeyword" confirm-type="search" bindconfirm="handleSearch" />
+      <image class="search-button" src="{{assets.searchButton}}" mode="aspectFit" bindtap="handleSearch"></image>
+    </view>
+
+    <scroll-view class="mode-filter" scroll-x enhanced show-scrollbar="{{false}}">
+      <view class="filter-scroll-row">
+      <view tt:for="{{modeFilters}}" tt:key="key" class="mode-item {{activeMode === item.key ? 'active' : ''}}" data-key="{{item.key}}" bindtap="selectMode">
+        <text class="mode-item-label {{activeMode === item.key ? 'active' : ''}}">{{item.label}}</text>
+      </view>
+      </view>
+    </scroll-view>
+
+    <scroll-view tt:if="{{visibleCategoryFilters.length}}" class="sub-filter" scroll-x enhanced show-scrollbar="{{false}}">
+      <view class="filter-scroll-row">
+      <view tt:for="{{visibleCategoryFilters}}" tt:key="key" class="sub-item {{activeCategory === item.key ? 'active' : ''}}" data-key="{{item.key}}" bindtap="selectCategory">
+        <text class="sub-item-label {{activeCategory === item.key ? 'active' : ''}}">{{item.label}}</text>
+      </view>
+      </view>
+    </scroll-view>
+
+    <view class="info-card">
+      <image class="info-card-bg" src="{{assets.infoBg}}" mode="scaleToFill"></image>
+      <text class="info-icon">i</text>
+      <text class="info-text">{{activeModeInfoText}}</text>
+    </view>
+
+    <view class="atlas-grid">
+      <view class="atlas-item" tt:for="{{visibleCostumes}}" tt:key="id" data-id="{{item.id}}" bindtap="goDetail">
+        <image class="item-frame" src="{{assets.itemFrame}}" mode="scaleToFill" lazy-load="{{true}}"></image>
+        <view class="item-art">
+          <image tt:if="{{item.image}}" class="item-img" src="{{item.image}}" mode="aspectFill" lazy-load="{{true}}"></image>
+          <view tt:else class="garment-visual atlas-visual">
+            <view class="{{item.visualClass}}"></view>
+          </view>
+        </view>
+        <text class="item-name">{{item.displayName}}</text>
+      </view>
+    </view>
+
+  </view>
+</view>
+<reward-claim-popup />

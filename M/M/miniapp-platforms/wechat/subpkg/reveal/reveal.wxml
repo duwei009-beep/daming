@@ -1,0 +1,87 @@
+<view class="reveal-page {{stageClass}}" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --safe-bottom: {{safeBottom}}px;">
+  <image class="reveal-background" src="{{assets.revealBg}}" mode="aspectFill"></image>
+  <view class="reveal-wash"></view>
+  <view class="reveal-flash-layer"></view>
+
+  <view class="reveal-navigation" style="padding-top: {{statusBarHeight}}px; height: {{statusBarHeight + navigationHeight}}px;">
+    <view class="reveal-back" bindtap="goBack" hover-class="reveal-back-hover" aria-role="button" aria-label="返回">
+      <view class="reveal-back-arrow"></view>
+    </view>
+    <text class="reveal-navigation-title">身份揭晓</text>
+  </view>
+
+  <view class="reveal-content" style="padding-top: {{statusBarHeight + navigationHeight}}px;">
+    <view class="reveal-copy">
+      <text class="reveal-main-title">{{mainTitle}}</text>
+      <text class="reveal-main-subtitle">{{mainSubtitle}}</text>
+      <text class="reveal-support-copy">{{supportText}}</text>
+    </view>
+
+    <view class="reveal-astrolabe {{stageClass}}" aria-hidden="true">
+      <view class="reveal-gold-field"></view>
+      <view class="reveal-light-ring reveal-light-ring-1"></view>
+      <view class="reveal-light-ring reveal-light-ring-2"></view>
+      <view class="reveal-orbit reveal-orbit-1"></view>
+      <view class="reveal-orbit reveal-orbit-2"></view>
+      <view class="reveal-disk-halo"></view>
+      <view class="reveal-disk-sweep"></view>
+      <view class="reveal-disk">
+        <image class="reveal-disk-image" src="{{assets.astrolabeDisk}}" mode="aspectFit"></image>
+      </view>
+      <view class="reveal-disk-sparkles">
+        <view class="reveal-sparkle s-1"></view>
+        <view class="reveal-sparkle s-2"></view>
+        <view class="reveal-sparkle s-3"></view>
+        <view class="reveal-sparkle s-4"></view>
+        <view class="reveal-sparkle s-5"></view>
+        <view class="reveal-sparkle s-6"></view>
+      </view>
+      <view class="reveal-cloud is-left"></view>
+      <view class="reveal-cloud is-right"></view>
+    </view>
+
+    <view class="reveal-steps">
+      <view class="reveal-step is-complete">
+        <view class="reveal-step-state">✓</view>
+        <text class="reveal-step-title">完成测试</text>
+      </view>
+      <view class="reveal-step-link"></view>
+      <view class="reveal-step {{isComplete ? 'is-complete' : 'is-active'}}">
+        <view class="reveal-step-state">
+          <text wx:if="{{isComplete}}">✓</text>
+          <text wx:else>✤</text>
+        </view>
+        <text class="reveal-step-title">身份匹配</text>
+      </view>
+      <view class="reveal-step-link {{isComplete ? 'is-complete' : ''}}"></view>
+      <view class="reveal-step {{isComplete ? 'is-complete' : 'is-locked'}}">
+        <view class="reveal-step-state">
+          <text wx:if="{{isComplete}}">✓</text>
+          <view wx:else class="reveal-step-lock"></view>
+        </view>
+        <text class="reveal-step-title">生成完成</text>
+      </view>
+    </view>
+
+    <view class="reveal-tip">
+      <image class="reveal-tip-frame" src="{{assets.tipFrame}}" mode="scaleToFill"></image>
+      <view class="reveal-tip-copy">
+        <view class="reveal-tip-heading"><text class="reveal-tip-icon">❁</text><text>小贴士</text></view>
+        <text class="reveal-tip-text">{{tipText}}</text>
+      </view>
+    </view>
+
+    <view
+      class="reveal-action {{actionClass}}"
+      bindtap="revealNow"
+      hover-class="reveal-action-hover"
+      hover-stay-time="80"
+      aria-role="button"
+      aria-label="{{actionText}}"
+    >
+      <view wx:if="{{!isComplete}}" class="reveal-button-spinner"></view>
+      <text>{{actionText}}</text>
+    </view>
+  </view>
+</view>
+<reward-claim-popup />

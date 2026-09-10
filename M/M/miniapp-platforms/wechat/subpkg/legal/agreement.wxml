@@ -1,0 +1,33 @@
+<view class="agreement-page" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --safe-bottom: {{safeBottom}}px;">
+  <image class="agreement-page-bg" src="{{assets.pageBg}}" mode="scaleToFill"></image>
+
+  <view
+    class="agreement-nav"
+    style="height: {{navHeight}}px; padding-top: {{statusBarHeight}}px;"
+  >
+    <view class="nav-back" bindtap="goBack">
+      <view class="nav-back-arrow"></view>
+    </view>
+    <text class="nav-title">{{title}}</text>
+  </view>
+
+  <view class="agreement-card" style="top: {{cardTop}}px;">
+    <image class="agreement-card-bg" src="{{assets.cardBg}}" mode="scaleToFill"></image>
+    <scroll-view
+      scroll-y
+      enhanced="{{true}}"
+      show-scrollbar="{{false}}"
+      class="agreement-card-scroll"
+    >
+      <view class="agreement-card-content">
+        <view class="agreement-head">
+          <text class="card-title">{{title}}</text>
+          <text class="date-line" wx:if="{{updatedAt}}">更新日期：{{updatedAt}}</text>
+          <text class="date-line" wx:if="{{effectiveAt}}">生效日期：{{effectiveAt}}</text>
+        </view>
+        <rich-text class="agreement-rich" nodes="{{contentHtml}}"></rich-text>
+      </view>
+    </scroll-view>
+  </view>
+</view>
+<reward-claim-popup />

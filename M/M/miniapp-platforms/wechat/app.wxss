@@ -1,0 +1,358 @@
+page {
+  min-height: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  overflow-x: hidden;
+  color: #2E2118;
+  background: #FFF8EC;
+  font-family: "MingWenKai", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+view,
+text,
+button,
+swiper,
+scroll-view,
+image,
+input,
+textarea,
+picker {
+  box-sizing: border-box;
+}
+
+image,
+swiper,
+swiper-item {
+  max-width: 100%;
+}
+
+button {
+  padding: 0;
+  line-height: 1;
+  background: transparent;
+  border: 0;
+}
+
+button::after {
+  border: 0;
+}
+
+.home,
+.quiz-page,
+.atlas-page,
+.mine-page,
+.favorites-page,
+.history-page,
+.test-record-page,
+.gallery-page,
+.agreement-page,
+.feedback-page,
+.settings-page,
+.invite-page,
+.benefit-page,
+.claim-page,
+.detail-page,
+.learn-page,
+.reveal-page,
+.result-page {
+  width: 100%;
+  max-width: var(--page-max-width, 100%);
+  margin-right: auto;
+  margin-left: auto;
+  overflow-x: hidden;
+}
+
+.fixed-safe-area,
+.detail-actions,
+.custom-tab {
+  width: 100%;
+  max-width: var(--page-max-width, 100%);
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.page-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: calc(152rpx + constant(safe-area-inset-bottom));
+  padding-bottom: calc(152rpx + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(circle at 18% 0%, rgba(217, 180, 106, 0.16), transparent 34%),
+    linear-gradient(180deg, #7A1E12 0rpx, #7A1E12 300rpx, #FFF8EC 301rpx, #FFF8EC 100%);
+}
+
+/* Shared fallbacks for compact and landscape devices. */
+@media screen and (max-width: 340px) {
+  .section-row {
+    margin-right: 22rpx;
+    margin-left: 22rpx;
+  }
+}
+
+.section-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 28rpx 20rpx;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  color: #241912;
+  font-family: "MingWenKai", "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-size: 29rpx;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.section-seal {
+  width: 34rpx;
+  height: 34rpx;
+  border-radius: 10rpx;
+  color: #FFF5DF;
+  background: #9E2F1C;
+  font-size: 22rpx;
+  line-height: 34rpx;
+  text-align: center;
+}
+
+.section-more {
+  color: #5B4738;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.paper-card {
+  position: relative;
+  overflow: hidden;
+  margin: 0 28rpx 24rpx;
+  border: 1rpx solid rgba(217, 180, 106, 0.58);
+  border-radius: 22rpx;
+  background:
+    linear-gradient(135deg, rgba(255, 252, 244, 0.92), rgba(248, 238, 220, 0.94)),
+    repeating-linear-gradient(45deg, rgba(122, 30, 18, 0.03) 0, rgba(122, 30, 18, 0.03) 2rpx, transparent 2rpx, transparent 16rpx);
+  box-shadow: 0 14rpx 40rpx rgba(93, 44, 20, 0.08);
+}
+
+.palace-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 222rpx;
+  height: 61rpx;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.palace-button-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.palace-button::before {
+  display: none;
+}
+
+.palace-button::after {
+  display: none;
+}
+
+.palace-button-hover {
+  opacity: 0.92;
+}
+
+.ghost-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 58rpx;
+  padding: 0 28rpx;
+  border: 1rpx solid rgba(217, 180, 106, 0.85);
+  border-radius: 999rpx;
+  color: #7A1E12;
+  background: rgba(255, 248, 236, 0.88);
+  font-size: 24rpx;
+  font-weight: 700;
+}
+
+.seal-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 50rpx;
+  min-height: 36rpx;
+  padding: 4rpx 10rpx;
+  border: 1rpx solid #C64E32;
+  border-radius: 8rpx;
+  color: #9E2F1C;
+  font-size: 22rpx;
+  line-height: 1.1;
+}
+
+.garment-visual {
+  position: relative;
+  width: 230rpx;
+  height: 230rpx;
+}
+
+.garment-halo {
+  position: absolute;
+  inset: 18rpx;
+  border: 1rpx solid rgba(217, 180, 106, 0.52);
+  border-radius: 999rpx;
+  background: rgba(217, 180, 106, 0.14);
+}
+
+.mamian-skirt,
+.aoqun-set,
+.bijia-vest,
+.yuanling-robe,
+.xiapei-set,
+.bufu-robe {
+  position: absolute;
+  left: 50%;
+  top: 42rpx;
+  transform: translateX(-50%);
+}
+
+.mamian-skirt {
+  width: 176rpx;
+  height: 166rpx;
+  border-radius: 24rpx 24rpx 20rpx 20rpx;
+  background:
+    linear-gradient(90deg, #A83822 0 22%, #123B36 22% 36%, #B8462C 36% 64%, #123B36 64% 78%, #A83822 78%),
+    repeating-linear-gradient(90deg, transparent 0, transparent 18rpx, rgba(255,255,255,0.18) 19rpx, transparent 20rpx);
+  clip-path: polygon(25% 0, 75% 0, 100% 100%, 0 100%);
+  box-shadow: inset 0 -10rpx 0 rgba(46, 33, 24, 0.12);
+}
+
+.mamian-skirt::before {
+  content: "";
+  position: absolute;
+  left: 47rpx;
+  top: 10rpx;
+  width: 82rpx;
+  height: 146rpx;
+  border-left: 2rpx solid rgba(217, 180, 106, 0.8);
+  border-right: 2rpx solid rgba(217, 180, 106, 0.8);
+  background: rgba(217, 180, 106, 0.08);
+}
+
+.mamian-skirt::after {
+  content: "";
+  position: absolute;
+  left: 26rpx;
+  right: 26rpx;
+  bottom: 16rpx;
+  height: 18rpx;
+  border-top: 2rpx solid rgba(217, 180, 106, 0.9);
+  border-bottom: 2rpx solid rgba(217, 180, 106, 0.62);
+}
+
+.aoqun-set {
+  width: 180rpx;
+  height: 170rpx;
+}
+
+.aoqun-set::before {
+  content: "";
+  position: absolute;
+  left: 26rpx;
+  top: 0;
+  width: 128rpx;
+  height: 82rpx;
+  border-radius: 22rpx 22rpx 12rpx 12rpx;
+  background: linear-gradient(90deg, #E9D8B7 0 45%, #F7E9CE 45% 55%, #E9D8B7 55%);
+  box-shadow: inset 0 -6rpx 0 rgba(122, 30, 18, 0.16);
+}
+
+.aoqun-set::after {
+  content: "";
+  position: absolute;
+  left: 8rpx;
+  top: 70rpx;
+  width: 164rpx;
+  height: 96rpx;
+  border-radius: 18rpx 18rpx 12rpx 12rpx;
+  background: linear-gradient(90deg, #123B36, #1D5A4F, #123B36);
+  clip-path: polygon(24% 0, 76% 0, 100% 100%, 0 100%);
+}
+
+.bijia-vest {
+  width: 150rpx;
+  height: 150rpx;
+  border-radius: 24rpx 24rpx 16rpx 16rpx;
+  background:
+    linear-gradient(90deg, #2E2118 0 48%, #F2E4C5 48% 52%, #2E2118 52%),
+    linear-gradient(#B98E45, #B98E45);
+  box-shadow: inset 0 0 0 8rpx rgba(217, 180, 106, 0.48);
+  clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%);
+}
+
+.yuanling-robe {
+  width: 180rpx;
+  height: 170rpx;
+  border-radius: 40rpx 40rpx 18rpx 18rpx;
+  background:
+    radial-gradient(circle at 50% 22%, transparent 0 20rpx, #D9B46A 22rpx 24rpx, transparent 25rpx),
+    linear-gradient(90deg, #18324A 0 45%, #D9B46A 46% 48%, #18324A 49%);
+  clip-path: polygon(26% 0, 74% 0, 100% 100%, 0 100%);
+}
+
+.xiapei-set {
+  width: 178rpx;
+  height: 168rpx;
+}
+
+.xiapei-set::before {
+  content: "";
+  position: absolute;
+  left: 22rpx;
+  top: 6rpx;
+  width: 134rpx;
+  height: 154rpx;
+  border-radius: 24rpx;
+  background: linear-gradient(90deg, #9E2F1C, #B8462C, #9E2F1C);
+  clip-path: polygon(30% 0, 70% 0, 94% 100%, 6% 100%);
+}
+
+.xiapei-set::after {
+  content: "";
+  position: absolute;
+  left: 58rpx;
+  top: 12rpx;
+  width: 62rpx;
+  height: 148rpx;
+  border-left: 6rpx solid #D9B46A;
+  border-right: 6rpx solid #D9B46A;
+}
+
+.bufu-robe {
+  width: 178rpx;
+  height: 160rpx;
+  border-radius: 28rpx 28rpx 14rpx 14rpx;
+  background: linear-gradient(90deg, #123B36, #1F4A42, #123B36);
+  clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%);
+}
+
+.bufu-robe::after {
+  content: "";
+  position: absolute;
+  left: 56rpx;
+  top: 58rpx;
+  width: 66rpx;
+  height: 52rpx;
+  border: 3rpx solid #D9B46A;
+  border-radius: 8rpx;
+  background: rgba(217, 180, 106, 0.16);
+}

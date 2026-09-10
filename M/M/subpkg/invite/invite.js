@@ -30,6 +30,7 @@ const defaultInvite = {
   rewardTitle: '邀请有礼',
   recordsTitle: '邀请记录',
   activityTitle: '活动说明',
+  qrcodeFallback: assetUrl('/subpkg/assets/images/quiz/result-qr-placeholder.png'),
   rewardSteps: [
     {
       id: 'join',
@@ -194,7 +195,8 @@ Page({
         apiUrl: `${apiBase}/poster-qrcode`,
         page: 'pages/quiz/quiz',
         scene: `i=${this.data.inviteId}`,
-        width: 430
+        width: 430,
+        fallbackUrl: this.data.invite.qrcodeFallback || ''
       })
       this.setData({ qrcode, qrcodeLoading: false })
       trackEvent('invite_share', {

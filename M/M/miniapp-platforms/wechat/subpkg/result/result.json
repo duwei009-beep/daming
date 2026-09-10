@@ -1,0 +1,7 @@
+{
+  "navigationStyle": "custom",
+  "backgroundColor": "#f5dfb7",
+  "usingComponents": {
+    "identity-poster-popup": "/subpkg/components/identity-poster-popup/identity-poster-popup"
+  }
+}

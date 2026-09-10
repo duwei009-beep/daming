@@ -1,0 +1,8 @@
+{
+  "navigationStyle": "custom",
+  "enablePullDownRefresh": false,
+  "disableScroll": true,
+  "usingComponents": {
+    "benefit-card-frame": "/subpkg/beta-benefit/components/card-frame/card-frame"
+  }
+}

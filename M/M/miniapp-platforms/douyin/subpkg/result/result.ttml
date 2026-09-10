@@ -1,0 +1,158 @@
+<view class="result-page" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --safe-bottom: {{safeBottom}}px;">
+  <image
+    class="result-background"
+    src="{{backgroundImage}}"
+    mode="scaleToFill"
+  />
+  <view
+    class="result-back"
+    style="top: {{statusBarHeight}}px; height: {{navigationHeight}}px;"
+    bindtap="goBack"
+    hover-class="result-back-hover"
+    hover-stay-time="80"
+    aria-role="button"
+    aria-label="返回上一页"
+  >
+    <view class="result-back-arrow"></view>
+  </view>
+
+  <view
+    class="result-heading"
+    style="padding-top: {{statusBarHeight}}px;"
+  >
+    <text class="result-title">{{resultTitle}}</text>
+    <image
+      class="result-badge"
+      src="{{identityBadgeImage}}"
+      mode="aspectFit"
+    />
+
+    <view class="result-identity">
+      <text class="result-identity-prefix">我在大明的身份是</text>
+      <view class="result-identity-title-row">
+        <text class="result-identity-title">{{identity.title}}</text>
+        <text class="result-identity-seal">荣熙</text>
+      </view>
+      <text class="result-identity-copy">{{identity.copy}}</text>
+      <view class="result-tag-list" tt:if="{{identity.tags.length}}">
+        <text
+          class="result-tag-chip"
+          tt:for="{{identity.tags}}"
+          tt:key="*this"
+        >{{item}}</text>
+      </view>
+      <view
+        class="result-hero"
+        tt:if="{{identity.heroImage || identity.characterImage}}"
+      >
+        <view class="result-hero-scene">
+          <view class="result-hero-content-clip" tt:if="{{identity.heroImage}}">
+            <image
+              class="result-hero-content"
+              src="{{identity.heroImage}}"
+              mode="aspectFill"
+            />
+          </view>
+          <image
+            class="result-hero-frame"
+            src="{{heroFrameImage}}"
+            mode="scaleToFill"
+          />
+        </view>
+        <image
+          class="result-hero-character"
+          src="{{identity.characterImage}}"
+          mode="aspectFit"
+          tt:if="{{identity.characterImage}}"
+        />
+      </view>
+      <view
+        class="result-interpretation"
+        tt:if="{{interpretationBackgroundImage || identity.interpretation.length}}"
+      >
+        <view class="result-interpretation-title">
+          <text>身份解读</text>
+        </view>
+        <view
+          class="result-interpretation-copy"
+          tt:if="{{identity.interpretation.length}}"
+        >
+          <text
+            class="result-interpretation-line"
+            tt:for="{{identity.interpretation}}"
+            tt:key="*this"
+          >{{item}}</text>
+        </view>
+      </view>
+      <image
+        class="result-outfit-title"
+        src="{{outfitTitleImage}}"
+        mode="aspectFit"
+      />
+      <view class="result-outfit-cards" tt:if="{{identity.outfits.length}}">
+        <view
+          class="result-outfit-card"
+          tt:for="{{identity.outfits}}"
+          tt:key="image"
+        >
+          <image
+            class="result-outfit-card-background"
+            src="{{outfitCardBackgroundImage}}"
+            mode="scaleToFill"
+          />
+          <image
+            class="result-outfit-card-content"
+            src="{{item.image}}"
+            mode="aspectFit"
+          />
+        </view>
+      </view>
+      <image
+        class="result-share-heading"
+        src="{{shareHeadingImage}}"
+        mode="scaleToFill"
+        tt:if="{{shareHeadingImage}}"
+      />
+      <view class="result-invite-reward-tip" tt:if="{{inviteRewardTip.visible}}">
+        <view class="result-invite-reward-icon">礼</view>
+        <view class="result-invite-reward-copy">
+          <text class="result-invite-reward-title">{{inviteRewardTip.title}}</text>
+          <text class="result-invite-reward-text">{{inviteRewardTip.text}}</text>
+        </view>
+        <text class="result-invite-reward-note">{{inviteRewardTip.note}}</text>
+      </view>
+      <view class="result-bottom-actions">
+        <button
+          class="result-action-button result-retest-button"
+          bindtap="retest"
+        >
+          <image
+            class="result-retest-button-image"
+            src="{{retestButtonImage}}"
+            mode="aspectFit"
+          />
+        </button>
+        <button
+          class="result-action-button result-share-button"
+          bindtap="openPosterPopup"
+        >
+          <image
+            class="result-share-button-image"
+            src="{{shareButtonImage}}"
+            mode="aspectFit"
+          />
+        </button>
+      </view>
+    </view>
+  </view>
+
+</view>
+
+<identity-poster-popup
+  show="{{showPosterPopup}}"
+  posterData="{{posterData}}"
+  bind:close="closePosterPopup"
+  bind:save-cancel="cancelPosterSave"
+  bind:save="savePoster"
+/>
+<reward-claim-popup id="rewardClaimPopup" />

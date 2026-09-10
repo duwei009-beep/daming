@@ -1,0 +1,97 @@
+<view class="invite-page" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --safe-bottom: {{safeBottom}}px;">
+  <view class="invite-nav" style="height: {{navHeight}}px; padding-top: {{statusBarHeight}}px;">
+    <view class="nav-back" style="top: {{statusBarHeight}}px;" bindtap="goBack" aria-label="返回">
+      <view class="nav-back-arrow"></view>
+    </view>
+    <text class="nav-title">{{invite.title}}</text>
+  </view>
+
+  <view class="invite-content" style="padding-top: {{navHeight}}px;">
+    <view class="ornate-card hero-card {{invite.heroPosterImage ? 'hero-card-poster' : ''}}">
+      <image wx:if="{{invite.heroPosterImage}}" class="hero-poster-image" src="{{invite.heroPosterImage}}" mode="widthFix"></image>
+      <block wx:else>
+        <image class="card-background" src="{{assets.sectionBg}}" mode="scaleToFill"></image>
+        <view class="hero-visual">
+          <image wx:if="{{invite.heroImage}}" class="hero-image" src="{{invite.heroImage}}" mode="aspectFill"></image>
+        </view>
+        <view class="hero-copy">
+          <text class="hero-title">{{invite.heroTitle}}</text>
+          <text class="hero-subtitle">{{invite.heroSubtitle}}</text>
+          <view class="hero-divider"><text>❖</text></view>
+        </view>
+      </block>
+    </view>
+
+    <view class="ornate-card qr-card">
+      <image class="card-background" src="{{assets.sectionBg}}" mode="scaleToFill"></image>
+      <view class="qr-panel">
+        <view class="qr-frame">
+          <image wx:if="{{qrcode}}" class="qr-image" src="{{qrcode}}" mode="aspectFit"></image>
+          <view wx:elif="{{qrcodeLoading}}" class="qr-state">正在生成邀请二维码</view>
+          <view wx:else class="qr-state qr-retry" bindtap="loadQrcode">点击重新生成</view>
+        </view>
+      </view>
+      <view class="qr-copy">
+        <view class="section-heading"><text class="heading-flower">✤</text>{{invite.qrTitle}}<text class="heading-flower">✤</text></view>
+        <text class="qr-line">{{invite.qrLineOne}}</text>
+        <text class="qr-line">{{invite.qrLineTwo}}</text>
+        <button class="invite-button share-button" open-type="share" aria-label="{{invite.shareButtonText}}">
+          <image class="invite-button-image" src="{{invite.shareButtonImage}}" mode="widthFix"></image>
+        </button>
+        <button class="invite-button poster-button" bindtap="savePoster" disabled="{{savingPoster}}" aria-label="{{invite.saveButtonText}}">
+          <image class="invite-button-image" src="{{invite.saveButtonImage}}" mode="widthFix"></image>
+        </button>
+      </view>
+    </view>
+
+    <view class="ornate-card reward-card">
+      <image class="card-background" src="{{assets.sectionBg}}" mode="scaleToFill"></image>
+      <view class="section-heading reward-heading"><text class="heading-flower">✤</text>{{invite.rewardTitle}}<text class="heading-flower">✤</text></view>
+      <view class="reward-steps">
+        <block wx:for="{{invite.rewardSteps}}" wx:key="id">
+          <view class="reward-step">
+            <view class="reward-icon-ring">
+              <image class="reward-icon" src="{{item.iconImage}}" mode="aspectFit"></image>
+            </view>
+            <text class="reward-step-title">{{item.title}}</text>
+            <text class="reward-step-desc">{{item.description}}</text>
+          </view>
+          <text wx:if="{{index < invite.rewardSteps.length - 1}}" class="reward-arrow">→</text>
+        </block>
+      </view>
+    </view>
+
+    <view class="ornate-card records-card">
+      <image class="card-background" src="{{assets.sectionBg}}" mode="scaleToFill"></image>
+      <view class="records-head">
+        <text class="records-title">{{invite.recordsTitle}}</text>
+        <view wx:if="{{records.length > 3}}" class="view-all" bindtap="toggleAllRecords">
+          <text>{{showAllRecords ? '收起' : '查看全部'}}</text><text class="chevron">›</text>
+        </view>
+      </view>
+      <view wx:if="{{visibleRecords.length}}" class="records-list">
+        <view wx:for="{{visibleRecords}}" wx:key="clientId" class="record-item">
+          <image class="record-avatar" src="{{item.avatar || assets.defaultAvatar}}" mode="aspectFill"></image>
+          <view class="record-info">
+            <text class="record-name">{{item.nickname}}</text>
+            <text class="record-time">邀请时间：{{item.invitedAt}}</text>
+          </view>
+          <text class="record-status {{item.completed ? 'completed' : ''}}">{{item.status}}</text>
+          <text class="record-arrow">›</text>
+        </view>
+      </view>
+      <view wx:else class="records-empty">还没有邀请记录，分享二维码邀请第一位好友吧</view>
+    </view>
+
+    <view class="ornate-card rules-card">
+      <image class="card-background" src="{{assets.sectionBg}}" mode="scaleToFill"></image>
+      <text class="rules-title">{{invite.activityTitle}}</text>
+      <view wx:for="{{invite.activityRules}}" wx:key="index" class="rule-item">
+        <text class="rule-flower">✤</text><text>{{item}}</text>
+      </view>
+    </view>
+  </view>
+
+  <canvas type="2d" id="invitePosterCanvas" class="poster-canvas"></canvas>
+</view>
+<reward-claim-popup id="rewardClaimPopup" />

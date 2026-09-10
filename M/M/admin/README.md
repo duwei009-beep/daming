@@ -58,6 +58,19 @@ npm run package:deploy
 
 发布包会输出到 `output/deploy/`，其中包含后台接口、管理端、静态资源和当前本地配置。
 
+## 多平台小程序包
+
+根目录执行以下命令可生成微信/抖音两端源码快照：
+
+```bash
+node tools/build-miniapp-platforms.js
+```
+
+输出目录：
+
+- `miniapp-platforms/wechat`：微信原生小程序包。
+- `miniapp-platforms/douyin`：抖音原生小程序包，首次导入抖音开发者工具后需在 `project.config.json` 填入抖音小程序 AppID。
+
 ## 小程序码
 
 本地未配置微信密钥时，接口会返回后台配置里的 `fallbackUrl`。
@@ -69,6 +82,14 @@ WECHAT_APP_ID=xxx WECHAT_APP_SECRET=xxx npm start
 ```
 
 或在后台“二维码配置”里填写 AppID/AppSecret。
+
+抖音端登录可设置：
+
+```bash
+DOUYIN_APP_ID=xxx DOUYIN_APP_SECRET=xxx npm start
+```
+
+抖音二维码会使用同一组 `DOUYIN_APP_ID` / `DOUYIN_APP_SECRET` 生成；未配置时返回前端传入的 fallback 图，避免误生成微信码。
 
 ## 图片上传
 

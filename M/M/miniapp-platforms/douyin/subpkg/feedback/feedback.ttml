@@ -1,0 +1,105 @@
+<view class="feedback-page" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --safe-bottom: {{safeBottom}}px;">
+  <image class="page-background" src="{{assets.pageBg}}" mode="scaleToFill"></image>
+
+  <view class="feedback-nav" style="height: {{navHeight}}px; padding-top: {{statusBarHeight}}px;">
+    <view class="nav-back" bindtap="goBack"><view class="nav-back-arrow"></view></view>
+    <text class="nav-title">意见反馈</text>
+  </view>
+
+  <scroll-view scroll-y enhanced="{{true}}" show-scrollbar="{{false}}" class="feedback-scroll" style="top: {{navHeight}}px;">
+    <view class="feedback-content">
+      <view class="intro-card feedback-card">
+        <view class="intro-copy">
+          <image class="section-flower" src="{{assets.sectionIcon}}" mode="aspectFit"></image>
+          <text>欢迎留下你的建议与问题，我们会认真查看并持续优化体验。</text>
+        </view>
+        <view class="intro-lotus"></view>
+      </view>
+
+      <view class="feedback-card">
+        <view class="card-title-row">
+          <image class="section-flower" src="{{assets.sectionIcon}}" mode="aspectFit"></image>
+          <text>反馈类型</text>
+        </view>
+        <view class="type-grid">
+          <view
+            tt:for="{{feedbackTypes}}"
+            tt:key="*this"
+            class="type-option {{selectedType === item ? 'active' : ''}}"
+            data-type="{{item}}"
+            bindtap="selectType"
+          >
+            <text>{{item}}</text>
+            <view tt:if="{{selectedType === item}}" class="selected-check">✓</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="feedback-card content-card">
+        <view class="card-title-row">
+          <image class="section-flower" src="{{assets.sectionIcon}}" mode="aspectFit"></image>
+          <text>反馈内容</text>
+        </view>
+        <view class="textarea-shell">
+          <textarea
+            value="{{content}}"
+            maxlength="500"
+            placeholder="{{contentFocused ? '' : '请详细描述你遇到的问题或建议，方便我们更快处理。'}}"
+            placeholder-class="feedback-placeholder"
+            bindinput="handleContentInput"
+            bindfocus="handleContentFocus"
+            bindblur="handleContentBlur"
+          ></textarea>
+          <text class="word-count">{{content.length}}/500</text>
+        </view>
+      </view>
+
+      <view class="feedback-card screenshot-card">
+        <view class="card-title-row">
+          <image class="section-flower" src="{{assets.sectionIcon}}" mode="aspectFit"></image>
+          <text>上传截图</text><text class="optional">（选填）</text>
+        </view>
+        <view class="screenshot-list">
+          <view tt:for="{{screenshots}}" tt:key="path" class="screenshot-item">
+            <image src="{{item.path}}" mode="aspectFill"></image>
+            <view class="remove-image" data-index="{{index}}" bindtap="removeScreenshot">×</view>
+          </view>
+          <view tt:if="{{screenshots.length < 3}}" class="add-screenshot" bindtap="chooseScreenshots">
+            <view class="plus-mark">
+              <view class="plus-line plus-horizontal"></view>
+              <view class="plus-line plus-vertical"></view>
+            </view>
+          </view>
+        </view>
+        <text class="upload-help">最多上传 3 张图片，建议选择能清楚说明问题的截图。</text>
+      </view>
+
+      <view class="feedback-card contact-card">
+        <view class="card-title-row">
+          <image class="section-flower" src="{{assets.sectionIcon}}" mode="aspectFit"></image>
+          <text>联系方式</text><text class="optional">（选填）</text>
+        </view>
+        <input
+          value="{{contact}}"
+          maxlength="100"
+          placeholder="{{contactFocused ? '' : '请填写手机号或抖音号，方便我们联系你'}}"
+          placeholder-class="feedback-placeholder"
+          bindinput="handleContactInput"
+          bindfocus="handleContactFocus"
+          bindblur="handleContactBlur"
+        />
+      </view>
+
+      <view class="feedback-tip">
+        <view class="tip-bell">♧</view>
+        <text>温馨提示：提交后我们会尽快处理，感谢你的支持。</text>
+      </view>
+
+      <button class="submit-button" disabled="{{submitting}}" bindtap="handleSubmit">
+        <image class="submit-button-art" src="{{assets.submitButton}}" mode="scaleToFill"></image>
+        <view tt:if="{{submitting}}" class="submit-loading">正在提交</view>
+      </button>
+    </view>
+  </scroll-view>
+</view>
+<reward-claim-popup />

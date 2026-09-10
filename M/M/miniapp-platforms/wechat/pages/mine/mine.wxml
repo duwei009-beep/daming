@@ -1,0 +1,196 @@
+<view class="mine-page" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --safe-bottom: {{safeBottom}}px;">
+  <image class="mine-page-bg" src="{{assets.pageBg}}" mode="scaleToFill"></image>
+
+  <view
+    class="mine-nav"
+    style="height: {{navHeight}}px; padding-top: {{statusBarHeight}}px;"
+  >
+    <text class="mine-nav-title">个人中心</text>
+  </view>
+
+  <view class="profile-hero">
+    <view
+      class="avatar-wrap"
+      bindtap="editProfile"
+      hover-class="mine-tap-active"
+      hover-stay-time="80"
+      aria-role="button"
+      aria-label="编辑个人资料"
+    >
+      <image class="avatar" src="{{user.avatar || assets.defaultAvatar}}" mode="aspectFill"></image>
+      <image
+        class="avatar-edit"
+        src="{{assets.avatarEdit}}"
+        mode="aspectFit"
+      ></image>
+    </view>
+
+    <view class="profile-copy">
+      <view class="profile-name-row">
+        <text class="profile-name">{{user.name}}</text>
+        <text class="profile-flower">✿</text>
+      </view>
+      <view
+        class="profile-edit-row"
+        bindtap="editProfile"
+        hover-class="mine-tap-active"
+        hover-stay-time="80"
+        aria-role="button"
+        aria-label="编辑个人资料"
+      >
+        <text>编辑个人资料</text>
+        <text class="profile-arrow"></text>
+      </view>
+      <block wx:if="{{isLoggedIn}}">
+        <view class="profile-pill identity-pill">
+          <image
+            class="pill-image identity-icon"
+            src="{{assets.identityPillIcon}}"
+            mode="aspectFit"
+          ></image>
+          <text>获得身份：{{user.identity}}</text>
+        </view>
+        <view class="profile-pill favorite-pill">
+          <text class="pill-icon star">★</text>
+          <text>已收藏 {{user.favoriteCount}} 件</text>
+        </view>
+      </block>
+    </view>
+  </view>
+
+  <view class="mine-section favorite-section">
+    <image class="mine-section-bg" src="{{assets.sectionBg}}" mode="scaleToFill"></image>
+    <view class="mine-section-head">
+      <view class="mine-title-wrap">
+        <image class="section-icon" src="{{assets.sectionIcon}}" mode="aspectFit"></image>
+        <text class="mine-section-title">我的收藏</text>
+      </view>
+      <view class="section-more" hover-class="mine-tap-active" catchtap="goFavorites">
+        <text>查看全部</text>
+        <text class="more-arrow"></text>
+      </view>
+    </view>
+
+    <view class="favorite-content">
+      <view wx:if="{{isLoggedIn}}" class="favorite-summary">
+        <view class="summary-icon">
+          <image
+            class="summary-icon-img"
+            src="{{assets.favoriteSummaryIcon}}"
+            mode="aspectFit"
+          ></image>
+        </view>
+        <text class="summary-title">服饰</text>
+        <view class="summary-count">
+          <text>共 </text>
+          <text class="summary-count-num">{{user.favoriteCount}}</text>
+          <text> 件收藏</text>
+        </view>
+      </view>
+
+      <view
+        class="favorite-item"
+        wx:for="{{favorites}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        hover-class="mine-tap-active"
+        catchtap="goDetail"
+      >
+        <image class="favorite-frame" src="{{assets.sectionBg}}" mode="scaleToFill" lazy-load="{{true}}"></image>
+        <image class="favorite-img" src="{{item.image}}" mode="aspectFit" lazy-load="{{true}}"></image>
+        <text>{{item.name}}</text>
+      </view>
+      <view wx:if="{{!favorites.length}}" class="favorite-empty {{isLoggedIn ? '' : 'favorite-empty-full'}}" catchtap="goFavorites">
+        <text>{{isLoggedIn ? '暂无收藏，去图鉴看看' : '登录后查看收藏'}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="mine-section records-section">
+    <image class="mine-section-bg" src="{{assets.sectionBg}}" mode="scaleToFill"></image>
+    <view class="mine-section-head">
+      <view class="mine-title-wrap">
+        <image class="section-icon" src="{{assets.sectionIcon}}" mode="aspectFit"></image>
+        <text class="mine-section-title">我的记录</text>
+      </view>
+    </view>
+
+    <view class="record-grid">
+      <view
+        class="record-card {{item.bgClass}}"
+        wx:for="{{records}}"
+        wx:key="title"
+        data-action="{{item.action}}"
+        hover-class="mine-tap-active"
+        catchtap="handleRecord"
+      >
+        <image
+          class="record-card-bg"
+          src="{{item.background}}"
+          mode="scaleToFill"
+          lazy-load="{{true}}"
+        ></image>
+        <image
+          class="record-icon"
+          src="{{item.iconImage}}"
+          mode="aspectFit"
+          lazy-load="{{true}}"
+        ></image>
+        <view class="record-copy">
+          <text class="record-title">{{item.title}}</text>
+          <text wx:if="{{item.desc}}" class="record-desc">{{item.desc}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="mine-section feature-section">
+    <image class="mine-section-bg" src="{{assets.sectionBg}}" mode="scaleToFill"></image>
+    <view class="mine-section-head">
+      <view class="mine-title-wrap">
+        <image class="section-icon" src="{{assets.sectionIcon}}" mode="aspectFit"></image>
+        <text class="mine-section-title">更多功能</text>
+      </view>
+    </view>
+
+    <view class="feature-grid">
+      <block wx:for="{{features}}" wx:key="label">
+        <view
+          wx:if="{{item.action === 'service'}}"
+          class="feature-item"
+          hover-class="mine-tap-active"
+        >
+          <image
+            class="feature-icon"
+            src="{{item.iconImage}}"
+            mode="aspectFit"
+            lazy-load="{{true}}"
+          ></image>
+          <text>{{item.label}}</text>
+          <button
+            class="feature-contact-hitbox"
+            open-type="contact"
+            session-from="mine-customer-service"
+            show-message-card="{{true}}"
+          ></button>
+        </view>
+        <view
+          wx:else
+          class="feature-item"
+          data-action="{{item.action}}"
+          hover-class="mine-tap-active"
+          catchtap="handleFeature"
+        >
+          <image
+            class="feature-icon"
+            src="{{item.iconImage}}"
+            mode="aspectFit"
+            lazy-load="{{true}}"
+          ></image>
+          <text>{{item.label}}</text>
+        </view>
+      </block>
+    </view>
+  </view>
+</view>
+<reward-claim-popup />

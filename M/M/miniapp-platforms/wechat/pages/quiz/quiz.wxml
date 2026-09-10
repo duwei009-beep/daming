@@ -1,0 +1,234 @@
+<view class="quiz-page {{started ? 'is-flow' : 'is-landing'}}" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --safe-bottom: {{safeBottom}}px;">
+  <scroll-view wx:if="{{!started}}" class="quiz-landing" scroll-y enhanced show-scrollbar="{{false}}">
+    <view class="quiz-landing-stage">
+      <image class="quiz-landing-bg" src="{{landing.backgroundImage}}" mode="aspectFill"></image>
+      <view class="quiz-paper-layer">
+      <image class="quiz-paper-bg" src="{{landing.paperBackgroundImage}}" mode="scaleToFill"></image>
+      <view class="quiz-paper-text">
+        <view class="quiz-title-group">
+          <text class="quiz-paper-title" wx:for="{{landing.titleLines}}" wx:key="*this">{{item}}</text>
+        </view>
+        <image class="quiz-paper-divider" src="{{landing.dividerImage}}" mode="aspectFit"></image>
+        <view class="quiz-paper-meta">
+          <image class="quiz-paper-badge-img" src="{{landing.hotBadgeImage}}" mode="aspectFit"></image>
+          <view class="quiz-paper-audience">
+            <image class="quiz-paper-audience-icon-img" src="{{landing.audienceIconImage}}" mode="aspectFit"></image>
+            <text>{{landing.audienceText}}</text>
+          </view>
+        </view>
+        <view class="quiz-paper-desc">
+          <text wx:for="{{landing.descLines}}" wx:key="*this">{{item}}</text>
+        </view>
+        <view class="quiz-paper-cta-button" hover-class="quiz-paper-cta-button-hover" bindtap="startQuiz">
+          <image class="quiz-paper-cta-img" src="{{landing.buttonImage}}" mode="aspectFit"></image>
+        </view>
+        <image class="quiz-paper-cta-divider" src="{{landing.ctaDividerImage}}" mode="scaleToFill"></image>
+        <view class="quiz-paper-stats">
+          <view class="quiz-paper-stat {{index ? 'has-divider' : ''}}" wx:for="{{landing.stats}}" wx:key="title">
+            <image wx:if="{{item.iconImage}}" class="quiz-paper-stat-icon-img" src="{{item.iconImage}}" mode="aspectFit"></image>
+            <text wx:else class="quiz-paper-stat-icon">{{item.icon}}</text>
+            <view class="quiz-paper-stat-copy">
+              <text>{{item.title}}</text>
+              <text>{{item.desc}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+      </view>
+      <view class="quiz-v2-hero"></view>
+      <view class="quiz-v2-intro"></view>
+      <view
+        wx:if="{{showBetaBenefitFloat && limitedReward.visible}}"
+        class="beta-benefit-float"
+        bindtap="openLimitedReward"
+        hover-class="beta-benefit-float-hover"
+        hover-stay-time="80"
+        aria-role="button"
+        aria-label="进入内测福利页"
+      >
+        <image
+          class="beta-benefit-float-image"
+          src="{{assets.betaBenefitFloat}}"
+          mode="widthFix"
+        ></image>
+        <view
+          class="beta-benefit-float-close"
+          catchtap="closeBetaBenefitFloat"
+          aria-role="button"
+          aria-label="关闭内测福利悬浮窗"
+        ></view>
+      </view>
+    </view>
+
+  </scroll-view>
+
+  <view wx:else class="quiz-flow">
+    <image class="quiz-answer-bg" src="{{answerPage.backgroundImage}}" mode="aspectFill"></image>
+    <view
+      class="quiz-flow-back"
+      style="top: {{statusBarHeight}}px;"
+      bindtap="returnQuizHome"
+      hover-class="quiz-flow-back-hover"
+      hover-stay-time="80"
+      aria-role="button"
+      aria-label="返回测试首页"
+    >
+      <view class="quiz-flow-back-arrow"></view>
+    </view>
+    <view class="answer-count">
+      <text class="answer-count-prefix">第</text>
+      <text class="answer-count-current">{{currentNumber}}</text>
+      <text class="answer-count-divider">/</text>
+      <text class="answer-count-total">{{questionTotal}}</text>
+      <text class="answer-count-suffix">题</text>
+    </view>
+    <view class="answer-progress" style="top: {{answerPage.progressStyle.top}}rpx; left: {{answerPage.progressStyle.left}}rpx; width: {{answerPage.progressStyle.width}}rpx; height: {{answerPage.progressStyle.height}}rpx;">
+      <view class="answer-progress-track" style="left: {{answerPage.progressStyle.nodeTrackLeft}}rpx; background-color: {{answerPage.progressStyle.inactiveLineColor}};">
+        <view class="answer-progress-fill" style="width: {{progressFillPercent}}%; background-color: {{answerPage.progressStyle.activeLineColor}};"></view>
+        <view
+          class="answer-progress-endpoint is-{{progressStart.state}}"
+          style="left: 0%; border-color: {{answerPage.progressStyle.borderColor}}; background-color: {{progressStart.color}};"
+        >
+          <text class="answer-progress-endpoint-mark">✤</text>
+        </view>
+        <view
+          class="answer-progress-node is-{{item.state}}"
+          wx:for="{{progressSteps}}"
+          wx:key="questionNumber"
+          style="left: {{item.left}}%; border-color: {{answerPage.progressStyle.borderColor}}; background-color: {{item.color}};"
+        >
+          <view class="answer-progress-node-core"></view>
+        </view>
+        <view
+          class="answer-progress-endpoint is-{{progressEnd.state}}"
+          style="left: 100%; border-color: {{answerPage.progressStyle.borderColor}}; background-color: {{progressEnd.color}};"
+        >
+          <text class="answer-progress-endpoint-mark">✤</text>
+        </view>
+      </view>
+    </view>
+    <view class="answer-prologue" style="top: {{answerPage.prologueStyle.top}}rpx; left: {{answerPage.prologueStyle.left}}rpx; width: {{answerPage.prologueStyle.width}}rpx; height: {{answerPage.prologueStyle.height}}rpx; color: {{answerPage.prologueStyle.color}}; font-size: {{answerPage.prologueStyle.fontSize}}rpx; line-height: {{answerPage.prologueStyle.lineHeight}}rpx; letter-spacing: {{answerPage.prologueStyle.letterSpacing}}rpx;">
+      <text class="answer-prologue-text" wx:for="{{currentQuestion.prologueLines}}" wx:key="*this">{{item}}</text>
+    </view>
+    <image class="answer-intro-frame" src="{{answerPage.introFrameImage}}" mode="aspectFit" style="top: {{answerPage.introFrameStyle.top}}rpx; left: {{answerPage.introFrameStyle.left}}rpx; width: {{answerPage.introFrameStyle.width}}rpx; height: {{answerPage.introFrameStyle.height}}rpx;"></image>
+    <view class="answer-question-title" style="top: {{answerPage.questionTitleStyle.top}}rpx; left: {{answerPage.questionTitleStyle.left}}rpx; width: {{answerPage.questionTitleStyle.width}}rpx; color: {{answerPage.questionTitleStyle.color}}; font-size: {{answerPage.questionTitleStyle.fontSize}}rpx; line-height: {{answerPage.questionTitleStyle.lineHeight}}rpx; letter-spacing: {{answerPage.questionTitleStyle.letterSpacing}}rpx;">
+      <text class="answer-question-title-line" wx:for="{{currentQuestion.titleLines}}" wx:key="*this">{{item}}</text>
+    </view>
+    <view class="answer-options {{isOptionLocked ? 'is-locked' : ''}}" style="top: {{answerPage.optionGridStyle.top}}rpx; left: {{answerPage.optionGridStyle.left}}rpx; width: {{answerPage.optionGridStyle.width}}rpx; column-gap: {{answerPage.optionGridStyle.columnGap}}rpx; row-gap: {{answerPage.optionGridStyle.rowGap}}rpx;">
+      <view
+        class="answer-option-card {{answerPage.optionGridStyle.frameImage ? 'has-image-frame' : ''}} {{item.selected ? 'is-selected' : ''}}"
+        wx:for="{{currentQuestion.options}}"
+        wx:key="label"
+        data-index="{{index}}"
+        bindtap="selectOption"
+        hover-class="answer-option-card-hover"
+        hover-stay-time="80"
+        aria-role="radio"
+        aria-checked="{{item.selected}}"
+        aria-label="{{item.label}}，{{item.text}}"
+        style="height: {{answerPage.optionGridStyle.cardHeight}}rpx;"
+      >
+        <image wx:if="{{answerPage.optionGridStyle.frameImage}}" class="answer-option-frame" src="{{item.selected && answerPage.optionGridStyle.selectedFrameImage ? answerPage.optionGridStyle.selectedFrameImage : answerPage.optionGridStyle.frameImage}}" mode="scaleToFill"></image>
+        <view wx:if="{{!answerPage.optionGridStyle.frameImage}}" class="answer-option-corners">
+          <view class="answer-option-corner is-top-left"></view>
+          <view class="answer-option-corner is-top-right"></view>
+          <view class="answer-option-corner is-bottom-left"></view>
+          <view class="answer-option-corner is-bottom-right"></view>
+        </view>
+        <view class="answer-option-body">
+          <view class="answer-option-media" style="height: {{answerPage.optionGridStyle.imageHeight}}rpx;">
+            <image wx:if="{{item.image}}" class="answer-option-image" src="{{item.image}}" mode="aspectFill"></image>
+            <view wx:else class="answer-option-image-placeholder"></view>
+          </view>
+          <view class="answer-option-caption" style="height: {{answerPage.optionGridStyle.textHeight}}rpx; color: {{answerPage.optionGridStyle.textColor}}; font-size: {{answerPage.optionGridStyle.fontSize}}rpx; line-height: {{answerPage.optionGridStyle.lineHeight}}rpx;">{{item.text}}</view>
+        </view>
+        <view class="answer-option-label">{{item.label}}</view>
+        <image wx:if="{{item.selected}}" class="answer-option-check" src="{{answerPage.optionGridStyle.checkImage}}" mode="aspectFit"></image>
+      </view>
+    </view>
+    <view class="answer-tip" style="top: {{answerPage.tipStyle.top}}rpx; left: {{answerPage.tipStyle.left}}rpx; width: {{answerPage.tipStyle.width}}rpx; height: {{answerPage.tipStyle.height}}rpx;">
+      <image class="answer-tip-frame" src="{{answerPage.tipImage}}" mode="scaleToFill"></image>
+      <view class="answer-tip-copy">
+        <view class="answer-tip-heading">
+          <text class="answer-tip-icon">❁</text>
+          <text class="answer-tip-title">{{currentQuestion.tipTitle}}</text>
+        </view>
+        <text class="answer-tip-text">{{currentQuestion.tipText}}</text>
+      </view>
+    </view>
+    <view wx:if="{{current === 0}}" class="answer-actions" style="top: {{answerPage.actionStyle.top}}rpx; left: {{answerPage.actionStyle.left}}rpx; column-gap: {{answerPage.actionStyle.gap}}rpx; height: {{answerPage.actionStyle.height}}rpx;">
+      <view
+        class="answer-action-button"
+        style="width: {{answerPage.actionStyle.homeWidth}}rpx; height: {{answerPage.actionStyle.height}}rpx;"
+        bindtap="returnQuizHome"
+        hover-class="answer-action-button-hover"
+        hover-stay-time="80"
+        aria-role="button"
+        aria-label="返回首页"
+      >
+        <image class="answer-action-image" src="{{answerPage.actionStyle.homeImage}}" mode="scaleToFill"></image>
+      </view>
+      <view
+        class="answer-action-button"
+        style="width: {{answerPage.actionStyle.nextWidth}}rpx; height: {{answerPage.actionStyle.height}}rpx;"
+        bindtap="nextQuestion"
+        hover-class="answer-action-button-hover"
+        hover-stay-time="80"
+        aria-role="button"
+        aria-label="开启我的大明人生"
+      >
+        <image class="answer-action-image" src="{{answerPage.actionStyle.nextImage}}" mode="scaleToFill"></image>
+      </view>
+    </view>
+    <view wx:elif="{{current === questionTotal - 1}}" class="answer-actions" style="top: {{answerPage.actionStyle.top}}rpx; left: {{answerPage.actionStyle.finalLeft}}rpx; column-gap: {{answerPage.actionStyle.gap}}rpx; height: {{answerPage.actionStyle.height}}rpx;">
+      <view
+        class="answer-action-button"
+        style="width: {{answerPage.actionStyle.previousWidth}}rpx; height: {{answerPage.actionStyle.height}}rpx;"
+        bindtap="previousQuestion"
+        hover-class="answer-action-button-hover"
+        hover-stay-time="80"
+        aria-role="button"
+        aria-label="上一题"
+      >
+        <image class="answer-action-image" src="{{answerPage.actionStyle.previousImage}}" mode="scaleToFill"></image>
+      </view>
+      <view
+        class="answer-action-button"
+        style="width: {{answerPage.actionStyle.revealWidth}}rpx; height: {{answerPage.actionStyle.height}}rpx;"
+        bindtap="nextQuestion"
+        hover-class="answer-action-button-hover"
+        hover-stay-time="80"
+        aria-role="button"
+        aria-label="揭晓我的大明身份"
+      >
+        <image class="answer-action-image" src="{{answerPage.actionStyle.revealImage}}" mode="scaleToFill"></image>
+      </view>
+    </view>
+    <view wx:else class="answer-actions" style="top: {{answerPage.actionStyle.top}}rpx; left: {{answerPage.actionStyle.middleLeft}}rpx; column-gap: {{answerPage.actionStyle.gap}}rpx; height: {{answerPage.actionStyle.height}}rpx;">
+      <view
+        class="answer-action-button"
+        style="width: {{answerPage.actionStyle.previousWidth}}rpx; height: {{answerPage.actionStyle.height}}rpx;"
+        bindtap="previousQuestion"
+        hover-class="answer-action-button-hover"
+        hover-stay-time="80"
+        aria-role="button"
+        aria-label="上一题"
+      >
+        <image class="answer-action-image" src="{{answerPage.actionStyle.previousImage}}" mode="scaleToFill"></image>
+      </view>
+      <view
+        class="answer-action-button"
+        style="width: {{answerPage.actionStyle.middleNextWidth}}rpx; height: {{answerPage.actionStyle.height}}rpx;"
+        bindtap="nextQuestion"
+        hover-class="answer-action-button-hover"
+        hover-stay-time="80"
+        aria-role="button"
+        aria-label="下一题"
+      >
+        <image class="answer-action-image" src="{{answerPage.actionStyle.middleNextImage}}" mode="scaleToFill"></image>
+      </view>
+    </view>
+  </view>
+</view>
+
+<reward-claim-popup />

@@ -1,0 +1,35 @@
+<view class="learn-page" tt:if="{{costume}}" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --safe-bottom: {{safeBottom}}px;">
+  <view class="learn-head">
+    <text class="learn-kicker">今日知识卡</text>
+    <text class="learn-title">3 分钟看懂{{costume.name}}</text>
+    <text class="learn-progress">{{current + 1}} / {{cards.length}}</text>
+  </view>
+
+  <view class="learn-card">
+    <view class="learn-art">
+      <view class="garment-visual">
+        <view class="garment-halo"></view>
+        <view class="{{costume.visualClass}}"></view>
+      </view>
+    </view>
+    <view class="card-index">第 {{current + 1}} 张</view>
+    <text class="card-text">{{cards[current]}}</text>
+    <view class="progress-track">
+      <view class="progress-fill" style="width: {{(current + 1) * 100 / cards.length}}%;"></view>
+    </view>
+  </view>
+
+  <view class="learn-actions">
+    <button class="plain-action" bindtap="prevCard">上一张</button>
+    <button class="main-action" bindtap="nextCard">{{current + 1 === cards.length ? '完成学习' : '下一张'}}</button>
+  </view>
+
+  <view class="complete-panel">
+    <text class="complete-title">学完后可以做什么？</text>
+    <view class="complete-row">
+      <view bindtap="goResult">生成知识卡</view>
+      <view bindtap="goQuiz">测大明身份</view>
+    </view>
+  </view>
+</view>
+<reward-claim-popup />

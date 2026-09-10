@@ -306,7 +306,8 @@ Page({
         apiUrl: posterData.qrcodeApi,
         type,
         page: posterData.qrcodePage,
-        scene: `u=${getClientId()}`
+        scene: `u=${getClientId()}`,
+        fallbackUrl: posterData.qrcode || ''
       })
 
       this.setData({

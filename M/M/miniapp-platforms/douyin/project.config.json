@@ -1,0 +1,189 @@
+{
+  "description": "大明衣冠局抖音原生小程序",
+  "packOptions": {
+    "ignore": [
+      {
+        "value": "admin",
+        "type": "folder"
+      },
+      {
+        "value": "miniapp-platforms",
+        "type": "folder"
+      },
+      {
+        "value": "assets",
+        "type": "folder"
+      },
+      {
+        "value": "data",
+        "type": "folder"
+      },
+      {
+        "value": "subpkg/assets",
+        "type": "folder"
+      },
+      {
+        "value": "subpkg/beta-benefit/assets",
+        "type": "folder"
+      },
+      {
+        "value": "subpkg/feedback/assets",
+        "type": "folder"
+      },
+      {
+        "value": "subpkg/identity-gallery/assets",
+        "type": "folder"
+      },
+      {
+        "value": "subpkg/invite/assets",
+        "type": "folder"
+      },
+      {
+        "value": "pages/index",
+        "type": "folder"
+      },
+      {
+        "value": "output",
+        "type": "folder"
+      },
+      {
+        "value": "tmp",
+        "type": "folder"
+      },
+      {
+        "value": "docs",
+        "type": "folder"
+      },
+      {
+        "value": "refs_yishan",
+        "type": "folder"
+      },
+      {
+        "value": "皮弁服批注版",
+        "type": "folder"
+      },
+      {
+        "value": "tools",
+        "type": "folder"
+      },
+      {
+        "value": "明永乐三年皇帝皮弁冠写实实物图-玉饰横排循环修正版.png",
+        "type": "file"
+      },
+      {
+        "value": "明永乐三年皇帝皮弁冠写实实物图.png",
+        "type": "file"
+      },
+      {
+        "value": "明永乐三年皇帝皮弁服蔽膝和玉佩写实实物图.png",
+        "type": "file"
+      },
+      {
+        "value": "明永乐三年皇帝皮弁服红裳写实实物图.png",
+        "type": "file"
+      },
+      {
+        "value": "明永乐三年皇帝皮弁服下裳写实实物图.png",
+        "type": "file"
+      },
+      {
+        "value": "明永乐三年皇帝皮弁服玉圭写实实物图.png",
+        "type": "file"
+      },
+      {
+        "value": "__pycache__",
+        "type": "folder"
+      },
+      {
+        "value": ".codex_probe.js",
+        "type": "file"
+      },
+      {
+        "value": "render_miangguan_comparison.ps1",
+        "type": "file"
+      },
+      {
+        "value": "sitemap.json",
+        "type": "file"
+      },
+      {
+        "value": "subpkg/feedback/feedback-service.js",
+        "type": "file"
+      }
+    ],
+    "include": []
+  },
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "preloadBackgroundData": false,
+    "minify": true,
+    "minified": true,
+    "newFeature": false,
+    "coverView": true,
+    "nodeModules": false,
+    "autoAudits": false,
+    "showShadowRootInWxmlPanel": true,
+    "scopeDataCheck": false,
+    "uglifyFileName": false,
+    "checkInvalidKey": true,
+    "checkSiteMap": true,
+    "uploadWithSourceMap": false,
+    "compileHotReLoad": false,
+    "ignoreDevUnusedFiles": true,
+    "ignoreUploadUnusedFiles": true,
+    "useMultiFrameRuntime": true,
+    "useApiHook": true,
+    "useApiHostProcess": true,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    },
+    "enableEngineNative": false,
+    "useIsolateContext": true,
+    "userConfirmedBundleSwitch": false,
+    "packNpmManually": false,
+    "packNpmRelationList": [],
+    "minifyJS": true,
+    "minifyWXSS": true,
+    "compileWorklet": false,
+    "minifyWXML": true,
+    "localPlugins": false,
+    "disableUseStrict": false,
+    "useCompilerPlugins": false,
+    "condition": true,
+    "swc": false,
+    "disableSWC": true
+  },
+  "compileType": "miniprogram",
+  "appid": "",
+  "projectname": "ming-clothing-douyin-miniapp",
+  "condition": {
+    "miniprogram": {
+      "current": 0,
+      "list": [
+        {
+          "id": -1,
+          "name": "身份匹配页-停留",
+          "pathName": "subpkg/reveal/reveal",
+          "query": "type=bright&stay=1",
+          "scene": null
+        },
+        {
+          "id": -1,
+          "name": "身份匹配完成-停留",
+          "pathName": "subpkg/reveal/reveal",
+          "query": "type=bright&stage=complete&stay=1",
+          "scene": null
+        }
+      ]
+    }
+  },
+  "simulatorPluginLibVersion": {},
+  "editorSetting": {},
+  "miniprogramRoot": "./",
+  "platform": "douyin"
+}

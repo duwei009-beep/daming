@@ -1,0 +1,82 @@
+<view class="gallery-page" style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --safe-bottom: {{safeBottom}}px;">
+  <image class="page-bg" src="{{assets.pageBg}}" mode="scaleToFill"></image>
+
+  <view class="gallery-nav" style="height: {{navHeight}}px; padding-top: {{statusBarHeight}}px;">
+    <view class="nav-back" bindtap="goBack"><view class="nav-back-arrow"></view></view>
+    <view class="nav-title-wrap">
+      <text class="nav-title">我的大明身份</text>
+      <text class="nav-subtitle">人生如梦 · 风华自现</text>
+    </view>
+    <view class="nav-badge"><image src="{{assets.identityIcon}}" mode="aspectFit"></image><text>身份图鉴</text></view>
+  </view>
+
+  <view class="collection-summary">
+    <image class="summary-bg" src="{{assets.progressBg}}" mode="scaleToFill"></image>
+    <view class="summary-count">
+      <view class="summary-seal">身</view>
+      <text>已解锁</text>
+      <text class="count-number">{{unlockedCount}}/{{totalCount}}</text>
+    </view>
+    <view class="summary-progress">
+      <text>收集进度</text>
+      <view class="progress-track"><view class="progress-fill" style="width: {{progressPercent}}%;"></view></view>
+      <text class="progress-number">{{progressPercent}}%</text>
+    </view>
+  </view>
+
+  <scroll-view class="filter-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+    <view class="filter-row">
+      <view
+        class="filter-chip {{activeFilter === item.key ? 'active' : ''}}"
+        tt:for="{{filters}}"
+        tt:key="key"
+        data-key="{{item.key}}"
+        bindtap="switchFilter"
+      >{{item.label}}</view>
+    </view>
+  </scroll-view>
+
+  <view class="identity-panel">
+    <view class="loading-state" tt:if="{{loading}}">身份卷册正在展开……</view>
+    <view class="card-grid" tt:elif="{{visibleIdentities.length}}">
+      <view
+        class="identity-card rarity-{{item.rarityKey}} {{item.unlocked ? 'unlocked' : 'locked'}}"
+        tt:for="{{visibleIdentities}}"
+        tt:key="type"
+        data-type="{{item.type}}"
+        bindtap="openIdentity"
+      >
+        <view class="card-portrait">
+          <image src="{{item.image}}" mode="aspectFill" lazy-load="{{true}}"></image>
+          <view class="card-shade" tt:if="{{!item.unlocked}}"></view>
+          <view class="unlock-ribbon" tt:if="{{item.unlocked}}">已解锁</view>
+          <view class="lock-mark" tt:else>
+            <view class="lock-icon"><view class="lock-loop"></view><view class="lock-body">•</view></view>
+            <text>暂未解锁</text>
+          </view>
+          <view class="rarity-badge">{{item.rarityLabel}}</view>
+        </view>
+        <text class="card-name">{{item.number}}. {{item.displayTitle}}</text>
+      </view>
+    </view>
+    <view class="empty-state" tt:else>
+      <text>该分类暂无身份</text>
+    </view>
+  </view>
+
+  <view class="reward-panel">
+    <view class="reward-gift">礼</view>
+    <view class="reward-copy">
+      <text class="reward-title">收集奖励</text>
+      <text class="reward-desc">解锁 {{rewardThreshold}} 个身份可领取收藏勋章</text>
+      <view class="reward-progress-row">
+        <view class="reward-progress-track"><view class="reward-progress-fill" style="width: {{rewardProgressPercent}}%;"></view></view>
+        <text>{{unlockedCount}}/{{rewardThreshold}}</text>
+      </view>
+    </view>
+    <view class="reward-button {{rewardClaimed ? 'claimed' : ''}}" bindtap="claimReward">
+      {{rewardClaimed ? '已领取' : '领取奖励'}}
+    </view>
+  </view>
+</view>
+<reward-claim-popup />

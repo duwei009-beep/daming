@@ -1,0 +1,98 @@
+<view
+  class="poster-popup"
+  tt:if="{{show}}"
+  catchtouchmove="noop"
+>
+  <view class="poster-mask" catchtap="noop"></view>
+
+  <view
+    class="poster-dialog"
+    style="width: {{previewWidth}}px;"
+  >
+    <button
+      class="poster-close"
+      aria-label="关闭海报"
+      bindtap="closePopup"
+    >
+      <image
+        class="poster-close-image"
+        src="{{uiImages.closeButton}}"
+        mode="aspectFit"
+      />
+    </button>
+
+    <view
+      class="poster-preview"
+      style="width: {{previewWidth}}px; height: {{previewHeight}}px;"
+    >
+      <view
+        class="poster-stage"
+        style="transform: scale({{previewScale}});"
+      >
+        <image
+          class="poster-identity-image"
+          src="{{viewData.identityImage}}"
+          mode="scaleToFill"
+          tt:if="{{viewData.identityImage}}"
+        />
+        <image
+          class="poster-bottom-image"
+          src="{{viewData.bottomImage}}"
+          mode="scaleToFill"
+          tt:if="{{viewData.bottomImage}}"
+        />
+        <image
+          class="poster-reward-image"
+          src="{{viewData.rewardImage}}"
+          mode="aspectFit"
+          tt:if="{{viewData.rewardImage}}"
+        />
+        <image
+          class="poster-code-image"
+          src="{{viewData.qrcode}}"
+          mode="aspectFit"
+          tt:if="{{viewData.qrcode}}"
+        />
+        <image
+          class="poster-brand-image"
+          src="{{viewData.brandImage}}"
+          mode="scaleToFill"
+          tt:if="{{viewData.brandImage}}"
+        />
+      </view>
+    </view>
+
+    <view class="poster-actions">
+      <button
+        class="poster-action poster-action-cancel"
+        aria-label="取消"
+        disabled="{{saving}}"
+        bindtap="cancelSave"
+      >
+        <image
+          class="poster-action-image"
+          src="{{uiImages.cancelButton}}"
+          mode="scaleToFill"
+        />
+      </button>
+      <button
+        class="poster-action poster-action-save"
+        aria-label="保存海报"
+        disabled="{{saving}}"
+        bindtap="savePoster"
+      >
+        <image
+          class="poster-action-image"
+          src="{{uiImages.saveButton}}"
+          mode="scaleToFill"
+        />
+      </button>
+    </view>
+  </view>
+
+  <canvas
+    class="poster-canvas"
+    type="2d"
+    id="posterCanvas"
+  ></canvas>
+</view>

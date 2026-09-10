@@ -18,12 +18,23 @@ const getImageUrl = payload => {
     || ''
 }
 
+const getMiniappPlatform = () => {
+  try {
+    const app = typeof getApp === 'function' ? getApp() : null
+    const globalData = app && app.globalData ? app.globalData : {}
+    return globalData.miniappPlatform || globalData.platform || 'wechat'
+  } catch (error) {
+    return 'wechat'
+  }
+}
+
 const fetchPosterQrcode = async ({
   apiUrl,
   type,
   page = 'pages/quiz/quiz',
   scene = '',
-  width = 430
+  width = 430,
+  fallbackUrl = ''
 }) => {
   if (!apiUrl) return ''
 
@@ -35,7 +46,9 @@ const fetchPosterQrcode = async ({
       page,
       width,
       checkPath: false,
-      envVersion: 'release'
+      envVersion: 'release',
+      platform: getMiniappPlatform(),
+      fallbackUrl
     }
   })
   const imageUrl = getImageUrl(response.data)

@@ -5,6 +5,7 @@ const crypto = require('crypto')
 const { URL } = require('url')
 const { ConfigStore, clone } = require('./store')
 const { createPosterQrcode } = require('./wechat-qrcode')
+const { createDouyinPosterQrcode } = require('./douyin-qrcode')
 const { AnalyticsStore } = require('./analytics-store')
 const { Database, applySchemaFile } = require('./db')
 const { BusinessStore } = require('./business-store')
@@ -12,7 +13,17 @@ const { createCosStorage } = require('./cos-storage')
 const { optimizeImageBuffer } = require('./image-optimizer')
 const { loadServerEnv } = require('./env')
 const { withPreferredAssetVariants, preferAssetVariant } = require('./asset-variants')
-const { code2Session, decryptPhoneData, getPhoneNumber, getWechatCredentials } = require('./wechat-auth')
+const {
+  code2Session: wechatCode2Session,
+  decryptPhoneData: decryptWechatPhoneData,
+  getPhoneNumber: getWechatPhoneNumber,
+  getWechatCredentials
+} = require('./wechat-auth')
+const {
+  code2Session: douyinCode2Session,
+  decryptPhoneData: decryptDouyinPhoneData,
+  getDouyinCredentials
+} = require('./douyin-auth')
 
 loadServerEnv()
 
@@ -475,49 +486,85 @@ const validateImageUpload = ({ bytes, extension }) => {
 const feedbackTypes = ['功能异常', '体验建议', '内容纠错', '界面问题', '其他']
 const feedbackStatuses = ['待处理', '处理中', '已处理', '已关闭']
 
+const normalizeMiniappPlatform = (payload = {}) => {
+  const source = String(payload.platform || payload.authSource || payload.source || '').toLowerCase()
+  if (/douyin|toutiao|\btt\b/.test(source)) return 'douyin'
+  return 'wechat'
+}
+
+const miniappPlatformLabel = platform => (platform === 'douyin' ? '抖音' : '微信')
+
 const normalizeMiniappAuthPayload = async (payload = {}, config = {}) => {
   const next = { ...payload }
-  const credentials = getWechatCredentials(config)
+  const platform = normalizeMiniappPlatform(payload)
+  const platformLabel = miniappPlatformLabel(platform)
+  const isDouyin = platform === 'douyin'
+  const credentials = isDouyin
+    ? getDouyinCredentials(config)
+    : getWechatCredentials(config)
   const loginCode = String(payload.loginCode || payload.code || '').trim()
   const phoneCode = String(payload.phoneCode || payload.getPhoneNumberCode || '').trim()
+  const anonymousCode = String(payload.anonymousCode || payload.anonymous_code || '').trim()
   let sessionKey = ''
 
   if (loginCode) {
-    const session = await code2Session({
-      ...credentials,
-      loginCode
-    })
+    const session = isDouyin
+      ? await douyinCode2Session({
+        ...credentials,
+        loginCode,
+        anonymousCode
+      })
+      : await wechatCode2Session({
+        ...credentials,
+        loginCode
+      })
     sessionKey = session.sessionKey || ''
     next.openid = session.openid || next.openid || ''
     next.unionid = session.unionid || next.unionid || ''
+    next.anonymousOpenid = session.anonymousOpenid || next.anonymousOpenid || ''
     if (!next.id || next.id === 'local-miniapp-user') {
       next.id = next.openid
     }
-    next.wechatAuthorizedAt = next.wechatAuthorizedAt || formatDateTime()
-    next.authSource = 'wechat'
-  } else if (payload.requireWechatAuth) {
-    throw new HttpError(400, '请先完成微信授权登录')
+    const authorizedAt = next.wechatAuthorizedAt || next.douyinAuthorizedAt || formatDateTime()
+    next.wechatAuthorizedAt = next.wechatAuthorizedAt || authorizedAt
+    if (isDouyin) next.douyinAuthorizedAt = next.douyinAuthorizedAt || authorizedAt
+    next.authSource = platform
+  } else if (payload.requireWechatAuth || payload.requirePlatformAuth) {
+    throw new HttpError(400, `请先完成${platformLabel}授权登录`)
   }
 
   if (phoneCode || (payload.encryptedData && payload.iv)) {
-    const phoneInfo = phoneCode
-      ? await getPhoneNumber({
-        ...credentials,
-        phoneCode
-      })
-      : decryptPhoneData({
+    let phoneInfo
+    if (isDouyin) {
+      if (!payload.encryptedData || !payload.iv) {
+        throw new HttpError(400, '请先授权抖音手机号')
+      }
+      phoneInfo = decryptDouyinPhoneData({
         appId: credentials.appId,
         sessionKey,
         encryptedData: payload.encryptedData,
         iv: payload.iv
       })
+    } else {
+      phoneInfo = phoneCode
+        ? await getWechatPhoneNumber({
+          ...credentials,
+          phoneCode
+        })
+        : decryptWechatPhoneData({
+          appId: credentials.appId,
+          sessionKey,
+          encryptedData: payload.encryptedData,
+          iv: payload.iv
+        })
+    }
     next.phone = phoneInfo.phoneNumber
     next.boundPhone = phoneInfo.phoneNumber
     next.phoneCountryCode = phoneInfo.countryCode || ''
     next.phoneWatermark = phoneInfo.watermark || {}
     next.phoneAuthorizedAt = next.phoneAuthorizedAt || formatDateTime()
   } else if (payload.requirePhoneAuth && !payload.phone && !payload.boundPhone) {
-    throw new HttpError(400, '请先授权微信手机号')
+    throw new HttpError(400, `请先授权${platformLabel}手机号`)
   }
 
   const nickname = String(next.nickname || next.name || '').trim()
@@ -529,6 +576,8 @@ const normalizeMiniappAuthPayload = async (payload = {}, config = {}) => {
 
   delete next.loginCode
   delete next.code
+  delete next.anonymousCode
+  delete next.anonymous_code
   delete next.phoneCode
   delete next.getPhoneNumberCode
   delete next.encryptedData
@@ -1221,6 +1270,7 @@ const handleMiniappApi = async ({ request, response, url }) => {
         unionid: payloadUnionid || current.unionid || '',
         authSource: payload.authSource || current.authSource || '',
         wechatAuthorizedAt: payload.wechatAuthorizedAt || current.wechatAuthorizedAt || '',
+        douyinAuthorizedAt: payload.douyinAuthorizedAt || current.douyinAuthorizedAt || '',
         phoneAuthorizedAt: payload.phoneAuthorizedAt || current.phoneAuthorizedAt || '',
         profileCompletedAt: payload.profileCompletedAt || current.profileCompletedAt || '',
         phoneCountryCode: payload.phoneCountryCode || current.phoneCountryCode || '',
@@ -1339,6 +1389,7 @@ const handleMiniappApi = async ({ request, response, url }) => {
         unionid: payloadUnionid || current.unionid || '',
         authSource: payload.authSource || current.authSource || '',
         wechatAuthorizedAt: payload.wechatAuthorizedAt || current.wechatAuthorizedAt || '',
+        douyinAuthorizedAt: payload.douyinAuthorizedAt || current.douyinAuthorizedAt || '',
         phoneAuthorizedAt: payload.phoneAuthorizedAt || current.phoneAuthorizedAt || '',
         profileCompletedAt: payload.profileCompletedAt || current.profileCompletedAt || '',
         phoneCountryCode: payload.phoneCountryCode || current.phoneCountryCode || '',
@@ -1516,6 +1567,19 @@ const handleMiniappApi = async ({ request, response, url }) => {
 
   if (request.method === 'POST' && url.pathname === '/api/miniapp/poster-qrcode') {
     const payload = await readJson(request)
+    const platform = normalizeMiniappPlatform(payload)
+    if (platform === 'douyin') {
+      const qrcode = await createDouyinPosterQrcode({
+        config: config.qrcode || {},
+        requestPayload: payload,
+        uploadRoot: UPLOAD_ROOT,
+        publicBaseUrl: PUBLIC_BASE_URL,
+        saveUploadFile
+      })
+      sendJson(response, { code: 0, data: { qrcode, platform } })
+      return true
+    }
+
     const qrcode = await createPosterQrcode({
       config: config.qrcode || {},
       requestPayload: payload,

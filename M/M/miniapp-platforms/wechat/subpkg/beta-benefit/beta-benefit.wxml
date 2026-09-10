@@ -1,0 +1,156 @@
+<view
+  class="benefit-page"
+  style="{{deviceStyle}} --viewport-height: {{viewportHeight}}px; --safe-bottom: {{safeBottom}}px;"
+>
+  <view class="page-glow is-top"></view>
+  <view class="page-glow is-bottom"></view>
+
+  <view class="benefit-nav" style="height: {{navHeight}}px; padding-top: {{statusBarHeight}}px;">
+    <view
+      class="back-hit"
+      bindtap="goBack"
+      hover-class="tap-active"
+      aria-role="button"
+      aria-label="返回测试页"
+    >
+      <view class="back-icon"></view>
+    </view>
+    <view class="nav-title-wrap">
+      <text class="nav-ornament">✤</text>
+      <text class="nav-title">内测福利</text>
+      <text class="nav-ornament">✤</text>
+    </view>
+  </view>
+
+  <scroll-view
+    class="benefit-scroll"
+    scroll-y
+    enhanced
+    show-scrollbar="{{false}}"
+    style="padding-top: {{navHeight}}px;"
+  >
+    <view class="benefit-content">
+      <view class="hero-card">
+        <benefit-card-frame></benefit-card-frame>
+
+        <view class="beta-badge">
+          <text>BETA</text>
+          <text>内测用户专享</text>
+        </view>
+
+        <image
+          wx:if="{{benefit.rewardImage}}"
+          class="reward-image"
+          src="{{benefit.rewardImage}}"
+          mode="aspectFit"
+        ></image>
+        <image
+          wx:else
+          class="benefit-sign"
+          src="{{assets.benefitFloat}}"
+          mode="widthFix"
+        ></image>
+
+        <text class="hero-title">完成身份测试</text>
+        <text class="hero-highlight">免费领取限定周边</text>
+        <text class="hero-desc">完成一次有效测试，系统将自动登记福利资格，无需邀请好友。</text>
+
+        <view class="quota-card">
+          <benefit-card-frame compact="{{true}}"></benefit-card-frame>
+          <view class="quota-copy">
+            <text>{{benefit.remainingLabel}}</text>
+            <view class="quota-number">
+              <text>{{benefit.remainingCount}}</text>
+              <text>{{benefit.unit}}</text>
+            </view>
+          </view>
+          <view class="quota-divider"></view>
+          <view class="quota-progress-wrap">
+            <view class="quota-progress-track">
+              <view class="quota-progress-value" style="width: {{progressPercent}}%;"></view>
+            </view>
+            <text>共 {{benefit.totalQuota}} 份 · 已登记 {{benefit.claimedCount}} 份</text>
+          </view>
+        </view>
+
+        <view
+          wx:if="{{isAvailable}}"
+          class="test-image-button"
+          bindtap="goTest"
+          hover-class="test-image-button-hover"
+          aria-role="button"
+          aria-label="立即参与身份测试"
+        >
+          <image
+            class="test-image-button-image"
+            src="{{assets.testButton}}"
+            mode="widthFix"
+          ></image>
+        </view>
+        <view wx:else class="primary-button is-disabled">
+          <text>{{benefit.soldOutText}}</text>
+        </view>
+
+        <text class="availability-note">名额按有效测试完成时间先后登记，数量有限，先到先得</text>
+      </view>
+
+      <view class="section-card">
+        <benefit-card-frame></benefit-card-frame>
+        <view class="section-heading">
+          <view class="heading-line"></view>
+          <text>领取流程</text>
+          <view class="heading-line"></view>
+        </view>
+        <view class="steps">
+          <view class="step-item">
+            <view class="step-number">1</view>
+            <view class="step-copy">
+              <text>完成身份测试</text>
+              <text>提交一份完整、有效的测试结果</text>
+            </view>
+          </view>
+          <view class="step-divider"></view>
+          <view class="step-item">
+            <view class="step-number">2</view>
+            <view class="step-copy">
+              <text>自动登记资格</text>
+              <text>符合名额条件后，无需额外申请</text>
+            </view>
+          </view>
+          <view class="step-divider"></view>
+          <view class="step-item">
+            <view class="step-number">3</view>
+            <view class="step-copy">
+              <text>等待福利发放</text>
+              <text>工作人员核对资格后安排发放</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="section-card rules-card">
+        <benefit-card-frame></benefit-card-frame>
+        <view class="section-heading">
+          <view class="heading-line"></view>
+          <text>活动说明</text>
+          <view class="heading-line"></view>
+        </view>
+        <view class="rule-item">
+          <text>01</text>
+          <text>本福利面向内测用户，每位用户限领一份。</text>
+        </view>
+        <view class="rule-item">
+          <text>02</text>
+          <text>前 {{benefit.totalQuota}} 名完成有效身份测试的用户可自动获得领取资格。</text>
+        </view>
+        <view class="rule-item">
+          <text>03</text>
+          <text>福利资格和发放结果以平台实际测试记录及活动通知为准。</text>
+        </view>
+      </view>
+
+      <text class="page-footer">传承明风文化 · 共探大明风华</text>
+    </view>
+  </scroll-view>
+</view>
+<reward-claim-popup />
