@@ -45,6 +45,8 @@ test.beforeEach(() => {
   delete wx.getAccountInfoSync
   delete wx.getDeviceInfo
   delete wx.getSystemInfoSync
+  delete wx.getNetworkType
+  delete wx.getImageInfo
   delete wx.loadFontFace
 })
 
@@ -87,6 +89,21 @@ test('app font loader uses the hosted WOFF font globally and retries after failu
   )
 })
 
+test('app font loader skips the large remote font on mobile data', async () => {
+  const fontLoader = require(path.join(projectRoot, 'services', 'font-loader'))
+  fontLoader.resetFontLoaderForTest()
+
+  let fontRequests = 0
+  wx.getNetworkType = options => options.success({ networkType: '4g' })
+  wx.loadFontFace = () => { fontRequests += 1 }
+
+  assert.equal(
+    await fontLoader.loadAppFont('https://example.test/uploads/static/', { wifiOnly: true }),
+    false
+  )
+  assert.equal(fontRequests, 0)
+})
+
 test('asset URLs resolve packaged static assets and uploaded assets', () => {
   appGlobalData = {
     apiBase: 'https://example.test/api/miniapp',
@@ -122,6 +139,47 @@ test('asset URLs resolve packaged static assets and uploaded assets', () => {
     image: 'https://example.test/uploads/static/assets/image.png',
     nested: ['https://example.test/uploads/static/image.png', 'plain']
   })
+})
+
+test('COS CDN images use a cached WebP response with processing fallback', () => {
+  appGlobalData = {
+    apiBase: 'https://dm.hanguanrj.cn/api/miniapp',
+    staticAssetBase: 'https://cdn.hanguanrj.cn/uploads/static'
+  }
+  const { assetUrl } = require(path.join(projectRoot, 'utils', 'assets'))
+
+  assert.equal(
+    assetUrl('/assets/images/quiz/quiz-cta-button.png'),
+    'https://cdn.hanguanrj.cn/uploads/static/assets/images/quiz/quiz-cta-button.png?imageMogr2/format/webp/quality/78/ignore-error/1'
+  )
+  assert.equal(
+    assetUrl('https://cdn.hanguanrj.cn/uploads/quiz/identities/scenes/daming_tianzi.png'),
+    'https://cdn.hanguanrj.cn/uploads/quiz/identities/scenes/daming_tianzi.png?imageMogr2/format/webp/quality/78/ignore-error/1'
+  )
+  assert.equal(
+    assetUrl('https://cdn.hanguanrj.cn/image.png?v=2'),
+    'https://cdn.hanguanrj.cn/image.png?v=2'
+  )
+})
+
+test('current route images are preloaded immediately from the optimized CDN URL', () => {
+  appGlobalData = {
+    apiBase: 'https://dm.hanguanrj.cn/api/miniapp',
+    staticAssetBase: 'https://cdn.hanguanrj.cn/uploads/static'
+  }
+  const prefetch = require(path.join(projectRoot, 'services', 'config-prefetch'))
+  prefetch.resetResourcePrefetchForTest()
+
+  const requested = []
+  wx.getImageInfo = options => {
+    requested.push(options.src)
+    options.complete()
+  }
+
+  prefetch.warmRouteResources('pages/quiz/quiz')
+
+  assert.equal(requested.length, prefetch.FIRST_SCREEN_STATIC_IMAGES.length)
+  assert.ok(requested.every(url => url.includes('imageMogr2/format/webp/quality/78/ignore-error/1')))
 })
 
 test('device layout uses menu geometry and safe-area information', () => {

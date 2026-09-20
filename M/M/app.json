@@ -29,6 +29,20 @@
       ]
     }
   ],
+  "preloadRule": {
+    "pages/quiz/quiz": {
+      "network": "all",
+      "packages": ["subpkg"]
+    },
+    "pages/atlas/atlas": {
+      "network": "all",
+      "packages": ["subpkg"]
+    },
+    "pages/mine/mine": {
+      "network": "all",
+      "packages": ["subpkg"]
+    }
+  },
   "window": {
     "navigationBarTitleText": "大明衣冠局",
     "navigationBarBackgroundColor": "#7A1E12",

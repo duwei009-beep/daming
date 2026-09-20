@@ -5,6 +5,7 @@ const { loadServerEnv } = require('../server/env')
 const args = process.argv.slice(2)
 const DRY_RUN = args.includes('--dry-run')
 const WAIT = args.includes('--wait')
+const PREWARM = args.includes('--prewarm')
 const FLUSH_TYPE = args.includes('--delete') ? 'delete' : 'flush'
 const VERSION = '2018-06-06'
 const SERVICE = 'cdn'
@@ -32,6 +33,21 @@ const readPaths = () => {
 
   const publicBaseUrl = normalizeDirectory(process.env.CDN_PUBLIC_BASE_URL)
   return publicBaseUrl ? [`${publicBaseUrl}uploads/`] : []
+}
+
+const readPrewarmUrls = () => {
+  const explicit = args.reduce((urls, arg, index) => {
+    if (arg === '--url' && args[index + 1]) urls.push(args[index + 1])
+    return urls
+  }, [])
+  if (explicit.length) return Array.from(new Set(explicit.map(value => String(value || '').trim()).filter(Boolean)))
+
+  return Array.from(new Set(
+    String(process.env.CDN_PREWARM_URLS || '')
+      .split(/[\s,]+/)
+      .map(value => value.trim())
+      .filter(Boolean)
+  ))
 }
 
 const sha256 = value => crypto.createHash('sha256').update(value).digest('hex')
@@ -137,6 +153,29 @@ const waitTaskDone = async taskId => {
 const main = async () => {
   const adminRoot = require('path').resolve(__dirname, '..')
   loadServerEnv({ cwd: adminRoot })
+
+  if (PREWARM) {
+    const urls = readPrewarmUrls()
+    if (!urls.length) throw new Error('缺少 CDN 预热 URL，请使用 --url 或配置 CDN_PREWARM_URLS')
+    if (urls.length > 500) throw new Error('单次 CDN 预热不能超过 500 个 URL')
+
+    console.log(`CDN 预热 URL 数量：${urls.length}`)
+    if (DRY_RUN) {
+      console.log('预演完成：未提交腾讯云 CDN 预热任务')
+      return
+    }
+
+    const response = await callTencentCloud({
+      action: 'PushUrlsCache',
+      body: {
+        Urls: urls,
+        Area: 'mainland'
+      }
+    })
+    console.log(`CDN 预热任务已提交：${response.TaskId || response.RequestId || 'unknown'}`)
+    return
+  }
+
   const paths = readPaths()
   if (!paths.length) throw new Error('缺少 CDN 刷新目录，请配置 CDN_PUBLIC_BASE_URL 或 CDN_PURGE_PATHS')
 

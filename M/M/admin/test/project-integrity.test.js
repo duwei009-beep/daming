@@ -452,6 +452,11 @@ test('standalone platform packages keep remote assets and data out of DevTools u
         .map(item => item.value)
     )
     const appConfig = JSON.parse(fs.readFileSync(path.join(platformRoot, 'app.json'), 'utf8'))
+    assert.deepEqual(
+      appConfig.preloadRule && appConfig.preloadRule['pages/quiz/quiz'],
+      { network: 'all', packages: ['subpkg'] },
+      `${platform} should preload the shared subpackage from the first screen`
+    )
     const subPackageRoots = new Set(
       ((appConfig.subPackages || []).map(item => (
         String(item.root || '').replaceAll('\\', '/').replace(/^\/+|\/+$/g, '')

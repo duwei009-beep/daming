@@ -37,13 +37,33 @@ const loadAppFont = (staticAssetBase, options = {}) => {
       })
     }
 
+    const startWhenAllowed = () => {
+      if (!options.wifiOnly || typeof wx.getNetworkType !== 'function') {
+        startLoading()
+        return
+      }
+
+      wx.getNetworkType({
+        success(result = {}) {
+          if (String(result.networkType || '').toLowerCase() === 'wifi') {
+            startLoading()
+            return
+          }
+          resolve(false)
+        },
+        fail() {
+          resolve(false)
+        }
+      })
+    }
+
     const delayMs = Math.max(0, Number((options || {}).delayMs) || 0)
     if (delayMs > 0 && typeof setTimeout === 'function') {
-      setTimeout(startLoading, delayMs)
+      setTimeout(startWhenAllowed, delayMs)
       return
     }
 
-    startLoading()
+    startWhenAllowed()
   })
 
   return loadingPromise

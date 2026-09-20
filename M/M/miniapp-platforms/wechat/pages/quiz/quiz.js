@@ -306,7 +306,6 @@ Page({
   async applyBackendConfig() {
     try {
       const config = await loadQuizConfig()
-      const nextLanding = config.landing || this.data.landing
       const nextAnswerPage = config.answerPage || this.data.answerPage
       const nextQuestions = Array.isArray(config.questions) && config.questions.length
         ? config.questions
@@ -321,7 +320,6 @@ Page({
       const questionTotal = getQuestionTotal(nextAnswerPage, nextQuestions)
 
       this.setData({
-        landing: nextLanding,
         limitedReward: nextLimitedReward,
         answerPage: nextAnswerPage,
         identityCards: nextIdentityCards,

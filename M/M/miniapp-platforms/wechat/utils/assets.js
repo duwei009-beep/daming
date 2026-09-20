@@ -10,6 +10,10 @@ const UPLOAD_ASSET_PREFIX = '/uploads/'
 const STATIC_UPLOAD_PREFIX = '/uploads/static'
 const { preferAssetVariant } = require('./asset-variants')
 
+const FAST_IMAGE_HOSTS = new Set(['cdn.hanguanrj.cn'])
+const FAST_IMAGE_EXTENSIONS = /\.(?:png|jpe?g)(?:$|[?#])/i
+const FAST_IMAGE_PROCESSING = 'imageMogr2/format/webp/quality/78/ignore-error/1'
+
 const isAbsoluteUrl = value => /^https?:\/\//i.test(value)
 
 const isLocalAssetPath = value => (
@@ -28,6 +32,22 @@ const getGlobalData = () => {
 }
 
 const trimBase = value => typeof value === 'string' ? value.replace(/\/+$/, '') : ''
+
+const preferFastRemoteImage = value => {
+  if (typeof value !== 'string' || !isAbsoluteUrl(value)) return value
+  if (!FAST_IMAGE_EXTENSIONS.test(value) || value.includes('imageMogr2/')) return value
+
+  try {
+    const parsed = new URL(value)
+    if (!FAST_IMAGE_HOSTS.has(parsed.hostname.toLowerCase())) return value
+    // Signed or versioned URLs must remain byte-for-byte stable.
+    if (parsed.search) return value
+    parsed.search = FAST_IMAGE_PROCESSING
+    return parsed.toString()
+  } catch (error) {
+    return value
+  }
+}
 
 const getStaticAssetBase = () => {
   const globalData = getGlobalData()
@@ -51,7 +71,7 @@ const assetUrl = value => {
 
   if (isLocalAssetPath(preferredValue)) {
     const base = getStaticAssetBase()
-    return base ? `${base}${preferredValue}` : preferredValue
+    return preferFastRemoteImage(base ? `${base}${preferredValue}` : preferredValue)
   }
 
   if (
@@ -60,7 +80,9 @@ const assetUrl = value => {
     && preferredValue.indexOf(`${STATIC_UPLOAD_PREFIX}/`) === 0
   ) {
     const base = getStaticAssetBase()
-    return base ? `${base}${preferredValue.slice(STATIC_UPLOAD_PREFIX.length)}` : preferredValue
+    return preferFastRemoteImage(
+      base ? `${base}${preferredValue.slice(STATIC_UPLOAD_PREFIX.length)}` : preferredValue
+    )
   }
 
   if (
@@ -69,10 +91,10 @@ const assetUrl = value => {
     && preferredValue.indexOf(UPLOAD_ASSET_PREFIX) === 0
   ) {
     const base = getServerBase()
-    return base ? `${base}${preferredValue}` : preferredValue
+    return preferFastRemoteImage(base ? `${base}${preferredValue}` : preferredValue)
   }
 
-  return preferredValue
+  return preferFastRemoteImage(preferredValue)
 }
 
 const withAssetUrls = value => {
@@ -92,5 +114,6 @@ const withAssetUrls = value => {
 
 module.exports = {
   assetUrl,
+  preferFastRemoteImage,
   withAssetUrls
 }
