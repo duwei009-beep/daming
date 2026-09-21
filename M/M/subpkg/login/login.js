@@ -3,6 +3,7 @@ const {
   getStoredProfile,
   hasWechatPhoneLogin,
   maskPhone,
+  preparePhoneLogin,
   syncWechatProfile
 } = require('../../services/auth')
 const { loadLoginConfig } = require('../services/login-config')
@@ -60,6 +61,9 @@ Page({
     this.shouldBindQuizResult = isTruthy(options.bindQuizResult)
     this.applyLayout()
     this.loadBackendConfig()
+    preparePhoneLogin().catch(error => {
+      console.warn('预备手机号登录状态失败', error)
+    })
 
     const profile = getStoredProfile()
     if (hasWechatPhoneLogin(profile)) {
@@ -109,6 +113,13 @@ Page({
     const errMsg = String(detail.errMsg || '')
 
     if (errMsg && !/ok/i.test(errMsg)) {
+      if (/not login|invalid session/i.test(errMsg)) {
+        preparePhoneLogin({ force: true }).catch(error => {
+          console.warn('刷新手机号登录状态失败', error)
+        })
+        this.setData({ error: '登录状态已刷新，请再次点击手机号登录' })
+        return
+      }
       this.setData({ error: '需要授权微信绑定手机号后才能登录' })
       return
     }

@@ -23,6 +23,7 @@ const {
 const {
   code2Session: douyinCode2Session,
   decryptPhoneData: decryptDouyinPhoneData,
+  getPhoneNumber: getDouyinPhoneNumber,
   getDouyinCredentials
 } = require('./douyin-auth')
 
@@ -647,15 +648,23 @@ const normalizeMiniappAuthPayload = async (payload = {}, config = {}) => {
   if (phoneCode || (payload.encryptedData && payload.iv)) {
     let phoneInfo
     if (isDouyin) {
-      if (!payload.encryptedData || !payload.iv) {
+      if (phoneCode && credentials.privateKey) {
+        phoneInfo = await getDouyinPhoneNumber({
+          ...credentials,
+          phoneCode
+        })
+      } else if (payload.encryptedData && payload.iv) {
+        phoneInfo = decryptDouyinPhoneData({
+          appId: credentials.appId,
+          sessionKey,
+          encryptedData: payload.encryptedData,
+          iv: payload.iv
+        })
+      } else if (phoneCode) {
+        throw new HttpError(500, '服务器缺少抖音应用私钥配置，请联系管理员')
+      } else {
         throw new HttpError(400, '请先授权抖音手机号')
       }
-      phoneInfo = decryptDouyinPhoneData({
-        appId: credentials.appId,
-        sessionKey,
-        encryptedData: payload.encryptedData,
-        iv: payload.iv
-      })
     } else {
       phoneInfo = phoneCode
         ? await getWechatPhoneNumber({

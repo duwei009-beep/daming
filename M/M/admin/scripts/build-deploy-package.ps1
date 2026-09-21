@@ -87,6 +87,7 @@ Suggested deployment:
    Optional Douyin Mini Program auth:
    DOUYIN_APP_ID=your-douyin-app-id
    DOUYIN_APP_SECRET=your-douyin-app-secret
+   DOUYIN_APP_PRIVATE_KEY=your-paired-rsa-private-key
 5. Start node server/index.js, or use pm2/systemd.
 6. Use Nginx / BaoTa to reverse proxy https://dm.hanguanrj.cn to this service port.
 7. Configure WeChat Mini Program legal domains:

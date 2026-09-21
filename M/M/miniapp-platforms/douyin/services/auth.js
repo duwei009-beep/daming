@@ -6,6 +6,7 @@ const PROFILE_STORAGE_KEY = 'daming_user_profile'
 const DEFAULT_AVATAR = assetUrl('/assets/images/mine/mine-avatar.png')
 const AUTH_SOURCE = 'douyin'
 const PLACEHOLDER_NAMES = Array.from(new Set(['未登录', '小程序用户', '抖音用户', '抖音用户']))
+let preparedPhoneLoginPromise = null
 
 const trim = value => String(value || '').trim()
 const normalizePlatform = value => {
@@ -143,8 +144,9 @@ const hasWechatPhoneLogin = profile => {
   )
 }
 
-const wxLogin = () => new Promise((resolve, reject) => {
+const wxLogin = ({ force = false } = {}) => new Promise((resolve, reject) => {
   tt.login({
+    ...(force ? { force: true } : {}),
     success(result) {
       if (result && result.code) {
         resolve(result.code)
@@ -155,6 +157,29 @@ const wxLogin = () => new Promise((resolve, reject) => {
     fail: reject
   })
 })
+
+const preparePhoneLogin = ({ force = false } = {}) => {
+  if (AUTH_SOURCE !== 'douyin') return Promise.resolve('')
+  if (!preparedPhoneLoginPromise || force) {
+    const pending = wxLogin({ force: true })
+    const prepared = pending.catch(error => {
+      if (preparedPhoneLoginPromise === prepared) preparedPhoneLoginPromise = null
+      throw error
+    })
+    preparedPhoneLoginPromise = prepared
+  }
+  return preparedPhoneLoginPromise
+}
+
+const consumePhoneLoginCode = async () => {
+  if (AUTH_SOURCE !== 'douyin') return wxLogin()
+  const pending = preparedPhoneLoginPromise || preparePhoneLogin()
+  try {
+    return await pending
+  } finally {
+    if (preparedPhoneLoginPromise === pending) preparedPhoneLoginPromise = null
+  }
+}
 
 const readLocalFile = filePath => new Promise((resolve, reject) => {
   if (!filePath || isRemoteUrl(filePath)) {
@@ -212,7 +237,7 @@ const uploadProfileAvatar = async avatarPath => {
 
 const syncWechatProfile = async (profile = {}) => {
   const stored = getStoredProfile()
-  const loginCode = await wxLogin()
+  const loginCode = await consumePhoneLoginCode()
   const avatarSource = profile.avatar || profile.avatarUrl || stored.avatar
   const avatar = isPlaceholderAvatar(avatarSource)
     ? ''
@@ -250,6 +275,7 @@ module.exports = {
   hasWechatPhoneLogin,
   maskPhone,
   normalizeProfile,
+  preparePhoneLogin,
   saveStoredProfile,
   syncWechatProfile,
   uploadProfileAvatar,

@@ -86,10 +86,11 @@ WECHAT_APP_ID=xxx WECHAT_APP_SECRET=xxx npm start
 抖音端登录可设置：
 
 ```bash
-DOUYIN_APP_ID=xxx DOUYIN_APP_SECRET=xxx npm start
+DOUYIN_APP_ID=xxx DOUYIN_APP_SECRET=xxx DOUYIN_APP_PRIVATE_KEY="-----BEGIN RSA PRIVATE KEY-----\\n..." npm start
 ```
 
 抖音二维码会使用同一组 `DOUYIN_APP_ID` / `DOUYIN_APP_SECRET` 生成；未配置时返回前端传入的 fallback 图，避免误生成微信码。
+抖音基础库 3.51.0 及以上的手机号动态令牌还需要配置 `DOUYIN_APP_PRIVATE_KEY`（也兼容 `TT_APP_PRIVATE_KEY`），内容应与开放平台“开发配置”中的应用公钥配套；环境变量内可使用 `\\n` 表示换行。
 
 ## 图片上传
 

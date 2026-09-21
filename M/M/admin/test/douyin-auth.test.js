@@ -103,7 +103,8 @@ test('Douyin credentials prefer platform qrcode config over legacy config', () =
 
   assert.deepEqual(credentials, {
     appId: 'tt-app',
-    appSecret: 'tt-secret'
+    appSecret: 'tt-secret',
+    privateKey: ''
   })
 })
 
@@ -202,6 +203,71 @@ test('Douyin access token uses v2 token API and cache', async () => {
       secret: 'tt-secret',
       grant_type: 'client_credential'
     })
+  } finally {
+    restore()
+  }
+})
+
+test('Douyin phone code uses client token API and decrypts RSA response', async () => {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+    privateKeyEncoding: { type: 'pkcs1', format: 'pem' }
+  })
+  const encryptedPhone = crypto.publicEncrypt({
+    key: publicKey,
+    padding: crypto.constants.RSA_PKCS1_PADDING
+  }, Buffer.from(JSON.stringify({
+    phoneNumber: '13900001111',
+    purePhoneNumber: '13900001111',
+    countryCode: '86',
+    watermark: { appid: 'tt-app' }
+  }))).toString('base64')
+  const requests = []
+  const restore = mockHttpsRequest((url, options, body) => {
+    requests.push({ url, options, body })
+    if (url === 'https://open.douyin.com/oauth/client_token/') {
+      assert.deepEqual(body, {
+        client_key: 'tt-app',
+        client_secret: 'tt-secret',
+        grant_type: 'client_credential'
+      })
+      return {
+        body: {
+          data: {
+            access_token: 'douyin-client-token',
+            error_code: 0,
+            expires_in: 7200
+          },
+          message: 'success'
+        }
+      }
+    }
+
+    assert.equal(url, 'https://open.douyin.com/api/apps/v1/get_phonenumber_info/')
+    assert.equal(options.headers['access-token'], 'douyin-client-token')
+    assert.deepEqual(body, { code: 'phone-dynamic-code' })
+    return {
+      body: {
+        err_no: 0,
+        err_msg: '',
+        data: encryptedPhone
+      }
+    }
+  })
+
+  try {
+    const { getPhoneNumber } = requireFreshDouyinAuth()
+    const phoneInfo = await getPhoneNumber({
+      appId: 'tt-app',
+      appSecret: 'tt-secret',
+      privateKey,
+      phoneCode: 'phone-dynamic-code'
+    })
+
+    assert.equal(phoneInfo.phoneNumber, '13900001111')
+    assert.equal(phoneInfo.countryCode, '86')
+    assert.equal(requests.length, 2)
   } finally {
     restore()
   }
