@@ -582,11 +582,13 @@ test('douyin platform package uses standard navigation layout compatibility', ()
 
   const quizMarkup = fs.readFileSync(path.join(platformRoot, 'pages', 'quiz', 'quiz.ttml'), 'utf8')
   assert.match(quizMarkup, /<scroll-view tt:else class="quiz-flow-scroll"/)
+  assert.match(quizMarkup, /class="quiz-landing-bg"[^>]*mode="widthFix"/)
   const quizStyle = fs.readFileSync(path.join(platformRoot, 'pages', 'quiz', 'quiz.ttss'), 'utf8')
   assert.doesNotMatch(quizStyle, /- 96rpx - var\(--safe-bottom/)
   assert.match(quizStyle, /\.quiz-flow-scroll/)
   assert.match(quizStyle, /var\(--flow-bottom-reserve-rpx, 172rpx\)/)
   assert.match(quizStyle, /\.quiz-flow \{[\s\S]*?overflow: visible;/)
+  assert.match(quizStyle, /\.quiz-page\.is-landing \.quiz-landing-bg \{[\s\S]*?top: -40rpx;[\s\S]*?height: auto;/)
 
   const tabPageStyles = [
     path.join(platformRoot, 'pages', 'atlas', 'atlas.ttss'),

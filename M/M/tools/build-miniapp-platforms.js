@@ -556,6 +556,12 @@ const transformDouyinQuizStyle = content => {
       /(\.quiz-paper-layer \{[\s\S]*?pointer-events: auto;\r?\n\})/,
       `$1
 
+.quiz-page.is-landing .quiz-landing-bg {
+  top: -40rpx;
+  height: auto;
+  min-height: 0;
+}
+
 .quiz-page.douyin-safe-bottom .quiz-paper-layer {
   bottom: 0;
 }
@@ -748,6 +754,10 @@ const transformDouyinContent = (relativePath, content) => {
       next = next.replace(
         'class="quiz-page {{started ? \'is-flow\' : \'is-landing\'}}"',
         'class="quiz-page {{started ? \'is-flow\' : \'is-landing\'}} {{deviceClass}}"'
+      )
+      next = next.replace(
+        'class="quiz-landing-bg" src="{{landing.backgroundImage}}" mode="aspectFill"',
+        'class="quiz-landing-bg" src="{{landing.backgroundImage}}" mode="widthFix"'
       )
       if (!next.includes('class="quiz-flow-scroll"')) {
         next = next.replace(

@@ -261,6 +261,12 @@
   pointer-events: auto;
 }
 
+.quiz-page.is-landing .quiz-landing-bg {
+  top: -40rpx;
+  height: auto;
+  min-height: 0;
+}
+
 .quiz-page.douyin-safe-bottom .quiz-paper-layer {
   bottom: 0;
 }
