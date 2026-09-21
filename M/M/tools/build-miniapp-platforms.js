@@ -720,6 +720,43 @@ const transformDouyinPosterQrcodeService = content => {
   )
 }
 
+const transformDouyinPosterPopupScript = content => {
+  const saveMethod = `    async savePosterToAlbum(filePath) {
+      try {
+        await promisify(tt.saveImageToPhotosAlbum, { filePath })
+        return
+      } catch (error) {
+        const message = String((error && (error.errMsg || error.message)) || error || '')
+        const permissionDenied = /auth deny|authorize|permission|system auth deny/i.test(message)
+        if (!permissionDenied || /cancel/i.test(message)) throw error
+      }
+
+      const modal = await promisify(tt.showModal, {
+        title: '需要相册权限',
+        content: '请在设置中允许保存图片到相册。',
+        confirmText: '去设置'
+      })
+      if (!modal.confirm) throw new Error('用户取消相册授权')
+
+      const opened = await promisify(tt.openSetting)
+      const authSetting = (opened && opened.authSetting) || {}
+      if (authSetting['scope.album'] !== true && authSetting['scope.writePhotosAlbum'] !== true) {
+        throw new Error('相册权限未开启')
+      }
+      await promisify(tt.saveImageToPhotosAlbum, { filePath })
+    }`
+
+  return content
+    .replace(
+      /        await this\.ensureAlbumPermission\(\)\r?\n        await promisify\(tt\.saveImageToPhotosAlbum, \{ filePath: tempFilePath \}\)/,
+      '        await this.savePosterToAlbum(tempFilePath)'
+    )
+    .replace(
+      /    async ensureAlbumPermission\(\) \{[\s\S]*?\r?\n    \}(\r?\n  \}\r?\n\}\)\s*)$/,
+      `${saveMethod}$1`
+    )
+}
+
 const transformDouyinAppScript = content => {
   let next = content
     .replace(/platform: 'wechat'/g, "platform: 'douyin'")
@@ -791,6 +828,9 @@ const transformDouyinContent = (relativePath, content) => {
   if (relativePath === 'pages/quiz/quiz.ttss') next = transformDouyinQuizStyle(next)
   if (relativePath === 'utils/runtime-env.js') next = transformStandaloneRuntimeEnv(next)
   if (relativePath === 'subpkg/services/poster-qrcode.js') next = transformDouyinPosterQrcodeService(next)
+  if (relativePath === 'subpkg/components/identity-poster-popup/identity-poster-popup.js') {
+    next = transformDouyinPosterPopupScript(next)
+  }
   if (relativePath === 'subpkg/feedback/feedback.js') {
     next = next.replace(/require\('\.\/feedback-service'\)/g, feedbackAliasRequire)
   }

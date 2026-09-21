@@ -590,6 +590,14 @@ test('douyin platform package uses standard navigation layout compatibility', ()
   assert.match(quizStyle, /\.quiz-flow \{[\s\S]*?overflow: visible;/)
   assert.match(quizStyle, /\.quiz-page\.is-landing \.quiz-landing-bg \{[\s\S]*?top: -40rpx;[\s\S]*?height: auto;/)
 
+  const posterSource = fs.readFileSync(
+    path.join(platformRoot, 'subpkg', 'components', 'identity-poster-popup', 'identity-poster-popup.js'),
+    'utf8'
+  )
+  assert.doesNotMatch(posterSource, /\btt\.authorize\b/)
+  assert.match(posterSource, /savePosterToAlbum\(tempFilePath\)/)
+  assert.match(posterSource, /authSetting\['scope\.album'\]/)
+
   const tabPageStyles = [
     path.join(platformRoot, 'pages', 'atlas', 'atlas.ttss'),
     path.join(platformRoot, 'pages', 'mine', 'mine.ttss')

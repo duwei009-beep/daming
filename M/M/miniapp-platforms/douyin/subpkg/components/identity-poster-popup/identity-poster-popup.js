@@ -158,8 +158,7 @@ Component({
         await this.waitForCanvasPaint(canvas)
         const tempFilePath = await this.exportPoster(canvas)
         await this.validateExportedPoster(tempFilePath)
-        await this.ensureAlbumPermission()
-        await promisify(tt.saveImageToPhotosAlbum, { filePath: tempFilePath })
+        await this.savePosterToAlbum(tempFilePath)
         tt.showToast({ title: '已保存到相册', icon: 'success' })
         this.triggerEvent('save', { tempFilePath })
       } catch (error) {
@@ -568,15 +567,14 @@ Component({
       })
     },
 
-    async ensureAlbumPermission() {
-      const settings = await promisify(tt.getSetting)
-      const permission = settings.authSetting['scope.writePhotosAlbum']
-
-      if (permission === true) return
-
-      if (permission === undefined) {
-        await promisify(tt.authorize, { scope: 'scope.writePhotosAlbum' })
+    async savePosterToAlbum(filePath) {
+      try {
+        await promisify(tt.saveImageToPhotosAlbum, { filePath })
         return
+      } catch (error) {
+        const message = String((error && (error.errMsg || error.message)) || error || '')
+        const permissionDenied = /auth deny|authorize|permission|system auth deny/i.test(message)
+        if (!permissionDenied || /cancel/i.test(message)) throw error
       }
 
       const modal = await promisify(tt.showModal, {
@@ -584,15 +582,14 @@ Component({
         content: '请在设置中允许保存图片到相册。',
         confirmText: '去设置'
       })
-
-      if (!modal.confirm) {
-        throw new Error('用户取消相册授权')
-      }
+      if (!modal.confirm) throw new Error('用户取消相册授权')
 
       const opened = await promisify(tt.openSetting)
-      if (!opened.authSetting['scope.writePhotosAlbum']) {
+      const authSetting = (opened && opened.authSetting) || {}
+      if (authSetting['scope.album'] !== true && authSetting['scope.writePhotosAlbum'] !== true) {
         throw new Error('相册权限未开启')
       }
+      await promisify(tt.saveImageToPhotosAlbum, { filePath })
     }
   }
 })
