@@ -603,11 +603,12 @@ test('douyin platform package uses standard navigation layout compatibility', ()
   assert.match(authSource, /tt\.getUserProfile\(\{/)
   assert.match(authSource, /userInfo\.nickName/)
   assert.match(authSource, /avatarUrl: avatar/)
+  assert.match(authSource, /const syncDouyinUserProfile = async/)
 
   const loginSource = fs.readFileSync(path.join(platformRoot, 'subpkg', 'login', 'login.js'), 'utf8')
   assert.match(loginSource, /const profileRequest = getDouyinUserProfile\(\{ force: true \}\)/)
-  assert.match(loginSource, /const douyinProfile = await profileRequest/)
-  assert.match(loginSource, /\.\.\.douyinProfile,/)
+  assert.doesNotMatch(loginSource, /await profileRequest/)
+  assert.match(loginSource, /\.then\(profile => syncDouyinUserProfile\(profile\)\)/)
   assert.match(loginSource, /privacy permission is not authorized/)
 
   const tabPageStyles = [

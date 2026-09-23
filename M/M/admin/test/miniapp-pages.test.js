@@ -299,6 +299,71 @@ test('login page signs in with WeChat phone authorization', async () => {
   }
 })
 
+test('douyin phone login does not wait for a pending user profile callback', async () => {
+  const originalTt = global.tt
+  const originalSetTimeout = global.setTimeout
+  const requests = []
+  global.setTimeout = callback => {
+    callback()
+    return 0
+  }
+  global.tt = {
+    ...global.wx,
+    getUserProfile() {
+      // Simulate a host version that opens the authorization UI but never returns promptly.
+    },
+    request(options) {
+      requests.push(options.url)
+      if (String(options.url || '').includes('/users/login')) {
+        options.success && options.success({
+          statusCode: 200,
+          data: {
+            code: 0,
+            data: {
+              id: 'douyin:openid-phone-user',
+              openid: 'openid-phone-user',
+              phone: '13900001111',
+              boundPhone: '13900001111',
+              douyinAuthorizedAt: '2026-09-23 10:00',
+              phoneAuthorizedAt: '2026-09-23 10:00',
+              platform: 'douyin',
+              authSource: 'douyin'
+            }
+          }
+        })
+        return
+      }
+      options.success && options.success({ statusCode: 200, data: { code: 0, data: {} } })
+    }
+  }
+
+  try {
+    clearMiniappRuntimeCache()
+    requireFresh(path.join(projectRoot, 'miniapp-platforms', 'douyin', 'subpkg', 'login', 'login.js'))
+    const page = makePageInstance(pageDefinition)
+    await Promise.race([
+      page.handlePhoneLogin({
+        detail: {
+          errMsg: 'getPhoneNumber:ok',
+          code: 'mock-douyin-phone-code'
+        }
+      }),
+      new Promise((resolve, reject) => originalSetTimeout(
+        () => reject(new Error('Douyin phone login waited for getUserProfile')),
+        500
+      ))
+    ])
+
+    assert.equal(page.data.loading, false)
+    assert.equal(page.data.loggedPhone, '139****1111')
+    assert.ok(requests.some(url => String(url).includes('/users/login')))
+  } finally {
+    global.tt = originalTt
+    global.setTimeout = originalSetTimeout
+    clearMiniappRuntimeCache()
+  }
+})
+
 test('reveal button requires login and phone auth binds the pending quiz result', async () => {
   storage.set('ming_pending_quiz_result', {
     recordId: 'tr-pending-1',

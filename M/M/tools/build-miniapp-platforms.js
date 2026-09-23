@@ -779,7 +779,41 @@ const transformDouyinAuthScript = content => {
     },
     fail: reject
   })
-})`
+})
+
+const syncDouyinUserProfile = async (profile = {}) => {
+  const nickname = cleanName(profile.name || profile.nickname)
+  const avatarSource = trim(profile.avatar || profile.avatarUrl)
+  if (!nickname && !avatarSource) return getStoredProfile()
+
+  const stored = getStoredProfile()
+  if (!stored.id || stored.id === 'local-miniapp-user') return stored
+
+  const avatar = isPlaceholderAvatar(avatarSource)
+    ? ''
+    : await uploadProfileAvatar(avatarSource)
+  const payload = {
+    ...stored,
+    ...profile,
+    name: nickname,
+    nickname,
+    avatar,
+    avatarUrl: avatar,
+    clientId: getSafeClientId(),
+    platform: AUTH_SOURCE,
+    authSource: AUTH_SOURCE,
+    source: 'login-user-profile-auth'
+  }
+  const synced = await syncUserLogin(payload)
+  return saveStoredProfile({
+    ...payload,
+    ...synced,
+    name: synced.name || synced.nickname || nickname,
+    nickname: synced.nickname || synced.name || nickname,
+    avatar: synced.avatar || synced.avatarUrl || avatar,
+    avatarUrl: synced.avatarUrl || synced.avatar || avatar
+  })
+}`
 
   let next = content
   if (!next.includes('const getDouyinUserProfile =')) {
@@ -791,7 +825,7 @@ const transformDouyinAuthScript = content => {
   if (!/\n  getDouyinUserProfile,/.test(next)) {
     next = next.replace(
       '  getStoredProfile,\n',
-      '  getDouyinUserProfile,\n  getStoredProfile,\n'
+      '  getDouyinUserProfile,\n  getStoredProfile,\n  syncDouyinUserProfile,\n'
     )
   }
   return next
@@ -802,7 +836,7 @@ const transformDouyinLoginScript = content => {
   if (!/\n  getDouyinUserProfile,/.test(next)) {
     next = next.replace(
       '  getStoredProfile,\n',
-      '  getDouyinUserProfile,\n  getStoredProfile,\n'
+      '  getDouyinUserProfile,\n  getStoredProfile,\n  syncDouyinUserProfile,\n'
     )
   }
 
@@ -819,9 +853,16 @@ const transformDouyinLoginScript = content => {
 
     this.setData({ loading: true, error: '' })
     try {
-      const douyinProfile = await profileRequest
-      const synced = await syncWechatProfile({
-        ...douyinProfile,`
+      const synced = await syncWechatProfile({`
+    )
+
+    next = next.replace(
+      "      if (!hasWechatPhoneLogin(synced)) {",
+      `      profileRequest
+        .then(profile => syncDouyinUserProfile(profile))
+        .catch(error => console.warn('同步抖音用户资料失败', error))
+
+      if (!hasWechatPhoneLogin(synced)) {`
     )
   }
   return next

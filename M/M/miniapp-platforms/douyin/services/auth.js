@@ -181,6 +181,40 @@ const getDouyinUserProfile = ({ force = true } = {}) => new Promise((resolve, re
   })
 })
 
+const syncDouyinUserProfile = async (profile = {}) => {
+  const nickname = cleanName(profile.name || profile.nickname)
+  const avatarSource = trim(profile.avatar || profile.avatarUrl)
+  if (!nickname && !avatarSource) return getStoredProfile()
+
+  const stored = getStoredProfile()
+  if (!stored.id || stored.id === 'local-miniapp-user') return stored
+
+  const avatar = isPlaceholderAvatar(avatarSource)
+    ? ''
+    : await uploadProfileAvatar(avatarSource)
+  const payload = {
+    ...stored,
+    ...profile,
+    name: nickname,
+    nickname,
+    avatar,
+    avatarUrl: avatar,
+    clientId: getSafeClientId(),
+    platform: AUTH_SOURCE,
+    authSource: AUTH_SOURCE,
+    source: 'login-user-profile-auth'
+  }
+  const synced = await syncUserLogin(payload)
+  return saveStoredProfile({
+    ...payload,
+    ...synced,
+    name: synced.name || synced.nickname || nickname,
+    nickname: synced.nickname || synced.name || nickname,
+    avatar: synced.avatar || synced.avatarUrl || avatar,
+    avatarUrl: synced.avatarUrl || synced.avatar || avatar
+  })
+}
+
 const preparePhoneLogin = ({ force = false } = {}) => {
   if (AUTH_SOURCE !== 'douyin') return Promise.resolve('')
   if (!preparedPhoneLoginPromise || force) {
@@ -295,6 +329,7 @@ module.exports = {
   clearStoredProfile,
   getDouyinUserProfile,
   getStoredProfile,
+  syncDouyinUserProfile,
   hasRealWechatProfile,
   hasWechatPhoneLogin,
   maskPhone,

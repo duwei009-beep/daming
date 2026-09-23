@@ -2,6 +2,7 @@ const { buildDeviceStyle, getDeviceLayout } = require('../../utils/layout')
 const {
   getDouyinUserProfile,
   getStoredProfile,
+  syncDouyinUserProfile,
   hasWechatPhoneLogin,
   maskPhone,
   preparePhoneLogin,
@@ -140,15 +141,17 @@ Page({
 
     this.setData({ loading: true, error: '' })
     try {
-      const douyinProfile = await profileRequest
       const synced = await syncWechatProfile({
-        ...douyinProfile,
         phoneCode: detail.code || '',
         encryptedData: detail.encryptedData || '',
         iv: detail.iv || '',
         requirePhoneAuth: true,
         source: 'login-phone-auth'
       })
+
+      profileRequest
+        .then(profile => syncDouyinUserProfile(profile))
+        .catch(error => console.warn('同步抖音用户资料失败', error))
 
       if (!hasWechatPhoneLogin(synced)) {
         throw new Error('登录资料不完整，请重新授权手机号')
