@@ -1,5 +1,6 @@
 const { buildDeviceStyle, getDeviceLayout } = require('../../utils/layout')
 const {
+  getDouyinUserProfile,
   getStoredProfile,
   hasWechatPhoneLogin,
   maskPhone,
@@ -129,9 +130,19 @@ Page({
       return
     }
 
+    const profileRequest = getDouyinUserProfile({ force: true }).catch(error => {
+      const profileErrMsg = String((error && (error.errMsg || error.message)) || error || '')
+      if (!/auth deny|cancel|privacy permission is not authorized/i.test(profileErrMsg)) {
+        console.warn('获取抖音用户资料失败', error)
+      }
+      return {}
+    })
+
     this.setData({ loading: true, error: '' })
     try {
+      const douyinProfile = await profileRequest
       const synced = await syncWechatProfile({
+        ...douyinProfile,
         phoneCode: detail.code || '',
         encryptedData: detail.encryptedData || '',
         iv: detail.iv || '',

@@ -158,6 +158,29 @@ const wxLogin = ({ force = false } = {}) => new Promise((resolve, reject) => {
   })
 })
 
+const getDouyinUserProfile = ({ force = true } = {}) => new Promise((resolve, reject) => {
+  if (typeof tt.getUserProfile !== 'function') {
+    reject(new Error('当前抖音版本暂不支持用户资料授权'))
+    return
+  }
+
+  tt.getUserProfile({
+    force,
+    success(result = {}) {
+      const userInfo = result.userInfo || {}
+      const nickname = trim(userInfo.nickName || userInfo.nickname)
+      const avatar = trim(userInfo.avatarUrl)
+      resolve({
+        name: nickname,
+        nickname,
+        avatar,
+        avatarUrl: avatar
+      })
+    },
+    fail: reject
+  })
+})
+
 const preparePhoneLogin = ({ force = false } = {}) => {
   if (AUTH_SOURCE !== 'douyin') return Promise.resolve('')
   if (!preparedPhoneLoginPromise || force) {
@@ -270,6 +293,7 @@ module.exports = {
   PROFILE_STORAGE_KEY,
   DEFAULT_AVATAR,
   clearStoredProfile,
+  getDouyinUserProfile,
   getStoredProfile,
   hasRealWechatProfile,
   hasWechatPhoneLogin,

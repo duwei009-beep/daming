@@ -598,6 +598,18 @@ test('douyin platform package uses standard navigation layout compatibility', ()
   assert.match(posterSource, /savePosterToAlbum\(tempFilePath\)/)
   assert.match(posterSource, /authSetting\['scope\.album'\]/)
 
+  const authSource = fs.readFileSync(path.join(platformRoot, 'services', 'auth.js'), 'utf8')
+  assert.match(authSource, /const getDouyinUserProfile =/)
+  assert.match(authSource, /tt\.getUserProfile\(\{/)
+  assert.match(authSource, /userInfo\.nickName/)
+  assert.match(authSource, /avatarUrl: avatar/)
+
+  const loginSource = fs.readFileSync(path.join(platformRoot, 'subpkg', 'login', 'login.js'), 'utf8')
+  assert.match(loginSource, /const profileRequest = getDouyinUserProfile\(\{ force: true \}\)/)
+  assert.match(loginSource, /const douyinProfile = await profileRequest/)
+  assert.match(loginSource, /\.\.\.douyinProfile,/)
+  assert.match(loginSource, /privacy permission is not authorized/)
+
   const tabPageStyles = [
     path.join(platformRoot, 'pages', 'atlas', 'atlas.ttss'),
     path.join(platformRoot, 'pages', 'mine', 'mine.ttss')
@@ -627,6 +639,48 @@ test('douyin platform package uses standard navigation layout compatibility', ()
   const globalStyle = fs.readFileSync(path.join(platformRoot, 'app.ttss'), 'utf8')
   for (const selector of ['.mine-nav', '.feedback-nav', '.reveal-navigation', '.result-back', '.login-back']) {
     assert.match(globalStyle, new RegExp(selector.replace('.', '\\.')))
+  }
+})
+
+test('douyin user profile adapter maps authorized nickname and avatar', async () => {
+  const authPath = path.join(projectRoot, 'miniapp-platforms', 'douyin', 'services', 'auth.js')
+  const originalTt = global.tt
+  const originalGetApp = global.getApp
+  let requestOptions
+
+  global.getApp = () => ({
+    globalData: {
+      staticAssetBase: 'https://cdn.hanguanrj.cn/uploads/static'
+    }
+  })
+  global.tt = {
+    getStorageSync: () => '',
+    setStorageSync: () => {},
+    removeStorageSync: () => {},
+    getUserProfile(options) {
+      requestOptions = options
+      options.success({
+        userInfo: {
+          nickName: '抖音测试用户',
+          avatarUrl: 'https://example.com/douyin-avatar.png'
+        }
+      })
+    }
+  }
+
+  delete require.cache[require.resolve(authPath)]
+  try {
+    const { getDouyinUserProfile } = require(authPath)
+    const profile = await getDouyinUserProfile()
+    assert.equal(requestOptions.force, true)
+    assert.equal(profile.name, '抖音测试用户')
+    assert.equal(profile.nickname, '抖音测试用户')
+    assert.equal(profile.avatar, 'https://example.com/douyin-avatar.png')
+    assert.equal(profile.avatarUrl, 'https://example.com/douyin-avatar.png')
+  } finally {
+    delete require.cache[require.resolve(authPath)]
+    global.tt = originalTt
+    global.getApp = originalGetApp
   }
 })
 

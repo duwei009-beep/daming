@@ -16,4 +16,5 @@ node tools/build-miniapp-platforms.js
 - 平台包会通过 `packOptions.ignore` 排除 `assets/data/subpkg/*/assets` 等大资源目录，避免微信代码质量扫描报主包体积和图片/音频资源超限。
 - 抖音包会转换 `.wxml/.wxss` 为 `.ttml/.ttss`，并把模板 `wx:` 指令与 JS `wx.*` API 改为抖音端写法。
 - 抖音登录需要服务器配置 `DOUYIN_APP_ID` 和 `DOUYIN_APP_SECRET`；基础库 3.51.0 及以上的手机号动态令牌还需配置与开放平台应用公钥配套的 `DOUYIN_APP_PRIVATE_KEY`。微信登录继续使用原有 `WECHAT_APP_ID` 和 `WECHAT_APP_SECRET`。
+- 抖音头像昵称授权使用 `tt.getUserProfile`，需在抖音开放平台隐私协议中声明 `jsapi.specialGetUserProfile` 权限；用户拒绝时仍可继续手机号登录。
 - 抖音邀请/海报二维码也使用 `DOUYIN_APP_ID` 和 `DOUYIN_APP_SECRET` 生成；未配置时会返回前端传入的 fallback 图。

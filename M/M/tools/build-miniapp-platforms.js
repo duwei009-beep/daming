@@ -757,6 +757,76 @@ const transformDouyinPosterPopupScript = content => {
     )
 }
 
+const transformDouyinAuthScript = content => {
+  const getProfileMethod = `const getDouyinUserProfile = ({ force = true } = {}) => new Promise((resolve, reject) => {
+  if (typeof tt.getUserProfile !== 'function') {
+    reject(new Error('当前抖音版本暂不支持用户资料授权'))
+    return
+  }
+
+  tt.getUserProfile({
+    force,
+    success(result = {}) {
+      const userInfo = result.userInfo || {}
+      const nickname = trim(userInfo.nickName || userInfo.nickname)
+      const avatar = trim(userInfo.avatarUrl)
+      resolve({
+        name: nickname,
+        nickname,
+        avatar,
+        avatarUrl: avatar
+      })
+    },
+    fail: reject
+  })
+})`
+
+  let next = content
+  if (!next.includes('const getDouyinUserProfile =')) {
+    next = next.replace(
+      /\nconst preparePhoneLogin =/,
+      `\n${getProfileMethod}\n\nconst preparePhoneLogin =`
+    )
+  }
+  if (!/\n  getDouyinUserProfile,/.test(next)) {
+    next = next.replace(
+      '  getStoredProfile,\n',
+      '  getDouyinUserProfile,\n  getStoredProfile,\n'
+    )
+  }
+  return next
+}
+
+const transformDouyinLoginScript = content => {
+  let next = content
+  if (!/\n  getDouyinUserProfile,/.test(next)) {
+    next = next.replace(
+      '  getStoredProfile,\n',
+      '  getDouyinUserProfile,\n  getStoredProfile,\n'
+    )
+  }
+
+  if (!next.includes('const profileRequest = getDouyinUserProfile')) {
+    next = next.replace(
+      "    this.setData({ loading: true, error: '' })\n    try {\n      const synced = await syncWechatProfile({",
+      `    const profileRequest = getDouyinUserProfile({ force: true }).catch(error => {
+      const profileErrMsg = String((error && (error.errMsg || error.message)) || error || '')
+      if (!/auth deny|cancel|privacy permission is not authorized/i.test(profileErrMsg)) {
+        console.warn('获取抖音用户资料失败', error)
+      }
+      return {}
+    })
+
+    this.setData({ loading: true, error: '' })
+    try {
+      const douyinProfile = await profileRequest
+      const synced = await syncWechatProfile({
+        ...douyinProfile,`
+    )
+  }
+  return next
+}
+
 const transformDouyinAppScript = content => {
   let next = content
     .replace(/platform: 'wechat'/g, "platform: 'douyin'")
@@ -827,6 +897,8 @@ const transformDouyinContent = (relativePath, content) => {
   if (relativePath === 'utils/layout.js') next = transformDouyinLayoutScript(next)
   if (relativePath === 'pages/quiz/quiz.ttss') next = transformDouyinQuizStyle(next)
   if (relativePath === 'utils/runtime-env.js') next = transformStandaloneRuntimeEnv(next)
+  if (relativePath === 'services/auth.js') next = transformDouyinAuthScript(next)
+  if (relativePath === 'subpkg/login/login.js') next = transformDouyinLoginScript(next)
   if (relativePath === 'subpkg/services/poster-qrcode.js') next = transformDouyinPosterQrcodeService(next)
   if (relativePath === 'subpkg/components/identity-poster-popup/identity-poster-popup.js') {
     next = transformDouyinPosterPopupScript(next)
@@ -935,6 +1007,7 @@ node tools/build-miniapp-platforms.js
 - 平台包会通过 \`packOptions.ignore\` 排除 \`assets/data/subpkg/*/assets\` 等大资源目录，避免微信代码质量扫描报主包体积和图片/音频资源超限。
 - 抖音包会转换 \`.wxml/.wxss\` 为 \`.ttml/.ttss\`，并把模板 \`wx:\` 指令与 JS \`wx.*\` API 改为抖音端写法。
 - 抖音登录需要服务器配置 \`DOUYIN_APP_ID\` 和 \`DOUYIN_APP_SECRET\`；基础库 3.51.0 及以上的手机号动态令牌还需配置与开放平台应用公钥配套的 \`DOUYIN_APP_PRIVATE_KEY\`。微信登录继续使用原有 \`WECHAT_APP_ID\` 和 \`WECHAT_APP_SECRET\`。
+- 抖音头像昵称授权使用 \`tt.getUserProfile\`，需在抖音开放平台隐私协议中声明 \`jsapi.specialGetUserProfile\` 权限；用户拒绝时仍可继续手机号登录。
 - 抖音邀请/海报二维码也使用 \`DOUYIN_APP_ID\` 和 \`DOUYIN_APP_SECRET\` 生成；未配置时会返回前端传入的 fallback 图。
 `
   await fs.writeFile(path.join(outputRoot, 'README.md'), readme, 'utf8')
