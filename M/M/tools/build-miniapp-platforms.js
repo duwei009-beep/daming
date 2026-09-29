@@ -901,40 +901,6 @@ const transformDouyinLoginScript = content => {
   return next
 }
 
-const transformDouyinLoginMarkup = content => {
-  const startMarker = '    <view class="phone-login-action">'
-  const endMarker = '\n\n    <view class="guest-login"'
-  const start = content.indexOf(startMarker)
-  const end = start < 0 ? -1 : content.indexOf(endMarker, start)
-  if (start < 0 || end < 0) return content
-
-  const action = `    <view class="phone-login-action">
-      <button
-        tt:if="{{agreementChecked}}"
-        class="phone-login-button"
-        open-type="getPhoneNumber"
-        bindgetphonenumber="handlePhoneLogin"
-        loading="{{loading}}"
-        disabled="{{loading}}"
-        hover-class="phone-login-button-hover"
-        aria-label="手机号一键登录"
-      >
-        <image class="phone-login-button-image" src="{{assets.buttonImage}}" mode="aspectFit" aria-hidden="true"></image>
-      </button>
-      <button
-        tt:else
-        class="phone-login-button"
-        bindtap="handleRequireAgreement"
-        hover-class="phone-login-button-hover"
-        aria-label="手机号一键登录"
-      >
-        <image class="phone-login-button-image" src="{{assets.buttonImage}}" mode="aspectFit" aria-hidden="true"></image>
-      </button>
-    </view>`
-
-  return `${content.slice(0, start)}${action}${content.slice(end)}`
-}
-
 const transformDouyinLoginStyle = content => content
   .replace('  background: rgba(255, 255, 255, 0.01);', '  background: transparent;')
   .replace('  opacity: 0.01;', '  opacity: 1;')
@@ -994,9 +960,6 @@ const transformDouyinContent = (relativePath, content) => {
         /\s*<view\r?\n\s+tt:if="\{\{showBetaBenefitFloat && limitedReward\.visible\}\}"[\s\S]*?aria-label="关闭内测福利悬浮窗"\r?\n\s*><\/view>\r?\n\s*<\/view>/,
         ''
       )
-    }
-    if (relativePath === 'subpkg/login/login.ttml') {
-      next = transformDouyinLoginMarkup(next)
     }
     next = next.replace(/\s*<reward-claim-popup\b[^>]*\/>/g, '')
   }

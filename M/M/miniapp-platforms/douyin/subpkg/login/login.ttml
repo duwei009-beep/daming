@@ -31,6 +31,7 @@
     </view>
 
     <view class="phone-login-action">
+      <image class="phone-login-button-image" src="{{assets.buttonImage}}" mode="aspectFit" aria-hidden="true"></image>
       <button
         tt:if="{{agreementChecked}}"
         class="phone-login-button"
@@ -40,18 +41,14 @@
         disabled="{{loading}}"
         hover-class="phone-login-button-hover"
         aria-label="手机号一键登录"
-      >
-        <image class="phone-login-button-image" src="{{assets.buttonImage}}" mode="aspectFit" aria-hidden="true"></image>
-      </button>
+      ></button>
       <button
         tt:else
         class="phone-login-button"
         bindtap="handleRequireAgreement"
         hover-class="phone-login-button-hover"
         aria-label="手机号一键登录"
-      >
-        <image class="phone-login-button-image" src="{{assets.buttonImage}}" mode="aspectFit" aria-hidden="true"></image>
-      </button>
+      ></button>
     </view>
 
     <view class="guest-login" bindtap="handleGuestLogin" aria-role="button" aria-label="游客先看看">
