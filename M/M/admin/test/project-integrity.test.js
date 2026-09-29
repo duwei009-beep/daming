@@ -626,6 +626,18 @@ test('douyin platform package uses standard navigation layout compatibility', ()
   const douyinLoginSource = fs.readFileSync(path.join(platformRoot, 'subpkg', 'login', 'login.js'), 'utf8')
   assert.match(douyinLoginSource, /login-douyin-button\.png/)
   assert.doesNotMatch(douyinLoginSource, /pageImages\.buttonImage \|\| config\.buttonImage/)
+  const douyinLoginMarkup = fs.readFileSync(path.join(platformRoot, 'subpkg', 'login', 'login.ttml'), 'utf8')
+  assert.match(
+    douyinLoginMarkup,
+    /<button[\s\S]*?open-type="getPhoneNumber"[\s\S]*?<image class="phone-login-button-image"/
+  )
+  assert.doesNotMatch(
+    douyinLoginMarkup,
+    /<view class="phone-login-action">\s*<image class="phone-login-button-image"/
+  )
+  const douyinLoginStyle = fs.readFileSync(path.join(platformRoot, 'subpkg', 'login', 'login.ttss'), 'utf8')
+  assert.match(douyinLoginStyle, /\.phone-login-button \{[\s\S]*?opacity: 1;/)
+  assert.doesNotMatch(douyinLoginStyle, /\.phone-login-button \{[\s\S]*?opacity: 0\.01;/)
   const douyinLoginButton = path.join(
     projectRoot,
     'admin',

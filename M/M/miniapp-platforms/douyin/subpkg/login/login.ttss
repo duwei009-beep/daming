@@ -230,13 +230,13 @@ page {
   min-height: 0;
   border-radius: 92rpx;
   color: transparent;
-  background: rgba(255, 255, 255, 0.01);
+  background: transparent;
   border: 0;
   box-shadow: none;
   font-size: 0;
   line-height: 1;
   overflow: hidden;
-  opacity: 0.01;
+  opacity: 1;
   cursor: pointer;
 }
 
