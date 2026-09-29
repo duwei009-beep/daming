@@ -73,7 +73,7 @@ const loadOptionalData = (loader, fallback, label) => {
 }
 
 const getLocalQuizData = () => loadOptionalData(
-  () => require('../data/quiz'),
+  () => require('./douyin-quiz-fallback'),
   fallbackQuizData,
   '测试默认数据'
 )

@@ -18,8 +18,6 @@
         "legal/about",
         "feedback/feedback",
         "invite/invite",
-        "beta-benefit/beta-benefit",
-        "reward-claim/reward-claim",
         "settings/settings",
         "detail/detail",
         "learn/learn",
@@ -56,9 +54,7 @@
     "backgroundColor": "#FFF8EC",
     "backgroundTextStyle": "dark"
   },
-  "usingComponents": {
-    "reward-claim-popup": "/components/reward-claim-popup/reward-claim-popup"
-  },
+  "usingComponents": {},
   "tabBar": {
     "color": "#9B8A76",
     "selectedColor": "#9E2F1C",

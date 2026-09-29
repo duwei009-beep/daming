@@ -37,27 +37,6 @@
       </view>
       <view class="quiz-v2-hero"></view>
       <view class="quiz-v2-intro"></view>
-      <view
-        tt:if="{{showBetaBenefitFloat && limitedReward.visible}}"
-        class="beta-benefit-float"
-        bindtap="openLimitedReward"
-        hover-class="beta-benefit-float-hover"
-        hover-stay-time="80"
-        aria-role="button"
-        aria-label="进入内测福利页"
-      >
-        <image
-          class="beta-benefit-float-image"
-          src="{{assets.betaBenefitFloat}}"
-          mode="widthFix"
-        ></image>
-        <view
-          class="beta-benefit-float-close"
-          catchtap="closeBetaBenefitFloat"
-          aria-role="button"
-          aria-label="关闭内测福利悬浮窗"
-        ></view>
-      </view>
     </view>
 
   </scroll-view>
@@ -232,5 +211,3 @@
     </view>
   </scroll-view>
 </view>
-
-<reward-claim-popup />

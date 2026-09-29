@@ -193,6 +193,18 @@ const transformDouyinAppJson = content => {
   delete config.style
   delete config.lazyCodeLoading
   delete config.sitemapLocation
+  config.subPackages = (config.subPackages || []).map(pkg => ({
+    ...pkg,
+    pages: pkg.root === 'subpkg'
+      ? (pkg.pages || []).filter(page => ![
+        'beta-benefit/beta-benefit',
+        'reward-claim/reward-claim'
+      ].includes(page))
+      : pkg.pages
+  }))
+  if (config.usingComponents) {
+    delete config.usingComponents['reward-claim-popup']
+  }
   if (config.tabBar) {
     delete config.tabBar.custom
     config.tabBar.list = (config.tabBar.list || []).map(item => ({
@@ -526,6 +538,7 @@ const transformDouyinQuizStyle = content => {
       /calc\(var\(--viewport-height, 100vh\) - 96rpx - var\(--safe-bottom-rpx, 0rpx\)\)/g,
       'var(--viewport-height, 100vh)'
     )
+    .replace(/\.beta-benefit-float \{[\s\S]*?\.beta-benefit-float-close \{[\s\S]*?\r?\n\}/, '')
   next = next.replace(
     /(\.quiz-paper-layer \{[\s\S]*?bottom: )24rpx;/,
     (_, prefix) => `${prefix}8rpx;`
@@ -757,6 +770,18 @@ const transformDouyinPosterPopupScript = content => {
     )
 }
 
+const transformDouyinQuizScript = content => content
+  .replace('  enabled: true,', '  enabled: false,')
+  .replace('  visible: true,', '  visible: false,')
+  .replace('    showBetaBenefitFloat: true,', '    showBetaBenefitFloat: false,')
+  .replace(/\r?\n      betaBenefitFloat: assetUrl\('\/assets\/images\/beta-benefit-float\.png'\)/, '')
+  .replace(
+    /  openLimitedReward\(\) \{\r?\n    tt\.navigateTo\(\{ url: '\/subpkg\/beta-benefit\/beta-benefit' \}\)\r?\n  \},/,
+    `  openLimitedReward() {
+    // Douyin review builds do not expose the beta benefit flow.
+  },`
+  )
+
 const transformDouyinAuthScript = content => {
   const getProfileMethod = `const getDouyinUserProfile = ({ force = true } = {}) => new Promise((resolve, reject) => {
   if (typeof tt.getUserProfile !== 'function') {
@@ -919,7 +944,12 @@ const transformDouyinContent = (relativePath, content) => {
 <reward-claim-popup />`
         )
       }
+      next = next.replace(
+        /\s*<view\r?\n\s+tt:if="\{\{showBetaBenefitFloat && limitedReward\.visible\}\}"[\s\S]*?aria-label="关闭内测福利悬浮窗"\r?\n\s*><\/view>\r?\n\s*<\/view>/,
+        ''
+      )
     }
+    next = next.replace(/\s*<reward-claim-popup\b[^>]*\/>/g, '')
   }
 
   if (ext === '.ttss') {
@@ -936,6 +966,13 @@ const transformDouyinContent = (relativePath, content) => {
   if (relativePath === 'app.js') next = transformDouyinAppScript(next)
   if (relativePath === 'app.ttss') next = transformDouyinGlobalStyle(next)
   if (relativePath === 'utils/layout.js') next = transformDouyinLayoutScript(next)
+  if (relativePath === 'utils/local-data.js') {
+    next = next.replace(
+      "require('../data/quiz')",
+      "require('" + './douyin-quiz-fallback' + "')"
+    )
+  }
+  if (relativePath === 'pages/quiz/quiz.js') next = transformDouyinQuizScript(next)
   if (relativePath === 'pages/quiz/quiz.ttss') next = transformDouyinQuizStyle(next)
   if (relativePath === 'utils/runtime-env.js') next = transformStandaloneRuntimeEnv(next)
   if (relativePath === 'services/auth.js') next = transformDouyinAuthScript(next)
@@ -1026,6 +1063,16 @@ const transformDouyinTree = async root => {
     }
   }
 
+  await fs.copyFile(
+    path.join(root, 'data', 'quiz.js'),
+    path.join(root, 'utils', 'douyin-quiz-fallback.js')
+  )
+  await Promise.all([
+    path.join(root, 'subpkg', 'beta-benefit'),
+    path.join(root, 'subpkg', 'reward-claim'),
+    path.join(root, 'components', 'reward-claim-popup'),
+    path.join(root, 'services', 'reward-popup.js')
+  ].map(target => fs.rm(target, { recursive: true, force: true })))
   await writeDouyinFeedbackServiceAlias(root)
 }
 
@@ -1049,6 +1096,7 @@ node tools/build-miniapp-platforms.js
 - 抖音包会转换 \`.wxml/.wxss\` 为 \`.ttml/.ttss\`，并把模板 \`wx:\` 指令与 JS \`wx.*\` API 改为抖音端写法。
 - 抖音登录需要服务器配置 \`DOUYIN_APP_ID\` 和 \`DOUYIN_APP_SECRET\`；基础库 3.51.0 及以上的手机号动态令牌还需配置与开放平台应用公钥配套的 \`DOUYIN_APP_PRIVATE_KEY\`。微信登录继续使用原有 \`WECHAT_APP_ID\` 和 \`WECHAT_APP_SECRET\`。
 - 抖音头像昵称授权使用 \`tt.getUserProfile\`，需在抖音开放平台隐私协议中声明 \`jsapi.specialGetUserProfile\` 权限；用户拒绝时仍可继续手机号登录。
+- 抖音审核包不注册内测福利、周边领取和福利弹窗，并在 \`utils/douyin-quiz-fallback.js\` 内置轻量题库，线上配置不可用时仍可完成测试。
 - 抖音邀请/海报二维码也使用 \`DOUYIN_APP_ID\` 和 \`DOUYIN_APP_SECRET\` 生成；未配置时会返回前端传入的 fallback 图。
 `
   await fs.writeFile(path.join(outputRoot, 'README.md'), readme, 'utf8')

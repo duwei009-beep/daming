@@ -12,11 +12,11 @@ const answerPageView = withAssetUrls(answerPage)
 const questionsView = withAssetUrls(questions)
 const identityCardsView = withAssetUrls(identityCards)
 const limitedRewardView = withAssetUrls({
-  enabled: true,
+  enabled: false,
   totalQuota: 200,
   claimedCount: 0,
   remainingCount: 200,
-  visible: true,
+  visible: false,
   title: '限量周边 · 前200名专享',
   heading: '邀请好友一起测试大明身份',
   highlight: '前200名即可获得精美周边！',
@@ -231,9 +231,8 @@ Page({
     viewportHeight: 667,
     safeBottom: 0,
     started: false,
-    showBetaBenefitFloat: true,
+    showBetaBenefitFloat: false,
     assets: {
-      betaBenefitFloat: assetUrl('/assets/images/beta-benefit-float.png')
     },
     landing: landingView,
     limitedReward: limitedRewardView,
@@ -423,7 +422,7 @@ Page({
   },
 
   openLimitedReward() {
-    tt.navigateTo({ url: '/subpkg/beta-benefit/beta-benefit' })
+    // Douyin review builds do not expose the beta benefit flow.
   },
 
   closeBetaBenefitFloat() {

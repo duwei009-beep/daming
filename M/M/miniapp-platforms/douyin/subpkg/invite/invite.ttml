@@ -94,4 +94,3 @@
 
   <canvas type="2d" id="invitePosterCanvas" class="poster-canvas"></canvas>
 </view>
-<reward-claim-popup id="rewardClaimPopup" />

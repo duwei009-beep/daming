@@ -1,9 +1,0 @@
-{
-  "navigationStyle": "default",
-  "enablePullDownRefresh": false,
-  "disableScroll": true,
-  "usingComponents": {
-    "benefit-card-frame": "/subpkg/beta-benefit/components/card-frame/card-frame"
-  },
-  "navigationBarTitleText": "内测福利"
-}

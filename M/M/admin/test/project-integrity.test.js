@@ -476,7 +476,10 @@ test('standalone platform packages keep remote assets and data out of DevTools u
 
     for (const entry of remoteOnlyEntries) {
       assert.equal(packIgnore.has(entry), true, `${platform} package should ignore ${entry}`)
-      assert.ok(fs.existsSync(path.join(platformRoot, entry)), `${platform} package missing source copy ${entry}`)
+      const intentionallyRemoved = platform === 'douyin' && entry === 'subpkg/beta-benefit/assets'
+      if (!intentionallyRemoved) {
+        assert.ok(fs.existsSync(path.join(platformRoot, entry)), `${platform} package missing source copy ${entry}`)
+      }
     }
 
     const includedFiles = walk(platformRoot).filter(file => !isIgnoredByPackOptions(file))
@@ -525,8 +528,17 @@ test('platform packages can initialize when optional local data is excluded', ()
 
     const localDataSource = fs.readFileSync(path.join(platformRoot, 'utils', 'local-data.js'), 'utf8')
     assert.match(localDataSource, /try \{/)
-    assert.match(localDataSource, /require\('\.\.\/data\/quiz'\)/)
     assert.match(localDataSource, /fallbackQuizData/)
+    if (platform === 'douyin') {
+      assert.match(localDataSource, /require\('\.\/douyin-quiz-fallback'\)/)
+      const fallbackPath = path.join(platformRoot, 'utils', 'douyin-quiz-fallback.js')
+      delete require.cache[require.resolve(fallbackPath)]
+      const fallbackQuiz = require(fallbackPath)
+      assert.equal(fallbackQuiz.questions.length, 8)
+      assert.ok(fallbackQuiz.identityCards.length >= 8)
+    } else {
+      assert.match(localDataSource, /require\('\.\.\/data\/quiz'\)/)
+    }
   }
 })
 
@@ -556,6 +568,17 @@ test('douyin platform package uses native tabBar icons', () => {
 
 test('douyin platform package uses standard navigation layout compatibility', () => {
   const platformRoot = path.join(projectRoot, 'miniapp-platforms', 'douyin')
+  const appConfig = JSON.parse(fs.readFileSync(path.join(platformRoot, 'app.json'), 'utf8'))
+  const registeredPages = (appConfig.subPackages || []).flatMap(pkg => (
+    (pkg.pages || []).map(page => `${pkg.root}/${page}`)
+  ))
+  assert.equal(registeredPages.includes('subpkg/beta-benefit/beta-benefit'), false)
+  assert.equal(registeredPages.includes('subpkg/reward-claim/reward-claim'), false)
+  assert.equal(Object.hasOwn(appConfig.usingComponents || {}, 'reward-claim-popup'), false)
+  assert.equal(fs.existsSync(path.join(platformRoot, 'subpkg', 'beta-benefit')), false)
+  assert.equal(fs.existsSync(path.join(platformRoot, 'subpkg', 'reward-claim')), false)
+  assert.equal(fs.existsSync(path.join(platformRoot, 'components', 'reward-claim-popup')), false)
+
   const pageConfigFiles = walk(platformRoot, file => (
     path.extname(file) === '.json'
     && !['app.json', 'project.config.json'].includes(path.basename(file))
@@ -583,7 +606,17 @@ test('douyin platform package uses standard navigation layout compatibility', ()
   const quizMarkup = fs.readFileSync(path.join(platformRoot, 'pages', 'quiz', 'quiz.ttml'), 'utf8')
   assert.match(quizMarkup, /<scroll-view tt:else class="quiz-flow-scroll"/)
   assert.match(quizMarkup, /class="quiz-landing-bg"[^>]*mode="widthFix"/)
+  assert.doesNotMatch(quizMarkup, /beta-benefit-float/)
+  const rewardPopupMarkup = walk(platformRoot, file => path.extname(file) === '.ttml')
+    .filter(file => /<reward-claim-popup\b/.test(fs.readFileSync(file, 'utf8')))
+    .map(file => path.relative(platformRoot, file).replaceAll('\\', '/'))
+  assert.deepEqual(rewardPopupMarkup, [])
+  const quizSource = fs.readFileSync(path.join(platformRoot, 'pages', 'quiz', 'quiz.js'), 'utf8')
+  assert.match(quizSource, /showBetaBenefitFloat: false/)
+  assert.doesNotMatch(quizSource, /betaBenefitFloat/)
+  assert.doesNotMatch(quizSource, /tt\.navigateTo\(\{ url: '\/subpkg\/beta-benefit\/beta-benefit'/)
   const quizStyle = fs.readFileSync(path.join(platformRoot, 'pages', 'quiz', 'quiz.ttss'), 'utf8')
+  assert.doesNotMatch(quizStyle, /beta-benefit-float/)
   assert.doesNotMatch(quizStyle, /- 96rpx - var\(--safe-bottom/)
   assert.match(quizStyle, /\.quiz-flow-scroll/)
   assert.match(quizStyle, /var\(--flow-bottom-reserve-rpx, 172rpx\)/)

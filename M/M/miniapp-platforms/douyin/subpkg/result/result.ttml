@@ -155,4 +155,3 @@
   bind:save-cancel="cancelPosterSave"
   bind:save="savePoster"
 />
-<reward-claim-popup id="rewardClaimPopup" />

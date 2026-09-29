@@ -68,4 +68,3 @@
     <button tt:if="{{isLoggedIn}}" class="logout-button" bindtap="logout" hover-class="logout-active">退出登录</button>
   </view>
 </view>
-<reward-claim-popup />
