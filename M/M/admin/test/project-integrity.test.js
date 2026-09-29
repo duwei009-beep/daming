@@ -623,6 +623,21 @@ test('douyin platform package uses standard navigation layout compatibility', ()
   assert.match(quizStyle, /\.quiz-flow \{[\s\S]*?overflow: visible;/)
   assert.match(quizStyle, /\.quiz-page\.is-landing \.quiz-landing-bg \{[\s\S]*?top: -40rpx;[\s\S]*?height: auto;/)
 
+  const douyinLoginSource = fs.readFileSync(path.join(platformRoot, 'subpkg', 'login', 'login.js'), 'utf8')
+  assert.match(douyinLoginSource, /login-douyin-button\.png/)
+  assert.doesNotMatch(douyinLoginSource, /pageImages\.buttonImage \|\| config\.buttonImage/)
+  const douyinLoginButton = path.join(
+    projectRoot,
+    'admin',
+    'static',
+    'assets',
+    'images',
+    'login',
+    'login-douyin-button.png'
+  )
+  assert.ok(fs.existsSync(douyinLoginButton))
+  assert.ok(fs.statSync(douyinLoginButton).size <= 200 * 1024)
+
   const posterSource = fs.readFileSync(
     path.join(platformRoot, 'subpkg', 'components', 'identity-poster-popup', 'identity-poster-popup.js'),
     'utf8'

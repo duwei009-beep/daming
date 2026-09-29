@@ -858,6 +858,14 @@ const syncDouyinUserProfile = async (profile = {}) => {
 
 const transformDouyinLoginScript = content => {
   let next = content
+    .replace(
+      "const DEFAULT_LOGIN_BUTTON = '/uploads/static/assets/images/login/login-phone-button.png'",
+      "const DEFAULT_LOGIN_BUTTON = '/uploads/static/assets/images/login/login-douyin-button.png'"
+    )
+    .replace(
+      'buttonImage: pageImages.buttonImage || config.buttonImage || assetUrl(DEFAULT_LOGIN_BUTTON),',
+      'buttonImage: assetUrl(DEFAULT_LOGIN_BUTTON),'
+    )
   if (!/\n  getDouyinUserProfile,/.test(next)) {
     next = next.replace(
       '  getStoredProfile,\n',

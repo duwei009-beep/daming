@@ -15,7 +15,7 @@ const { commitPendingQuizResult } = require('../../services/pending-quiz-result'
 const QUIZ_AUTOSTART_KEY = 'ming_quiz_autostart'
 const DEFAULT_REDIRECT = '/pages/quiz/quiz'
 const DEFAULT_LOGIN_BACKGROUND = '/uploads/static/assets/images/login/login-page-bg.jpg'
-const DEFAULT_LOGIN_BUTTON = '/uploads/static/assets/images/login/login-phone-button.png'
+const DEFAULT_LOGIN_BUTTON = '/uploads/static/assets/images/login/login-douyin-button.png'
 const DEFAULT_LOGIN_LOGO = ''
 const TAB_PAGES = ['/pages/quiz/quiz', '/pages/atlas/atlas', '/pages/mine/mine']
 
@@ -84,7 +84,7 @@ Page({
         assets: {
           ...this.data.assets,
           backgroundImage: pageImages.backgroundImage || config.backgroundImage || assetUrl(DEFAULT_LOGIN_BACKGROUND),
-          buttonImage: pageImages.buttonImage || config.buttonImage || assetUrl(DEFAULT_LOGIN_BUTTON),
+          buttonImage: assetUrl(DEFAULT_LOGIN_BUTTON),
           logoImage: pageImages.logoImage || config.logoImage || assetUrl(DEFAULT_LOGIN_LOGO)
         }
       })
