@@ -1020,6 +1020,12 @@
               <label class="wide">说明文字<textarea v-model="activeAtlasDraft.sceneText" placeholder="填写“什么时候穿”板块下方说明"></textarea></label>
             </div>
 
+            <h4>AI 试穿素材</h4>
+            <div class="detail-grid atlas-editor-grid">
+              <label><span>启用本套服饰试穿</span><input type="checkbox" v-model="activeAtlasDraft.tryOn.enabled"></label>
+              <label>服饰类型<select v-model="activeAtlasDraft.tryOn.clothesType"><option value="Dress">整套 / 连衣裙</option><option value="Upper-body">上衣</option><option value="Lower-body">下装</option></select></label>
+              <image-upload-field v-model="activeAtlasDraft.tryOn.image" label="试穿专用服饰正面图（建议900×1200px，仅含单套服饰）" folder="tryon/garments" :upload-handler="uploadAdminFile"></image-upload-field>
+            </div>
             <div class="modal-actions">
               <button @click="saveAtlasDraft">保存图鉴</button>
               <button class="secondary" @click="closeAtlasEditor">取消</button>
@@ -1740,7 +1746,7 @@
   </div>
 
   <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
-  <script src="/admin/image-upload-guides.js?v=20260901-login-profile-release"></script>
-  <script src="/admin/app.js?v=20260901-login-profile-release"></script>
+  <script src="/admin/image-upload-guides.js?v=20261014-tryon"></script>
+  <script src="/admin/app.js?v=20261014-tryon"></script>
 </body>
 </html>

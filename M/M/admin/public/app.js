@@ -2179,6 +2179,11 @@ createApp({
       payload.portraitCaption = String(payload.portraitCaption || '').trim()
       payload.wearerText = String(payload.wearerText || '').trim()
       payload.sceneText = String(payload.sceneText || '').trim()
+      payload.tryOn = {
+        enabled: (payload.tryOn || {}).enabled === true,
+        image: String((payload.tryOn || {}).image || '').trim(),
+        clothesType: (payload.tryOn || {}).clothesType || 'Dress'
+      }
       payload.verticalLabel = String(payload.verticalLabel || '').trim()
       payload.primaryActionText = String(payload.primaryActionText || '').trim()
       payload.secondaryActionText = String(payload.secondaryActionText || '').trim()
@@ -2419,6 +2424,7 @@ createApp({
       draft.portraitCaption = String(draft.portraitCaption || '').trim()
       draft.wearerText = String(draft.wearerText || '').trim()
       draft.sceneText = String(draft.sceneText || '').trim()
+      draft.tryOn = { enabled: false, image: '', clothesType: 'Dress', ...(draft.tryOn || {}) }
       draft.basicInfo = normalizeAtlasDetailBasicInfo(draft.basicInfo)
       draft.effectGallery = ensureArray(draft.effectGallery).map(item => ({
         label: String((item || {}).label || ''),

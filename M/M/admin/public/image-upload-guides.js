@@ -237,6 +237,7 @@
 
   window.IMAGE_UPLOAD_GUIDES = G
   window.resolveImageUploadGuide = function ({ label = '', folder = '' } = {}) {
+    if (folder === 'tryon/garments') return guide('900 x 1200 px', '3:4', 'JPG / PNG', '完整正面平铺服饰，仅含单套服饰', '宽高均大于512、小于3000像素；无需上传人物展示图。', '建议单张不超过 2 MB')
     if (folder === 'atlas/filters' || folder === 'atlas/categories') return G.atlasFilter
     if (folder === 'mine/features') return G.featureIcon
     if (folder === 'mine/settings') return G.mineSettingsIcon

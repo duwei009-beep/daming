@@ -159,6 +159,18 @@ test('backend API, authorization, persistence and uploads', async (t) => {
     assert.equal(traversal.status, 403)
   })
 
+  await t.test('AI try-on reports disabled status and refuses uploads before service activation', async () => {
+    const { response, payload } = await jsonRequest(baseUrl, '/api/miniapp/tryon/config?costumeId=mamian')
+    assert.equal(response.status, 200)
+    assert.equal(payload.data.enabled, false)
+    assert.match(response.headers.get('cache-control'), /no-store/)
+    const upload = await jsonRequest(baseUrl, '/api/miniapp/tryon/jobs?costumeId=mamian', {
+      method: 'POST', body: Buffer.from('not-a-photo')
+    })
+    assert.equal(upload.response.status, 503)
+    assert.match(upload.payload.message, /准备中/)
+  })
+
   await t.test('public mini-program configuration endpoints', async () => {
     for (const requestPath of [
       '/api/miniapp/atlas-config',

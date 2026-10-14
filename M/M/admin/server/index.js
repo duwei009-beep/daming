@@ -13,6 +13,7 @@ const { BusinessStore } = require('./business-store')
 const { createCosStorage } = require('./cos-storage')
 const { optimizeImageBuffer } = require('./image-optimizer')
 const { loadServerEnv } = require('./env')
+const { TryOnService, resolveGarment } = require('./tryon-service')
 const { withPreferredAssetVariants, preferAssetVariant } = require('./asset-variants')
 const {
   code2Session: wechatCode2Session,
@@ -53,6 +54,17 @@ const KEEP_LOCAL_UPLOADS = process.env.COS_KEEP_LOCAL_BACKUP !== 'false'
 const adminSessions = new Map()
 const loginFailures = new Map()
 const cosStorage = createCosStorage(process.env)
+const tryOnService = new TryOnService({
+  cos: cosStorage,
+  dataFile: path.join(ROOT, 'data', 'tryon-jobs.json')
+})
+tryOnService.ready.catch(() => console.error('试穿任务记录读取失败'))
+const tryOnCleanup = setInterval(() => {
+  if (tryOnService.storage.enabled) {
+    tryOnService.clean().then(() => tryOnService.drain()).catch(() => console.error('试穿照片清理失败'))
+  }
+}, 5 * 60 * 1000)
+tryOnCleanup.unref()
 
 const store = new ConfigStore({
   dataFile: DATA_FILE,
@@ -1150,6 +1162,49 @@ const globalDetailPageImages = (config = {}) => {
 
 const handleMiniappApi = async ({ request, response, url }) => {
   const config = await store.read()
+
+  if (url.pathname.startsWith('/api/miniapp/tryon/')) {
+    const costumeId = String(url.searchParams.get('costumeId') || '').slice(0, 120)
+    const garment = resolveGarment(config, costumeId, cosStorage.publicBaseUrl)
+    const privateHeaders = { 'Cache-Control': 'private, no-store' }
+    if (request.method === 'GET' && url.pathname === '/api/miniapp/tryon/config') {
+      const enabled = tryOnService.enabled && Boolean(garment)
+      sendJson(response, { code: 0, data: {
+        enabled, message: enabled ? '' : !tryOnService.enabled
+          ? '试穿服务准备中，请稍后再来' : '这套服饰的试穿素材还在准备中'
+      } }, 200, privateHeaders)
+      return true
+    }
+    if (request.method === 'POST' && url.pathname === '/api/miniapp/tryon/jobs') {
+      if (!tryOnService.enabled) throw new HttpError(503, '试穿服务准备中，请稍后再来')
+      if (!garment) throw new HttpError(400, '这套服饰的试穿素材还在准备中')
+      if (request.headers['x-tryon-consent'] !== 'true') throw new HttpError(400, '请确认照片使用授权')
+      const platform = request.headers['x-miniapp-platform']
+      if (!['wechat', 'douyin'].includes(platform)) throw new HttpError(400, '平台参数无效')
+      const loginCode = String(request.headers['x-tryon-login-code'] || '')
+      if (!loginCode || loginCode.length > 512) throw new HttpError(401, '请重新登录后再试')
+      let session
+      try {
+        session = await (platform === 'douyin' ? douyinCode2Session : wechatCode2Session)({
+          ...(platform === 'douyin' ? getDouyinCredentials(config) : getWechatCredentials(config)), loginCode
+        })
+      } catch (error) { throw new HttpError(401, '平台登录验证失败，请重新进入小程序') }
+      const bytes = await readBody(request, 5 * 1024 * 1024)
+      const job = await tryOnService.create({
+        owner: `${platform}:${session.openid}`, costumeId, garment, bytes, consent: true
+      })
+      sendJson(response, { code: 0, data: job }, 202, privateHeaders)
+      return true
+    }
+    const match = url.pathname.match(/^\/api\/miniapp\/tryon\/jobs\/([a-f0-9-]{36})$/)
+    if (match && ['GET', 'DELETE'].includes(request.method)) {
+      const token = String(request.headers['x-tryon-token'] || '')
+      const result = request.method === 'GET'
+        ? await tryOnService.get(match[1], token) : await tryOnService.remove(match[1], token)
+      sendJson(response, { code: 0, data: result }, 200, privateHeaders)
+      return true
+    }
+  }
 
   if (request.method === 'POST' && url.pathname === '/api/miniapp/analytics/events') {
     const payload = await readJson(request)

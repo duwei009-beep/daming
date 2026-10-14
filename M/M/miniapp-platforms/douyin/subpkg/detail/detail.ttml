@@ -6,7 +6,7 @@
     <text class="nav-title">图鉴详情</text>
   </view>
 
-  <scroll-view class="detail-scroll" scroll-y enhanced show-scrollbar="{{false}}">
+  <scroll-view class="detail-scroll" scroll-y="{{!tryOnOpen}}" enhanced show-scrollbar="{{false}}">
     <view class="detail-content">
       <view class="hero-card soft-card">
         <image tt:if="{{pageImages.topFrameBg}}" class="hero-card-bg" src="{{pageImages.topFrameBg}}" mode="scaleToFill"></image>
@@ -37,24 +37,6 @@
         </view>
       </view>
 
-      <view tt:if="{{structureParts.length}}" class="composition-panel soft-card">
-        <view class="section-heading">
-          <text class="heading-diamond">◆</text>
-          <text>组成</text>
-        </view>
-        <scroll-view class="composition-scroll" scroll-x enhanced show-scrollbar="{{false}}">
-          <view class="composition-row">
-            <view class="composition-item" tt:for="{{structureParts}}" tt:key="name">
-              <view class="composition-image-wrap" data-image="{{item.image}}" bindtap="previewImage">
-                <image tt:if="{{item.image}}" class="composition-image" src="{{item.image}}" mode="aspectFit" lazy-load="{{true}}"></image>
-                <text tt:else class="composition-placeholder">{{item.icon}}</text>
-              </view>
-              <text class="composition-name">{{item.name}}</text>
-            </view>
-          </view>
-        </scroll-view>
-      </view>
-
       <view class="usage-grid">
         <view class="usage-card soft-card">
           <image tt:if="{{pageImages.wearerCardBg}}" class="usage-card-bg" src="{{pageImages.wearerCardBg}}" mode="scaleToFill" lazy-load="{{true}}"></image>
@@ -82,18 +64,83 @@
           <text class="usage-watermark scene">礼</text>
         </view>
       </view>
+      <view class="tryon-invitation"><text>让图鉴里的华服，穿在你身上</text></view>
+      <view tt:if="{{structureParts.length}}" class="composition-panel soft-card">
+        <view class="section-heading"><text class="heading-diamond">◆</text><text>服饰组成</text></view>
+        <scroll-view class="composition-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+          <view class="composition-row">
+            <view class="composition-item" tt:for="{{structureParts}}" tt:key="name">
+              <view class="composition-image-wrap" data-image="{{item.image}}" bindtap="previewImage">
+                <image tt:if="{{item.image}}" class="composition-image" src="{{item.image}}" mode="aspectFit" lazy-load="{{true}}"></image>
+                <text tt:else class="composition-placeholder">{{item.icon}}</text>
+              </view>
+              <text class="composition-name">{{item.name}}</text>
+            </view>
+          </view>
+        </scroll-view>
+      </view>
     </view>
   </scroll-view>
 
   <view class="detail-actions">
-    <view class="bottom-action {{favorite ? 'active' : ''}}" bindtap="toggleFavorite">
+    <button class="bottom-action {{favorite ? 'active' : ''}}" bindtap="toggleFavorite" aria-label="收藏服饰">
       <text class="bottom-action-icon">{{favorite ? '★' : '☆'}}</text>
-      <text class="bottom-action-text">{{favorite ? '已收藏' : secondaryActionText}}</text>
-    </view>
+      <text class="bottom-action-text">{{favorite ? '已收藏' : '收藏'}}</text>
+    </button>
     <view class="action-divider"></view>
     <button class="bottom-action share-action" open-type="share">
       <text class="bottom-action-icon">↗</text>
-      <text class="bottom-action-text">分享图鉴</text>
+      <text class="bottom-action-text">分享</text>
     </button>
+    <button class="tryon-primary detail-tryon-button" bindtap="openTryOn"><text class="tryon-sparkle">✦</text><text>AI 试穿</text></button>
+  </view>
+
+  <view tt:if="{{tryOnOpen}}" class="tryon-overlay" bindtap="closeTryOn" catchtouchmove="stopTryOnTap">
+    <view class="tryon-sheet" catchtap="stopTryOnTap">
+      <image tt:if="{{pageImages.pageBg}}" class="tryon-sheet-texture" src="{{pageImages.pageBg}}" mode="aspectFill"></image>
+      <view class="tryon-sheet-handle"></view>
+      <button class="tryon-close" bindtap="closeTryOn" aria-label="关闭试穿">×</button>
+      <scroll-view class="tryon-sheet-scroll" scroll-y show-scrollbar="{{false}}">
+        <view class="tryon-sheet-content">
+          <text class="tryon-heading">{{tryOnResult ? '你的华服试穿照' : '试穿这套华服'}}</text>
+          <text class="tryon-subheading">{{tryOnResult ? 'AI 生成 · 仅供穿搭效果参考' : '上传一张照片，看看你的古装模样'}}</text>
+          <view class="tryon-garment">
+            <image class="tryon-garment-image" src="{{heroImage}}" mode="aspectFit"></image>
+            <view class="tryon-garment-copy"><text class="tryon-garment-title">{{topSection.title}}</text><text class="tryon-garment-tag">当前试穿</text></view>
+          </view>
+          <view tt:if="{{tryOnResult}}" class="tryon-result-wrap" bindtap="previewTryOn">
+            <image class="tryon-result-image" src="{{tryOnComparing ? tryOnPhoto : tryOnResult}}" mode="widthFix"></image>
+            <text class="tryon-result-label">{{tryOnComparing ? '原始照片' : 'AI 生成'}}</text>
+          </view>
+          <view tt:else class="tryon-upload {{tryOnPhoto ? 'has-photo' : ''}}" bindtap="chooseTryOnPhoto" aria-role="button" aria-label="选择试穿照片">
+            <image tt:if="{{tryOnPhoto}}" class="tryon-photo-preview" src="{{tryOnPhoto}}" mode="aspectFit"></image>
+            <block tt:else>
+              <text class="tryon-upload-icon">＋</text>
+              <text class="tryon-upload-title">上传你的照片</text>
+              <text class="tryon-upload-note">正面、清晰的单人照，完整露出试穿部位</text>
+            </block>
+            <text tt:if="{{tryOnPhoto && !tryOnBusy}}" class="tryon-replace">重新选择照片</text>
+          </view>
+          <view tt:if="{{!tryOnPhoto}}" class="tryon-photo-tips"><text>正面入镜</text><text>光线充足</text><text>身体无遮挡</text></view>
+          <view tt:if="{{tryOnBusy}}" class="tryon-progress"><view class="tryon-spinner"></view><text>{{tryOnStatus}}</text><text class="tryon-progress-note">可以暂时关闭，稍后回来查看</text></view>
+          <text tt:if="{{tryOnConfigLoading}}" class="tryon-notice">正在连接试穿服务…</text>
+          <text tt:elif="{{!tryOnEnabled}}" class="tryon-notice">{{tryOnMessage}}</text>
+          <text tt:if="{{tryOnError}}" class="tryon-error">{{tryOnError}}</text>
+          <view tt:if="{{tryOnPhoto && !tryOnResult}}" class="tryon-consent" bindtap="toggleTryOnConsent" aria-role="checkbox" aria-checked="{{tryOnConsent}}">
+            <text class="tryon-checkbox {{tryOnConsent ? 'checked' : ''}}">{{tryOnConsent ? '✓' : ''}}</text>
+            <text>我有权使用此照片，并同意发送至腾讯云用于本次 AI 试穿。原照处理后删除，结果保留24小时。</text>
+          </view>
+          <view tt:if="{{tryOnResult}}" class="tryon-result-actions">
+            <button class="tryon-secondary" bindtap="toggleTryOnCompare">{{tryOnComparing ? '查看试穿' : '对比原图'}}</button>
+            <button class="tryon-primary" bindtap="saveTryOnResult" loading="{{tryOnSaving}}" disabled="{{tryOnSaving}}">保存试穿图</button>
+          </view>
+          <button tt:elif="{{tryOnPhoto}}" class="tryon-primary tryon-generate" bindtap="generateTryOn" disabled="{{tryOnBusy || !tryOnEnabled || tryOnConfigLoading}}" loading="{{tryOnBusy}}">{{tryOnBusy ? '生成中' : '生成试穿照'}}</button>
+          <button tt:else class="tryon-primary tryon-generate" bindtap="chooseTryOnPhoto">选择照片</button>
+          <button tt:if="{{tryOnError && tryOnPhoto && !tryOnBusy && !tryOnResult}}" class="tryon-text-button" bindtap="checkTryOnResult">查询已提交的结果</button>
+          <button tt:if="{{tryOnPhoto && !tryOnBusy}}" class="tryon-text-button" bindtap="deleteTryOnResult">{{tryOnResult ? '删除本次照片与结果' : '移除照片'}}</button>
+          <text class="tryon-privacy">照片仅用于本次试穿 · 私密存储</text>
+        </view>
+      </scroll-view>
+    </view>
   </view>
 </view>

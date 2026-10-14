@@ -5,6 +5,7 @@ const { isFavorite, saveFavorite, removeFavorite } = require('../../utils/favori
 const { loadDetailConfig } = require('../services/detail-config')
 const { createEventId, trackEvent } = require('../../services/analytics')
 const { getDeviceLayout } = require('../../utils/layout')
+const { loadTryOnConfig, createTryOn, getTryOn, deleteTryOn } = require('../services/tryon')
 
 const DEFAULT_PAGE_IMAGES = {
   pageBg: assetUrl('/subpkg/assets/images/detail/detail-page-bg-v2.jpg'),
@@ -141,7 +142,7 @@ const buildTopSection = (costume, override = {}) => {
     description: hasOwn(override, 'description')
       ? cleanText(override.description)
       : cleanText(config.description || detail.description || costume.slogan || costume.shortIntro),
-    imageMode: cleanText(config.imageMode) || 'aspectFill',
+    imageMode: cleanText(config.imageMode) || 'aspectFit',
     images
   })
 }
@@ -527,7 +528,7 @@ Page({
       subtitle: '',
       tags: [],
       description: '',
-      imageMode: 'aspectFill',
+      imageMode: 'aspectFit',
       images: []
     },
     pageImages: buildPageImages(),
@@ -553,7 +554,172 @@ Page({
     verticalLabel: '复原效果图',
     sealText: '图鉴',
     primaryActionText: '查看完整溯源',
-    secondaryActionText: '收藏图鉴'
+    secondaryActionText: '收藏图鉴',
+    tryOnOpen: false,
+    tryOnEnabled: false,
+    tryOnConfigLoading: false,
+    tryOnPhoto: '',
+    tryOnConsent: false,
+    tryOnBusy: false,
+    tryOnStatus: '',
+    tryOnMessage: '',
+    tryOnError: '',
+    tryOnResult: '',
+    tryOnSaving: false,
+    tryOnComparing: false
+  },
+
+  onHide() {
+    this.tryOnHidden = true
+    clearTimeout(this.tryOnTimer)
+  },
+
+  onShow() {
+    this.tryOnHidden = false
+    this.tryOnDisposed = false
+    if (this.tryOnJob && this.data.tryOnBusy) this.pollTryOn()
+  },
+
+  onUnload() {
+    this.tryOnDisposed = true
+    clearTimeout(this.tryOnTimer)
+  },
+
+  async openTryOn() {
+    this.setData({ tryOnOpen: true, tryOnConfigLoading: true, tryOnError: '' })
+    if (this.tryOnJob && this.data.tryOnBusy) this.pollTryOn()
+    try {
+      const config = await loadTryOnConfig(this.data.costumeId)
+      if (!this.tryOnDisposed) this.setData({ tryOnEnabled: config.enabled === true, tryOnMessage: config.message || '' })
+    } catch (error) {
+      if (!this.tryOnDisposed) this.setData({ tryOnEnabled: false, tryOnMessage: '试穿服务暂不可用，请稍后再试' })
+    } finally {
+      if (!this.tryOnDisposed) this.setData({ tryOnConfigLoading: false })
+    }
+  },
+
+  closeTryOn() {
+    this.setData({ tryOnOpen: false })
+  },
+
+  stopTryOnTap() {},
+
+  chooseTryOnPhoto() {
+    if (this.data.tryOnBusy) return
+    wx.chooseImage({
+      count: 1, sizeType: ['compressed'], sourceType: ['album', 'camera'],
+      success: result => {
+        const filePath = (result.tempFilePaths || [])[0]
+        if (!filePath) return
+        wx.getImageInfo({
+          src: filePath,
+          success: async info => {
+            if (info.width <= 512 || info.height <= 512) {
+              this.setData({ tryOnError: '照片太小，请选择清晰的正面单人照' })
+              return
+            }
+            if (this.tryOnJob) {
+              try { await deleteTryOn(this.tryOnJob) } catch (error) {
+                this.setData({ tryOnError: '上一张试穿图未删除，请稍后重试' })
+                return
+              }
+            }
+            this.tryOnJob = null
+            this.setData({ tryOnPhoto: filePath, tryOnResult: '', tryOnConsent: false, tryOnComparing: false, tryOnError: '', tryOnStatus: '' })
+          },
+          fail: () => this.setData({ tryOnError: '照片无法读取，请重新选择' })
+        })
+      },
+      fail: error => {
+        if (!/cancel/i.test(error.errMsg || '')) this.setData({ tryOnError: '无法打开相册，请检查相册或相机权限' })
+      }
+    })
+  },
+
+  toggleTryOnConsent() {
+    if (!this.data.tryOnBusy) this.setData({ tryOnConsent: !this.data.tryOnConsent })
+  },
+
+  async generateTryOn() {
+    if (this.data.tryOnBusy || !this.data.tryOnEnabled) return
+    if (!this.data.tryOnPhoto) { this.chooseTryOnPhoto(); return }
+    if (!this.data.tryOnConsent) { this.setData({ tryOnError: '请先确认照片使用授权' }); return }
+    this.setData({ tryOnBusy: true, tryOnError: '', tryOnStatus: '照片上传中' })
+    try {
+      if (this.tryOnJob) await deleteTryOn(this.tryOnJob)
+      this.tryOnJob = await createTryOn({ costumeId: this.data.costumeId, photoPath: this.data.tryOnPhoto, consent: true })
+      if (this.tryOnDisposed) return
+      this.tryOnStartedAt = Date.now()
+      this.setData({ tryOnResult: '', tryOnStatus: '正在为你试穿' })
+      this.pollTryOn()
+    } catch (error) {
+      if (!this.tryOnDisposed) this.setData({ tryOnBusy: false, tryOnError: error.message || '试穿提交失败，请重试', tryOnStatus: '' })
+    }
+  },
+
+  async pollTryOn() {
+    clearTimeout(this.tryOnTimer)
+    if (!this.tryOnJob || this.tryOnDisposed || this.tryOnHidden || this.tryOnPolling) return
+    this.tryOnPolling = true
+    try {
+      const result = await getTryOn(this.tryOnJob)
+      if (this.tryOnDisposed) return
+      if (result.status === 'succeeded') {
+        this.setData({ tryOnBusy: false, tryOnResult: result.resultUrl, tryOnStatus: '', tryOnError: '' })
+        return
+      }
+      if (['failed', 'expired'].includes(result.status)) throw new Error(result.error || '试穿失败，请重新生成')
+      this.setData({ tryOnStatus: result.status === 'queued' ? '正在排队，请稍候' : '正在为你试穿' })
+    } catch (error) {
+      this.setData({ tryOnBusy: false, tryOnError: error.message || '无法查询试穿进度', tryOnStatus: '' })
+      return
+    } finally { this.tryOnPolling = false }
+    if (Date.now() - (this.tryOnStartedAt || Date.now()) > 10 * 60 * 1000) {
+      this.setData({ tryOnBusy: false, tryOnError: '生成等待较久，请点击查询结果', tryOnStatus: '' })
+      return
+    }
+    if (!this.tryOnHidden) this.tryOnTimer = setTimeout(() => this.pollTryOn(), 3000)
+  },
+
+  checkTryOnResult() {
+    if (this.tryOnJob) {
+      this.tryOnStartedAt = Date.now()
+      this.setData({ tryOnBusy: true, tryOnError: '' })
+      this.pollTryOn()
+    }
+  },
+
+  toggleTryOnCompare() {
+    this.setData({ tryOnComparing: !this.data.tryOnComparing })
+  },
+
+  previewTryOn() {
+    if (this.data.tryOnResult) wx.previewImage({ current: this.data.tryOnResult, urls: [this.data.tryOnResult] })
+  },
+
+  async deleteTryOnResult() {
+    if (this.data.tryOnBusy) return
+    try {
+      if (this.tryOnJob) await deleteTryOn(this.tryOnJob)
+      this.tryOnJob = null
+      this.setData({ tryOnPhoto: '', tryOnResult: '', tryOnConsent: false, tryOnComparing: false, tryOnError: '' })
+    } catch (error) { this.setData({ tryOnError: '删除失败，请稍后重试' }) }
+  },
+
+  async saveTryOnResult() {
+    if (!this.tryOnJob || this.data.tryOnSaving) return
+    this.setData({ tryOnSaving: true, tryOnError: '' })
+    try {
+      const result = await getTryOn(this.tryOnJob)
+      if (!result.resultUrl) throw new Error('试穿结果不可用')
+      const download = await new Promise((resolve, reject) => wx.downloadFile({ url: result.resultUrl, success: resolve, fail: reject }))
+      if (download.statusCode !== 200) throw new Error('下载失败')
+      await new Promise((resolve, reject) => wx.saveImageToPhotosAlbum({ filePath: download.tempFilePath, success: resolve, fail: reject }))
+      wx.showToast({ title: '已保存到相册', icon: 'success' })
+    } catch (error) {
+      this.setData({ tryOnError: /auth|deny|permission/i.test(error.errMsg || '')
+        ? '保存需要相册权限，请在小程序设置中开启' : '保存失败，请稍后重试' })
+    } finally { this.setData({ tryOnSaving: false }) }
   },
 
   onResize() {

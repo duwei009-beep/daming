@@ -158,7 +158,7 @@ test('atlas detail hero image defaults to filling the hero frame', () => {
   )
 
   assert.match(markup, /class="hero-image"[\s\S]*mode="\{\{topSection\.imageMode\}\}"/)
-  assert.match(pageScript, /imageMode: cleanText\(config\.imageMode\) \|\| 'aspectFill'/)
+  assert.match(pageScript, /imageMode: cleanText\(config\.imageMode\) \|\| 'aspectFit'/)
   assert.match(styles, /\.hero-image-wrap\s*\{[\s\S]*padding: 0;/)
   assert.match(styles, /\.hero-image\s*\{[\s\S]*object-fit: cover;/)
   assert.match(adminScript, /imageMode: 'aspectFill'/)

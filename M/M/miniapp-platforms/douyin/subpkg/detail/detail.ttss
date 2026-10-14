@@ -3,7 +3,7 @@
   min-height: var(--viewport-height, 100vh);
   overflow-x: hidden;
   color: #3b2216;
-  background: #fbf7ef;
+  background: #fbf0df;
   font-family: "MingWenKai", "Kaiti SC", "STKaiti", "KaiTi", "Source Han Serif SC", "Noto Serif SC", serif;
 }
 
@@ -70,7 +70,7 @@
 .detail-content {
   box-sizing: border-box;
   width: 100%;
-  padding: 16rpx 18rpx calc(138rpx + var(--safe-bottom-rpx, 0rpx));
+  padding: 16rpx 24rpx calc(150rpx + var(--safe-bottom-rpx, 0rpx));
 }
 
 .soft-card {
@@ -85,9 +85,9 @@
 
 .hero-card {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 184rpx;
+  grid-template-columns: minmax(0, 1fr) 164rpx;
   width: 100%;
-  height: 718rpx;
+  height: 690rpx;
   padding: 22rpx;
   background: transparent;
 }
@@ -436,12 +436,13 @@
   z-index: 20;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 1rpx minmax(0, 1fr);
+  grid-template-columns: 92rpx 1rpx 92rpx minmax(0, 1fr);
+  gap: 20rpx;
   align-items: center;
   width: 100%;
   max-width: var(--page-max-width, 100%);
   min-height: calc(112rpx + var(--safe-bottom-rpx, 0rpx));
-  padding: 0 42rpx var(--safe-bottom-rpx, 0rpx);
+  padding: 12rpx 26rpx calc(12rpx + var(--safe-bottom-rpx, 0rpx));
   background: rgba(255, 252, 247, 0.97);
   border-top: 1rpx solid rgba(179, 127, 65, 0.2);
   box-shadow: 0 -8rpx 22rpx rgba(84, 47, 24, 0.08);
@@ -452,9 +453,10 @@
   position: relative;
   box-sizing: border-box;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 18rpx;
+  gap: 6rpx;
   width: 100%;
   height: 104rpx;
   margin: 0;
@@ -479,9 +481,9 @@
 
 .bottom-action-text {
   color: #3e2518;
-  font-size: 31rpx;
+  font-size: 24rpx;
   font-weight: 800;
-  letter-spacing: 3rpx;
+  letter-spacing: 0;
 }
 
 .bottom-action.active .bottom-action-icon,
@@ -493,6 +495,58 @@
   width: 1rpx;
   height: 52rpx;
   background: rgba(180, 126, 59, 0.34);
+}
+
+.tryon-invitation { display: flex; justify-content: center; align-items: center; gap: 18rpx; padding: 22rpx 0; color: #81512d; font-size: 23rpx; }
+.tryon-invitation::before, .tryon-invitation::after { content: ""; width: 48rpx; height: 1rpx; background: #cda566; }
+.tryon-primary { display: flex; align-items: center; justify-content: center; gap: 16rpx; width: 100%; min-width: 0; height: 88rpx; margin: 0; padding: 0 22rpx; box-sizing: border-box; border: 0; border-radius: 14rpx; background: #ab211b; color: #fff7e9; font-family: inherit; font-size: 32rpx; font-weight: 700; line-height: 1.3; letter-spacing: 0; }
+.tryon-primary::after, .tryon-secondary::after, .tryon-close::after, .tryon-text-button::after { border: 0; }
+.tryon-primary[disabled] { background: #c7a58f; color: #fff7e9; }
+.tryon-sparkle { font-size: 40rpx; }
+.tryon-overlay { position: fixed; z-index: 100; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: rgba(22, 15, 9, 0.64); }
+.tryon-sheet { position: relative; box-sizing: border-box; width: 100%; max-width: var(--page-max-width, 640px); padding-top: 44rpx; border-radius: 34rpx 34rpx 0 0; overflow: hidden; background: #fff5e4; color: #3b2216; }
+.tryon-sheet-texture { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.55; pointer-events: none; }
+.tryon-sheet-handle { position: absolute; z-index: 1; top: 18rpx; left: 50%; width: 66rpx; height: 7rpx; transform: translateX(-50%); border-radius: 7rpx; background: #c4b6a6; }
+.tryon-close { position: absolute; z-index: 4; top: 24rpx; right: 18rpx; display: flex; justify-content: center; align-items: center; width: 72rpx; height: 72rpx; margin: 0; padding: 0; border: 0; background: transparent; color: #28170f; font-size: 52rpx; line-height: 1; }
+.tryon-sheet-scroll { position: relative; z-index: 1; max-height: calc(var(--viewport-height, 100vh) - 100px); height: calc(var(--viewport-height, 100vh) * 0.77); }
+.tryon-sheet-content { padding: 20rpx 28rpx calc(32rpx + var(--safe-bottom-rpx, 0rpx)); box-sizing: border-box; }
+.tryon-heading { display: block; padding: 0 56rpx; text-align: center; font-size: 42rpx; font-weight: 800; line-height: 1.35; overflow-wrap: break-word; }
+.tryon-subheading { display: block; margin: 12rpx 0 24rpx; text-align: center; color: #7e604c; font-size: 25rpx; line-height: 1.6; }
+.tryon-garment { display: flex; align-items: center; gap: 28rpx; min-height: 138rpx; padding: 10rpx 20rpx; border: 1rpx solid #dfb87c; border-radius: 12rpx; box-sizing: border-box; }
+.tryon-garment-image { display: block; flex: 0 0 126rpx; width: 126rpx; height: 126rpx; border-radius: 10rpx; background: #f6e8d2; }
+.tryon-garment-copy { flex: 1; min-width: 0; }
+.tryon-garment-title { display: block; font-size: 30rpx; line-height: 1.4; overflow-wrap: break-word; }
+.tryon-garment-tag { display: inline-block; margin-top: 8rpx; padding: 2rpx 16rpx; border-radius: 20rpx; color: #953b20; background: #f4cfaa; font-size: 22rpx; }
+.tryon-upload { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; height: 248rpx; margin-top: 20rpx; padding: 18rpx; border: 2rpx dashed #cc934e; border-radius: 12rpx; background: rgba(255, 253, 247, 0.55); }
+.tryon-upload-icon { display: flex; align-items: center; justify-content: center; width: 68rpx; height: 62rpx; margin-bottom: 12rpx; border: 4rpx solid #c69955; border-radius: 10rpx; color: #c69955; font-size: 54rpx; line-height: 1; }
+.tryon-upload-title { font-size: 32rpx; font-weight: 700; }
+.tryon-upload-note { display: block; margin-top: 10rpx; text-align: center; color: #7f6b59; font-size: 22rpx; line-height: 1.5; }
+.tryon-upload.has-photo { height: 380rpx; padding: 10rpx 10rpx 48rpx; }
+.tryon-photo-preview { width: 100%; height: 100%; }
+.tryon-replace { position: absolute; bottom: 12rpx; color: #995122; font-size: 24rpx; }
+.tryon-photo-tips { display: flex; justify-content: space-around; gap: 12rpx; padding: 24rpx 0; font-size: 24rpx; color: #8c6b46; }
+.tryon-consent { display: flex; align-items: flex-start; gap: 12rpx; padding: 22rpx 0; font-size: 22rpx; line-height: 1.6; color: #7d6554; }
+.tryon-checkbox { flex: 0 0 30rpx; width: 30rpx; height: 30rpx; margin-top: 2rpx; border: 2rpx solid #b58952; border-radius: 6rpx; color: #fff; text-align: center; line-height: 30rpx; }
+.tryon-checkbox.checked { background: #ab211b; border-color: #ab211b; }
+.tryon-notice, .tryon-error { display: block; margin: 18rpx 0; text-align: center; font-size: 24rpx; line-height: 1.6; }
+.tryon-notice { color: #8d6c46; }
+.tryon-error { color: #ad2a22; }
+.tryon-generate { margin-top: 10rpx; }
+.tryon-privacy { display: block; padding-top: 18rpx; color: #8b7763; font-size: 22rpx; text-align: center; line-height: 1.5; }
+.tryon-progress { display: flex; flex-direction: column; align-items: center; gap: 14rpx; padding: 26rpx 0; color: #8d4525; font-size: 27rpx; }
+.tryon-progress-note { font-size: 22rpx; color: #8b7763; }
+.tryon-spinner { width: 34rpx; height: 34rpx; border: 3rpx solid #ead7ba; border-top-color: #a72a1e; border-radius: 50%; animation: tryon-spin 1s linear infinite; }
+@keyframes tryon-spin { to { transform: rotate(360deg); } }
+.tryon-result-wrap { position: relative; margin-top: 20rpx; }
+.tryon-result-image { display: block; width: 100%; min-height: 240rpx; border-radius: 12rpx; }
+.tryon-result-label { position: absolute; bottom: 16rpx; right: 16rpx; padding: 6rpx 14rpx; border-radius: 6rpx; color: #fff; background: rgba(44, 24, 13, 0.7); font-size: 22rpx; }
+.tryon-result-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 18rpx; margin-top: 22rpx; }
+.tryon-secondary { display: flex; align-items: center; justify-content: center; width: 100%; height: 88rpx; margin: 0; padding: 0 10rpx; border: 1rpx solid #c59c64; border-radius: 12rpx; color: #74431f; background: transparent; font-family: inherit; font-size: 28rpx; line-height: 1.3; }
+.tryon-text-button { margin: 12rpx auto 0; padding: 12rpx 0; border: 0; color: #8c4a2b; background: transparent; font-size: 24rpx; line-height: 1.5; }
+
+@media screen and (max-height: 700px) {
+  .tryon-sheet-scroll { height: calc(var(--viewport-height, 100vh) - 90px); }
+  .tryon-heading { font-size: 36rpx; }
 }
 
 @media screen and (max-width: 340px) {

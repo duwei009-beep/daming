@@ -794,6 +794,49 @@ test('detail page loads backend-created atlas detail by requested id', async () 
   }
 })
 
+test('detail AI try-on requires consent and shows the generated result', async () => {
+  const originalRequest = wx.request
+  const originalFileSystem = wx.getFileSystemManager
+  const submitted = []
+  wx.getFileSystemManager = () => ({ readFile: options => options.success({ data: new ArrayBuffer(32) }) })
+  wx.request = options => {
+    if (!options.url.includes('/tryon/')) return originalRequest(options)
+    let data
+    if (options.url.includes('/config?')) data = { enabled: true }
+    else if (options.method === 'POST') {
+      submitted.push(options)
+      data = { id: 'test-job', token: 'private-token', status: 'queued' }
+    } else data = { status: 'succeeded', resultUrl: 'https://private.example/result.jpg?signature=test' }
+    options.success({ statusCode: 200, data: { code: 0, data } })
+  }
+  try {
+    requireFresh(path.join(projectRoot, 'subpkg', 'detail', 'detail.js'))
+    const page = makePageInstance(pageDefinition)
+    page.setData({ costumeId: 'mamian', tryOnPhoto: '/tmp/portrait.jpg' })
+    await page.openTryOn()
+    await page.generateTryOn()
+    assert.equal(submitted.length, 0)
+    assert.match(page.data.tryOnError, /授权/)
+    page.toggleTryOnConsent()
+    await page.generateTryOn()
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(submitted.length, 1)
+    assert.equal(submitted[0].header['x-miniapp-platform'], 'wechat')
+    assert.equal(submitted[0].header['x-tryon-consent'], 'true')
+    assert.equal(page.data.tryOnBusy, false)
+    assert.match(page.data.tryOnResult, /private\.example/)
+    page.toggleTryOnCompare()
+    assert.equal(page.data.tryOnComparing, true)
+    await page.deleteTryOnResult()
+    assert.equal(page.data.tryOnResult, '')
+    assert.equal(page.data.tryOnPhoto, '')
+    page.onUnload()
+  } finally {
+    wx.request = originalRequest
+    wx.getFileSystemManager = originalFileSystem
+  }
+})
+
 test('quiz scoring closes the loop from every answer path to a configured result identity', () => {
   const localQuiz = requireFresh(path.join(projectRoot, 'data', 'quiz.js'))
   const adminConfig = JSON.parse(fs.readFileSync(path.join(projectRoot, 'admin', 'data', 'config.json'), 'utf8'))

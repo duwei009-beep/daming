@@ -16,6 +16,7 @@ const checks = [
   ['登录页背景', '/uploads/static/assets/images/login/login-page-bg.jpg', 'HEAD'],
   ['登录页按钮', '/uploads/static/assets/images/login/login-phone-button.png', 'HEAD'],
   ['抖音登录页按钮', '/uploads/static/assets/images/login/login-douyin-button.png', 'HEAD'],
+  ['AI试穿状态', '/api/miniapp/tryon/config?costumeId=mamian', 'GET'],
   ['周边弹窗背景', '/uploads/static/assets/images/reward/reward-popup-bg.png', 'HEAD']
 ]
 
