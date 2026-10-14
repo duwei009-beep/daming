@@ -435,9 +435,7 @@
   right: auto;
   z-index: 20;
   box-sizing: border-box;
-  display: grid;
-  grid-template-columns: 92rpx 1rpx 92rpx minmax(0, 1fr);
-  gap: 20rpx;
+  display: flex;
   align-items: center;
   width: 100%;
   max-width: var(--page-max-width, 100%);
@@ -453,14 +451,18 @@
   position: relative;
   box-sizing: border-box;
   display: flex;
+  flex: 0 0 112rpx;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 6rpx;
-  width: 100%;
+  width: 112rpx;
+  min-width: 0 !important;
+  max-width: 112rpx;
   height: 104rpx;
   margin: 0;
   padding: 0;
+  overflow: hidden;
   color: #5a341f;
   background: transparent;
   border: 0;
@@ -492,9 +494,21 @@
 }
 
 .action-divider {
+  flex: 0 0 1rpx;
   width: 1rpx;
   height: 52rpx;
+  margin: 0 16rpx;
   background: rgba(180, 126, 59, 0.34);
+}
+
+.share-action {
+  margin-right: 20rpx;
+}
+
+.detail-tryon-button {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
 }
 
 .tryon-invitation { display: flex; justify-content: center; align-items: center; gap: 18rpx; padding: 22rpx 0; color: #81512d; font-size: 23rpx; }
@@ -602,12 +616,24 @@
   }
 
   .bottom-action {
-    gap: 12rpx;
+    flex-basis: 104rpx;
+    width: 104rpx;
+    max-width: 104rpx;
+    gap: 6rpx;
   }
 
   .bottom-action-text {
-    font-size: 28rpx;
-    letter-spacing: 2rpx;
+    font-size: 24rpx;
+    letter-spacing: 0;
+  }
+
+  .action-divider {
+    margin-right: 12rpx;
+    margin-left: 12rpx;
+  }
+
+  .share-action {
+    margin-right: 12rpx;
   }
 }
 
